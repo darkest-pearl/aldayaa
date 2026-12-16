@@ -122,15 +122,26 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
     const once = async (path, body) => {
       const responses = await Promise.all([post(path, body), post(path, body)]);
       assert.equal(responses.filter(r => r.ok).length, 1, path + ' ' + responses.map(r => r.status));
-      assert.ok(responses.every(r => [200, 201, 400, 409].includes(r.status)), path);
+      assert.ok(responses.every(r => [200, 201, 400, 409].includes(r.status)), path + ' ' + responses.map(r => r.status));
     };
     const { purchaseRequest } = await create('purchase-requests', { lines: [{ inventoryItemId: 'ia', quantity: 10 }] });
     await once('purchase-requests/' + purchaseRequest.id + '/receive');
-    const { purchaseInvoice } = await create('purchase-invoices', {
-      purchaseRequestId: purchaseRequest.id, status: 'RECORDED', invoiceNumber: 'INV-1', invoiceDate: '2026-12-15',
-      lines: [{ inventoryItemId: 'ia', description: 'Stock', unit: 'kg', quantity: 10, unitCost: 2 }],
-    });
-    await once('purchase-invoices/' + purchaseInvoice.id + '/payments', { amount: 20, method: 'CASH', paidAt: '2026-12-15' });
+    for (let n = 1; n <= 4; n++) {
+      const { purchaseInvoice } = await create('purchase-invoices', {
+        purchaseRequestId: purchaseRequest.id, status: 'RECORDED', invoiceNumber: 'INV-' + n, invoiceDate: '2026-12-15',
+        lines: [{ inventoryItemId: 'ia', description: 'Stock', unit: 'kg', quantity: 10, unitCost: 2 }],
+      });
+      const path = 'purchase-invoices/' + purchaseInvoice.id + '/payments';
+      const payment = { amount: 20, method: 'CASH', paidAt: '2026-12-15' };
+      await once(path, payment);
+      assert.equal((await post(path, payment)).status, 400);
+      const balance = await db.query(`SELECT count(*)::int AS n, i."totalAmount" - sum(p.amount) AS due
+        FROM "PurchaseInvoice" i JOIN "PurchaseInvoicePayment" p
+          ON p."purchaseInvoiceId"=i.id AND p."restaurantId"=i."restaurantId"
+        WHERE i.id=$1 AND i."restaurantId"='a' AND p.status='RECORDED'
+        GROUP BY i.id`, [purchaseInvoice.id]);
+      assert.deepEqual(balance.rows, [{ n: 1, due: 0 }]);
+    }
     await conflict(`UPDATE "PurchaseInvoiceLine" SET "inventoryItemId"='ib' WHERE "restaurantId"='a'`);
     await db.query(`INSERT INTO "MenuItemIngredient" (id,"menuItemId","inventoryItemId",quantity,unit,"updatedAt","restaurantId")
       VALUES ('recipe','i','ia',1,'kg',now(),'a')`);

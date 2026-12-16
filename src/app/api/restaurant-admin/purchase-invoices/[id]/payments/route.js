@@ -64,7 +64,8 @@ function roundMoney(value) {
 }
 
 function isTransactionConflictError(error) {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error?.code === 'P2034';
+  // A conflict at transaction commit can come directly from the pg adapter.
+  return error?.code === 'P2034' || error?.cause?.kind === 'TransactionWriteConflict';
 }
 
 function assertInvoiceCanAcceptPayment(invoice) {
@@ -113,8 +114,12 @@ export async function POST(request, { params: pendingParams }) {
     const staff = await requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true });
     const result = await prisma.$transaction(
       async (tx) => {
-        const invoice = await tx.purchaseInvoice.findFirst({
+        // Compete on the same invoice row before reading the balance. Concurrent
+        // inserts alone would otherwise conflict only at serializable commit.
+        // Failed validation rolls this timestamp update back with the payment.
+        const invoice = await tx.purchaseInvoice.update({
           where: { id: params.id, restaurantId: staff.restaurantId },
+          data: { updatedAt: new Date() },
           select: {
             id: true,
             status: true,
@@ -123,7 +128,6 @@ export async function POST(request, { params: pendingParams }) {
           },
         });
 
-        if (!invoice) throw new TenantPurchaseInvoicePaymentError('Purchase invoice not found', 404);
         assertInvoiceCanAcceptPayment(invoice);
 
         const currency = cleanCurrency(parsed.data.currency, invoice.currency);
