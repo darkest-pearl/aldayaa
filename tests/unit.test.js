@@ -98,3 +98,13 @@ test('audit requires an explicit isolated loopback test URL without overrides', 
     assert.throws(() => auditConnection(input));
   }
 });
+
+test('currency units reject unsupported scales, overflow and fractional line totals', async () => {
+  const { minor, lineMinor } = await import('../src/lib/money.js');
+  assert.equal(minor('1.005', 'KWD'), 1005n);
+  assert.equal(minor('1', 'JPY'), 1n);
+  assert.throws(() => minor('1.1', 'JPY'));
+  assert.throws(() => minor('2', 'ZZZ'));
+  assert.throws(() => lineMinor('0.5', '0.01', 'AED'));
+  assert.equal(lineMinor('0.5', '2.02', 'AED'), 101n);
+});

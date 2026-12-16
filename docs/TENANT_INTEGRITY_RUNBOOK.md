@@ -1,6 +1,6 @@
 # Batch 77 tenant integrity and migration runbook
 
-This branch starts at Batch 76 revision `b5a5f0b41019d126ed08ada2cd95c081c6374a5f`. Release Batch 76 separately from its exact reviewed tree with 26 migrations. Batch 77 adds migrations 27 and 28. No live row counts, commercial access decisions or production authorization are implied by the local tests.
+This branch starts at Batch 76 revision `b5a5f0b41019d126ed08ada2cd95c081c6374a5f`. Release Batch 76 separately from its exact reviewed tree with 26 migrations. Batch 77 adds migrations 27 through 29. No live row counts, commercial access decisions or production authorization are implied by the local tests.
 
 ## Ownership audit
 
@@ -81,6 +81,14 @@ The [route inventory](ROUTE_INVENTORY.md) covers public, demo, platform and tena
 ## Concurrency, performance and Batch 78
 
 - Nine composite parent indexes support the new references. Existing child ID indexes can narrow lookups by globally unique parent ID. Added category and order-line indexes cover joins. Removed redundant prefixes. Compare query plans, lock waits, index size and write latency on representative data.
-- Orders and inventory movements use 50-row pages with descending creation time and ID, a single lookahead row and tenant-first indexes. The cursor is a sort boundary. Search and summary controls operate on loaded rows. Kitchen, reservations, inventory catalog, procurement, registry and reports still need bounded server queries and load tests.
+- Orders and inventory movements use 50-row pages with descending creation time and ID, a single lookahead row and tenant-first indexes. The cursor is a sort boundary. Order status and context are server-side. Search, date and summary controls operate on loaded orders. Stock history supports itemId at the API. Kitchen, reservations, inventory catalog, procurement, registry and reports still need bounded server queries and load tests.
 - Keep conditional stock updates, receiving, payment recording and recipe application in their existing transactions. Payment recording updates the tenant-scoped invoice timestamp inside the serializable transaction before summing payments. Overlapping attempts contend on that row and validation failures roll back the timestamp. Verify one successful application under concurrent calls and compare resulting stock and balances. Regression tests cover selected races and foreign links. They do not establish capacity or exhaustive coverage.
 - Batch 78 should centralize an action-to-role policy with mandatory tenant context for pages, API handlers, server actions and jobs. Revalidate state inside critical writes, add transition and stale-session tests, narrow sensitive reads, align navigation and enforce an explicit entitlement ledger only after the commercial grant model is approved. Continue to prohibit Git preview builds with shared live credentials.
+
+## Final correction gates
+
+Migration 29 revokes diagnostic view grants from PUBLIC and all non-owner grantees. Use distinct migration and runtime roles. Verify the runtime cannot inherit the migration role. CI checks the ACL and PostgreSQL 15+ selective-null catalog fields after every pending migration, alongside the six deletion cases. Keep the audit utility on disposable databases.
+
+Critical staff transactions acquire shared restaurant then account locks and recheck lifecycle, role, activation and session version before writing. Status changes must lock the restaurant first. PAUSED owners retain business reads. Reserve a separate billing recovery path for them. Customer tracking during pause remains denied pending approval.
+
+New supplier invoice and payment inputs must use supported currencies and whole minor units. See src/lib/money.js for the currency list, 15-digit minor-unit cap and exact line extension rule. Currency is fixed after invoice creation. Historical Float columns are unchanged. Reconcile incompatible legacy balances separately. Invalid units fail before payment insertion.

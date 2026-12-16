@@ -1,3 +1,4 @@
+import { lockTenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -163,6 +164,7 @@ export async function POST(request) {
     }
 
     const purchaseRequest = await prisma.$transaction(async (tx) => {
+      await lockTenantWrite(tx, staff);
       const supplierId = await validateSupplierOwnership(
         tx,
         cleanSupplierId(parsed.data.supplierId),

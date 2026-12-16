@@ -2552,7 +2552,7 @@ function checkTenantOrderApiBoundaryFoundation() {
 
   assertIncludes(collectionRoute, 'requireRestaurantStaffAccess(request, restaurantSlug)', 'Tenant orders GET uses restaurant staff auth');
   assertIncludes(itemRoute, 'requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true })', 'Tenant orders PUT requires OWNER/MANAGER');
-  assertIncludes(collectionRoute, 'where: { restaurantId: staff.restaurantId, ...boundary }', 'Tenant orders GET scopes by restaurantId');
+  assertIncludes(collectionRoute, 'where: { restaurantId: staff.restaurantId, ...boundary', 'Tenant orders GET scopes by restaurantId');
   assertIncludes(itemRoute, 'where: { id: params.id, restaurantId: staff.restaurantId }', 'Tenant orders PUT reads by restaurantId');
   assertIncludes(collectionRoute, 'prisma.order.findMany', 'Tenant orders GET reads Order');
   assertIncludes(itemRoute, 'prisma.$transaction', 'Tenant orders PUT uses transaction for scoped status update');
@@ -3804,10 +3804,10 @@ function checkTenantPurchaseInvoicePaymentRecordingFoundation() {
   assertIncludes(paymentRoute, 'where: { id: params.id, restaurantId: staff.restaurantId }', 'Tenant purchase invoice payment API scopes invoice by restaurantId');
   assertIncludes(paymentRoute, 'PURCHASE_INVOICE_STATUSES.DRAFT', 'Tenant purchase invoice payment API rejects draft invoices');
   assertIncludes(paymentRoute, 'PURCHASE_INVOICE_STATUSES.VOID', 'Tenant purchase invoice payment API rejects void invoices');
-  assertIncludes(paymentRoute, 'z.coerce.number().positive()', 'Tenant purchase invoice payment amount must be positive');
+  assertIncludes(paymentRoute, 'minor(parsed.data.amount, currency, true)', 'Tenant purchase invoice payment amount must be positive');
   assertIncludes(paymentRoute, 'Payment currency must match invoice currency', 'Tenant purchase invoice payment currency must match invoice');
   assertIncludes(paymentRoute, 'Payment amount exceeds invoice balance', 'Tenant purchase invoice payment rejects overpayment');
-  assertIncludes(paymentRoute, 'tx.purchaseInvoicePayment.aggregate', 'Tenant purchase invoice payment sums existing recorded payments');
+  assertIncludes(paymentRoute, 'tx.purchaseInvoicePayment.findMany', 'Tenant purchase invoice payment sums existing recorded payments');
   assertIncludes(paymentRoute, 'status: PURCHASE_INVOICE_PAYMENT_STATUSES.RECORDED', 'Tenant purchase invoice payment aggregate scopes recorded payments');
   assertIncludes(paymentRoute, 'const result = await prisma.$transaction(', 'Tenant purchase invoice payment create uses a transaction');
   assertIncludes(paymentRoute, 'async (tx) =>', 'Tenant purchase invoice payment create keeps transaction callback');

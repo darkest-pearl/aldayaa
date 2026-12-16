@@ -133,6 +133,11 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
       });
       const path = 'purchase-invoices/' + purchaseInvoice.id + '/payments';
       const payment = { amount: 20, method: 'CASH', paidAt: '2026-12-15' };
+      if (n === 1) {
+        for (const amount of [0, -1, 0.001, '1.001', '1.000', true, 'invalid', '1e20', 1e16, 21]) {
+          assert.equal((await post(path, { ...payment, amount })).status, 400);
+        }
+      }
       await once(path, payment);
       assert.equal((await post(path, payment)).status, 400);
       const balance = await db.query(`SELECT count(*)::int AS n, i."totalAmount" - sum(p.amount) AS due
@@ -155,6 +160,8 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
   await t.test('order history has stable, tenant-scoped pages even for tied timestamps', async () => {
     await db.query(`INSERT INTO "Order" (id,name,phone,"deliveryType","totalPrice",reference,"restaurantId")
       SELECT 'page-'||n,'Test','0000','PICKUP',5,'PAGE-'||n,'a' FROM generate_series(1,52) n`);
+    const filtered = await request('restaurant-admin/orders?restaurantSlug=alpha&status=NO_MATCH', { cookie });
+    assert.deepEqual((await filtered.json()).data.orders, []);
     const first = (await (await read('orders')).json()).data;
     assert.equal(first.orders.length, 50);
     assert.ok(first.next);
@@ -183,4 +190,24 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
       await db.query(`UPDATE "Restaurant" SET status='ACTIVE' WHERE id='a'`);
     }
   });
+}
+
+// Run after every migration, including future Prisma-generated migrations.
+export async function assertCatalog(db) {
+  const { rows } = await db.query(`SELECT t.relname AS child, a.attname AS field,
+    c.confdelsetcols = ARRAY[a.attnum] AS selective,
+    c.convalidated AND c.conkey[1]=o.attnum AND c.confkey[1]=p.attnum AND cardinality(c.conkey)=2 AS scoped
+    FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid
+    JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=c.conkey[2]
+    JOIN pg_attribute o ON o.attrelid=t.oid AND o.attname='restaurantId'
+    JOIN pg_attribute p ON p.attrelid=c.confrelid AND p.attname='restaurantId'
+    WHERE c.contype='f' AND c.confdeltype='n'`);
+  assert.deepEqual(rows.map(r => r.child + '.' + r.field).sort(), [
+    'Order.tableId', 'OrderItem.menuItemId', 'PurchaseInvoice.purchaseRequestId',
+    'PurchaseInvoice.supplierId', 'PurchaseInvoiceLine.inventoryItemId', 'PurchaseRequest.supplierId',
+  ]);
+  assert.ok(rows.every(r => r.selective && r.scoped));
+  const acl = await db.query(`SELECT 1 FROM pg_class c, LATERAL aclexplode(c.relacl) a
+    WHERE c.oid='"TenantIntegrityCounts"'::regclass AND a.grantee <> c.relowner`);
+  assert.equal(acl.rowCount, 0);
 }

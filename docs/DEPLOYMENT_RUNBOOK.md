@@ -4,7 +4,7 @@
 
 ## Hosting evidence and open checks
 
-Use the exact reviewed Batch 76 checkout at `b5a5f0b41019d126ed08ada2cd95c081c6374a5f` for this release. The Batch 77 tree includes two additional gated migrations. Keep those out of the Batch 76 release.
+Use the exact reviewed Batch 76 checkout at `b5a5f0b41019d126ed08ada2cd95c081c6374a5f` for this release. The Batch 77 tree includes additional gated migrations. Keep those out of the Batch 76 release.
 
 The authenticated CLI verified the expected repository, main production branch, automatic promotion and canonical origin `https://aldayaa.vercel.app`. After enabling [All Deployments authentication](https://vercel.com/docs/deployment-protection), anonymous static requests received Vercel authentication redirects on eight deployment URLs and six aliases. Review exceptions, automation grants and shareable links separately. All 13 shared entries were restricted to Production. Existing deployments keep their previous environment. Retire old credentials only with coordinated approval. This branch disables Git deployments specifically for batch-77-tenant-data-integrity in the root [Vercel configuration](../vercel.json). Keep the rule through review. Hosted staging, actual secret separation and ingress validation remain outstanding.
 

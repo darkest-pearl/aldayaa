@@ -1,4 +1,4 @@
-import { rehearseIntegrityMigration } from './tenant-integrity.js';
+import { assertCatalog, rehearseIntegrityMigration } from './tenant-integrity.js';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -58,6 +58,7 @@ export async function fixture(t) {
     }
   }
 
+  await assertCatalog(db);
   const httpPort = await freePort();
   const origin = `http://127.0.0.1:${httpPort}`;
   const env = {

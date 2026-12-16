@@ -1,3 +1,4 @@
+import { lockTenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ const updatePurchaseInvoiceSchema = z.object({
   currency: z.string().trim().max(6).optional().nullable(),
   supplierId: z.string().trim().optional().nullable(),
   purchaseRequestId: z.string().trim().optional().nullable(),
-  taxAmount: z.coerce.number().nonnegative().optional(),
+  taxAmount: z.union([z.number(), z.string().max(24)]).optional(),
   notes: z.string().trim().max(500).optional().nullable(),
 });
 
@@ -114,11 +115,13 @@ function buildUpdateData(data, supplierId, purchaseRequestId, requestedStatus, e
     if (invoiceDate) update.invoiceDate = invoiceDate;
   }
   if (data.dueDate !== undefined) update.dueDate = cleanDate(data.dueDate);
-  if (data.currency !== undefined) update.currency = cleanCurrency(data.currency);
+  if (data.currency !== undefined && cleanCurrency(data.currency) !== existing.currency) {
+    throw new TenantPurchaseInvoiceError('Create a new invoice to change currency', 400);
+  }
   if (data.supplierId !== undefined) update.supplierId = supplierId;
   if (data.purchaseRequestId !== undefined) update.purchaseRequestId = purchaseRequestId;
   if (data.taxAmount !== undefined) {
-    const totals = calculatePurchaseInvoiceTotals([{ quantity: 1, unitCost: existing.subtotal }], data.taxAmount);
+    const totals = calculatePurchaseInvoiceTotals([{ quantity: 1, unitCost: existing.subtotal }], data.taxAmount, existing.currency);
     update.taxAmount = totals.taxAmount;
     update.totalAmount = totals.totalAmount;
   }
@@ -138,7 +141,7 @@ function assertPaymentSensitiveUpdateAllowed(data, requestedStatus, existing, re
   }
 
   if (data.taxAmount !== undefined) {
-    const totals = calculatePurchaseInvoiceTotals([{ quantity: 1, unitCost: existing.subtotal }], data.taxAmount);
+    const totals = calculatePurchaseInvoiceTotals([{ quantity: 1, unitCost: existing.subtotal }], data.taxAmount, existing.currency);
     if (totals.totalAmount < recordedPaidAmount) {
       throw new TenantPurchaseInvoiceError('Purchase invoice total cannot be less than recorded payments', 400);
     }
@@ -194,6 +197,7 @@ export async function PUT(request, { params: pendingParams }) {
 
     const { purchaseInvoice, beforeStatus } = await prisma.$transaction(
       async (tx) => {
+        await lockTenantWrite(tx, staff);
         const existing = await tx.purchaseInvoice.findFirst({
           where: { id: params.id, restaurantId: staff.restaurantId },
           select: {

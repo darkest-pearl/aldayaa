@@ -78,6 +78,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
     throw error;
   }
 
+  Object.defineProperty(currentSession, 'sessionVersion', { value: staff.sessionVersion });
   return currentSession;
 }
 

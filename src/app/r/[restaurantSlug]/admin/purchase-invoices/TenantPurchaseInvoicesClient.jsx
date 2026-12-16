@@ -1,5 +1,7 @@
 'use client';
 
+import { precision, lineMinor, legacyAmount } from '../../../../../lib/money';
+
 import { useEffect, useMemo, useState } from 'react';
 import {
   PURCHASE_INVOICE_PAYMENT_STATUSES,
@@ -89,8 +91,8 @@ function formatDateInput(value) {
 
 function formatMoney(value, currency = 'AED') {
   return `${currency || 'AED'} ${new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: precision(currency) ?? 2,
+    maximumFractionDigits: precision(currency) ?? 2,
   }).format(toNumber(value))}`;
 }
 
@@ -107,8 +109,9 @@ function getPaymentStatusBadgeClass(status) {
   return 'rounded-full bg-neutral-100 px-2 py-1 text-xs font-semibold text-neutral-700';
 }
 
-function getLineTotal(line) {
-  return Math.round(toNumber(line.quantity) * toNumber(line.unitCost) * 100) / 100;
+function getLineTotal(line, currency) {
+  try { return legacyAmount(lineMinor(line.quantity, line.unitCost, currency), currency); }
+  catch { return 0; }
 }
 
 function hasRecordedPayments(invoice) {
@@ -125,14 +128,14 @@ function toCreatePayload(restaurantSlug, form) {
     invoiceDate: form.invoiceDate,
     dueDate: form.dueDate || null,
     currency: form.currency.trim() || 'AED',
-    taxAmount: toNumber(form.taxAmount),
+    taxAmount: form.taxAmount,
     notes: form.notes.trim() || null,
     lines: form.lines.map((line) => ({
       description: line.description.trim(),
       inventoryItemId: line.inventoryItemId || null,
       quantity: toNumber(line.quantity),
       unit: line.unit.trim(),
-      unitCost: toNumber(line.unitCost),
+      unitCost: line.unitCost,
       notes: line.notes.trim() || null,
     })),
   };
@@ -148,7 +151,7 @@ function toUpdatePayload(restaurantSlug, form) {
     invoiceDate: form.invoiceDate,
     dueDate: form.dueDate || null,
     currency: form.currency.trim() || 'AED',
-    taxAmount: toNumber(form.taxAmount),
+    taxAmount: form.taxAmount,
     notes: form.notes.trim() || null,
   };
 }
@@ -156,7 +159,7 @@ function toUpdatePayload(restaurantSlug, form) {
 function toPaymentPayload(restaurantSlug, form) {
   return {
     restaurantSlug,
-    amount: toNumber(form.amount),
+    amount: form.amount,
     currency: form.currency.trim() || 'AED',
     method: form.method.trim(),
     reference: form.reference.trim() || null,
@@ -212,14 +215,14 @@ export default function TenantPurchaseInvoicesClient({ restaurantSlug, staffRole
   const activeSuppliers = useMemo(() => suppliers.filter((supplier) => supplier.isActive !== false), [suppliers]);
   const activeItems = useMemo(() => inventoryItems.filter((item) => item.isActive !== false), [inventoryItems]);
   const invoiceTotals = useMemo(() => {
-    const subtotal = form.lines.reduce((sum, line) => sum + getLineTotal(line), 0);
+    const subtotal = form.lines.reduce((sum, line) => sum + getLineTotal(line, form.currency), 0);
     const taxAmount = toNumber(form.taxAmount);
     return {
       subtotal,
       taxAmount,
       totalAmount: subtotal + taxAmount,
     };
-  }, [form.lines, form.taxAmount]);
+  }, [form.lines, form.taxAmount, form.currency]);
   const summary = useMemo(() => ({
     total: purchaseInvoices.length,
     draft: purchaseInvoices.filter((invoice) => invoice.status === PURCHASE_INVOICE_STATUSES.DRAFT).length,
@@ -536,8 +539,8 @@ export default function TenantPurchaseInvoicesClient({ restaurantSlug, staffRole
                 <input className={inputClass} type="date" disabled={saving} value={form.dueDate} onChange={(event) => updateForm('dueDate', event.target.value)} />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <input className={inputClass} disabled={saving || editingInvoiceHasRecordedPayments} placeholder="Currency" value={form.currency} onChange={(event) => updateForm('currency', event.target.value.toUpperCase())} />
-                <input className={inputClass} type="number" min="0" step="0.01" disabled={saving || editingInvoiceHasRecordedPayments} placeholder="Tax amount" value={form.taxAmount} onChange={(event) => updateForm('taxAmount', event.target.value)} />
+                <input className={inputClass} disabled={saving || Boolean(editingId)} placeholder="Currency" value={form.currency} onChange={(event) => updateForm('currency', event.target.value.toUpperCase())} />
+                <input className={inputClass} type="number" min="0" step={10 ** -(precision(form.currency) ?? 2)} disabled={saving || editingInvoiceHasRecordedPayments} placeholder="Tax amount" value={form.taxAmount} onChange={(event) => updateForm('taxAmount', event.target.value)} />
               </div>
               <textarea className={`${inputClass} min-h-[76px]`} disabled={saving} placeholder="Internal invoice notes" value={form.notes} onChange={(event) => updateForm('notes', event.target.value)} />
 
@@ -560,9 +563,9 @@ export default function TenantPurchaseInvoicesClient({ restaurantSlug, staffRole
                         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
                           <input className={inputClass} required type="number" min="0.01" step="0.01" disabled={saving} placeholder="Quantity" value={line.quantity} onChange={(event) => updateLine(index, 'quantity', event.target.value)} />
                           <input className={inputClass} required disabled={saving} placeholder="Unit" value={line.unit} onChange={(event) => updateLine(index, 'unit', event.target.value)} />
-                          <input className={inputClass} required type="number" min="0" step="0.01" disabled={saving} placeholder="Unit cost" value={line.unitCost} onChange={(event) => updateLine(index, 'unitCost', event.target.value)} />
+                          <input className={inputClass} required type="number" min="0" step={10 ** -(precision(form.currency) ?? 2)} disabled={saving} placeholder="Unit cost" value={line.unitCost} onChange={(event) => updateLine(index, 'unitCost', event.target.value)} />
                           <div className="rounded-md bg-neutral-50 px-3 py-2 text-sm font-semibold text-neutral-700">
-                            {formatMoney(getLineTotal(line), form.currency)}
+                            {formatMoney(getLineTotal(line, form.currency), form.currency)}
                           </div>
                           <button type="button" onClick={() => removeLine(index)} disabled={form.lines.length <= 1} className="rounded-md border border-neutral-200 px-3 py-2 text-sm font-semibold text-neutral-700 disabled:cursor-not-allowed disabled:opacity-50">
                             Remove
@@ -707,7 +710,7 @@ export default function TenantPurchaseInvoicesClient({ restaurantSlug, staffRole
                   {paymentForm.invoiceId === invoice.id ? (
                     <form onSubmit={(event) => submitPayment(event, invoice)} className="grid gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3">
                       <div className="grid gap-3 sm:grid-cols-3">
-                        <input className={inputClass} required type="number" min="0.01" step="0.01" disabled={paymentSaving} placeholder="Amount" value={paymentForm.amount} onChange={(event) => updatePaymentForm('amount', event.target.value)} />
+                        <input className={inputClass} required type="number" min={10 ** -(precision(paymentForm.currency) ?? 2)} step={10 ** -(precision(paymentForm.currency) ?? 2)} disabled={paymentSaving} placeholder="Amount" value={paymentForm.amount} onChange={(event) => updatePaymentForm('amount', event.target.value)} />
                         <input className={inputClass} disabled={paymentSaving} placeholder="Currency" value={paymentForm.currency} onChange={(event) => updatePaymentForm('currency', event.target.value.toUpperCase())} />
                         <input className={inputClass} required disabled={paymentSaving} placeholder="Method" value={paymentForm.method} onChange={(event) => updatePaymentForm('method', event.target.value)} />
                       </div>

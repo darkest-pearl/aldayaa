@@ -445,6 +445,7 @@ export default function TenantInventoryClient({ restaurantSlug, staffRole, readO
 
           <section className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
             <h2 className="text-lg font-semibold">Movement history</h2>
+            <p className="text-sm">Showing {movements.length} loaded movements. Filters above apply to inventory items only.</p>
             {next && <button type="button" className="rounded border px-3 py-2 text-sm font-semibold" disabled={loading} onClick={loadOlder}>Load older movements</button>}
             <p className="mt-1 text-sm text-neutral-600">Recent manual movements for this tenant only.</p>
             <div className="mt-4 grid gap-2">
