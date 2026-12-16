@@ -1,3 +1,6 @@
+import { demoWrite } from '../../../lib/demo-write';
+import { demoDenied } from '../../../lib/entitlements';
+import { renderModules, publicWrite } from '../../../lib/entitlements';
 import { demoAcceptsPublicRequests } from '../../../lib/restaurants';
 import { publicRestaurant } from '../../../lib/tenant-policy';
 import { FEATURE_KEYS, isFeatureEnabled } from '../../../lib/features';
@@ -84,7 +87,7 @@ async function resolveReservationCreationContext(restaurantSlug) {
   const normalizedSlug = normalizeReservationRestaurantSlug(restaurantSlug);
 
   if (!normalizedSlug || normalizedSlug === DEMO_RESTAURANT_SLUG) {
-    if (!await demoAcceptsPublicRequests()) return { error: failure('Restaurant unavailable', 404) };
+    if (!await demoAcceptsPublicRequests('RESERVATIONS')) return { error: failure('Restaurant unavailable', 404) };
     return {
       isDemoRestaurant: true,
       restaurantId: DEMO_RESTAURANT_SLUG,
@@ -104,6 +107,9 @@ async function resolveReservationCreationContext(restaurantSlug) {
     };
   }
 
+  if (!(await renderModules(restaurant.id)).has('RESERVATIONS')) {
+    return { error: failure('Reservations unavailable', 403) };
+  }
   const [profile, settings] = await Promise.all([
     prisma.restaurantProfile.findUnique({
       where: { restaurantId: restaurant.id },
@@ -129,6 +135,8 @@ async function resolveReservationCreationContext(restaurantSlug) {
 }
 
 export async function GET(request) {
+  const unavailable = await demoDenied('RESERVATIONS');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const reservations = await prisma.reservation.findMany({
@@ -215,25 +223,28 @@ export async function POST(request) {
       reference,
     };
 
-    const reservation = await prisma.reservation.create({
+    const reservation = await publicWrite(reservationContext.restaurantId, 'RESERVATIONS', (prisma) => prisma.reservation.create({
       data: reservationContext.isDemoRestaurant
         ? withDemoRestaurantData(reservationData)
         : {
             ...reservationData,
             restaurantId: reservationContext.restaurantId,
           },
-    });
+    }));
 
     const serializedReservation = serializeReservation(reservation);
 
     return success({ reservation: serializedReservation, reference });
   } catch (error) {
+    if (error?.code === 'FORBIDDEN') return failure('Restaurant unavailable', 403);
     console.error('Reservations POST error:');
     return failure('Unable to create reservation', 500);
   }
 }
 
 export async function PUT(request) {
+  const unavailable = await demoDenied('RESERVATIONS');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -249,10 +260,10 @@ export async function PUT(request) {
     });
     if (!existing) return failure('Reservation not found', 404);
 
-    const reservation = await prisma.reservation.update({
+    const reservation = await demoWrite(request, 'RESERVATIONS', (prisma) => prisma.reservation.update({
       where: { id: parsed.data.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({ status: parsed.data.status }),
-    });
+    }));
     return success({ reservation: serializeReservation(reservation) });
   } catch (error) {
     return handleApiError(error);
@@ -260,6 +271,8 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const unavailable = await demoDenied('RESERVATIONS');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -268,9 +281,9 @@ export async function DELETE(request) {
     if (body instanceof Response) return body;
     const parsed = deleteSchema.safeParse(body);
     if (!parsed.success) return failure('Invalid reservation id', 400);
-    const deleted = await prisma.reservation.deleteMany({
+    const deleted = await demoWrite(request, 'RESERVATIONS', (prisma) => prisma.reservation.deleteMany({
       where: withDemoRestaurantWhere({ id: parsed.data.id }),
-    });
+    }));
     if (deleted.count !== 1) return failure('Reservation not found', 404);
     return success({});
   } catch (error) {

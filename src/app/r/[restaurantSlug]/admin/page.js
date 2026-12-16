@@ -25,11 +25,20 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
   let staff;
 
   try {
-    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug);
+    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page: 'overview' });
   } catch (error) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);
   }
 
+  if (!staff.modules.has('INSIGHTS')) {
+    return <main className="min-h-screen bg-neutral-100 text-neutral-950">
+      <TenantAdminNav staff={staff} restaurantSlug={params.restaurantSlug} />
+      <section className="mx-auto max-w-6xl px-4 py-8">
+        <h2 className="text-2xl font-semibold">Restaurant account</h2>
+        <p className="mt-2">Signed in as {staff.email}. Choose an available section above or contact platform support about access.</p>
+      </section>
+    </main>;
+  }
   const canViewAuditLogs = isRestaurantStaffWriteRole(staff.role);
   const canViewPaymentEvents = isRestaurantStaffWriteRole(staff.role);
   const [

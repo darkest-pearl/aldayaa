@@ -1,3 +1,4 @@
+import { renderModules } from '../../../lib/entitlements';
 import { publicRestaurant } from '../../../lib/tenant-policy';
 import { notFound } from 'next/navigation';
 import { prisma } from '../../../lib/prisma';
@@ -57,7 +58,7 @@ export function getTenantRelationWhere(context, extraWhere = {}) {
   };
 }
 
-export async function getTenantRestaurantContext(params = {}) {
+export async function getTenantRestaurantContext(params = {}, capability = 'WEBSITE') {
   const restaurantSlug = typeof params?.restaurantSlug === 'string' ? params.restaurantSlug : '';
   const restaurant = await getRestaurantBySlug(restaurantSlug, { fallbackOnError: false });
 
@@ -65,6 +66,8 @@ export async function getTenantRestaurantContext(params = {}) {
     notFound();
   }
 
+  const modules = await renderModules(restaurant.id);
+  if (!modules.has(capability)) notFound();
   const [profileRecord, settingsRecord] = await Promise.all([
     getTenantRestaurantProfile(restaurant),
     getTenantRestaurantSettings(restaurant),
@@ -76,7 +79,7 @@ export async function getTenantRestaurantContext(params = {}) {
 
   return {
     restaurant,
-    profile: toPublicRestaurantProfile(profileRecord),
+    profile: { ...toPublicRestaurantProfile(profileRecord), enabledFeatures: [...modules] },
     settings: settingsRecord,
     displayHours: getDisplayHours(settingsRecord),
     isDemoRestaurant: restaurant.slug === DEMO_RESTAURANT_SLUG,

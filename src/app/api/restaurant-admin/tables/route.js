@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -103,18 +104,20 @@ export async function POST(request) {
     });
     if (existingLabel) return failure('Table label already exists for this restaurant', 409);
 
-    const table = await prisma.restaurantTable.create({
+    const slug = await generateUniqueSlug(parsed.data.label, staff.restaurantId);
+    const qrToken = await generateUniqueQrToken();
+    const table = await tenantWrite(staff, (prisma) => prisma.restaurantTable.create({
       data: {
         restaurantId: staff.restaurantId,
         label: parsed.data.label,
-        slug: await generateUniqueSlug(parsed.data.label, staff.restaurantId),
-        qrToken: await generateUniqueQrToken(),
+        slug,
+        qrToken,
         seats: parsed.data.seats ?? null,
         zone: normalizeOptionalText(parsed.data.zone),
         notes: normalizeOptionalText(parsed.data.notes),
         isActive: parsed.data.isActive ?? true,
       },
-    });
+    }));
 
     return success({ table: normalizeTenantTable(table, parsed.data.restaurantSlug) });
   } catch (error) {

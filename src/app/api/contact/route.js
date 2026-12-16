@@ -1,3 +1,4 @@
+import { demoDenied } from '../../../lib/entitlements';
 import { readBody } from '../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { failure, success } from "../../../lib/api-response";
@@ -25,6 +26,8 @@ export async function POST(request) {
   try {
     const body = await readBody(request, 'contact');
     if (body instanceof Response) return body;
+    const unavailable = await demoDenied('CONTACT_WHATSAPP');
+    if (unavailable) return unavailable;
     if (typeof body.name !== 'string' || typeof body.message !== 'string' ||
         (body.email != null && typeof body.email !== 'string') ||
         body.name.length > 160 || body.message.length > 2000 || body.email?.length > 254) {

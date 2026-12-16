@@ -1,53 +1,9 @@
 "use client";
 
-import { useMemo, useState } from 'react';
-
-const moduleOptions = [
-  'Public website / menu',
-  'Reservation / contact flows',
-  'Online ordering',
-  'QR table ordering',
-  'Waiter-assisted ordering',
-  'Kitchen queue',
-  'Inventory management',
-  'Recipe / stock deduction foundation',
-  'Restaurant profile / configuration',
-  'Custom workflows',
-];
-
-const PACKAGE_INTEREST_OPTIONS = [
-  {
-    value: 'STARTER',
-    label: 'Starter',
-    modules: ['Public website / menu', 'Reservation / contact flows', 'Restaurant profile / configuration'],
-  },
-  {
-    value: 'OPERATIONS',
-    label: 'Operations',
-    modules: ['Online ordering', 'QR table ordering', 'Waiter-assisted ordering', 'Kitchen queue'],
-  },
-  {
-    value: 'ADVANCED_CUSTOM',
-    label: 'Advanced / Custom',
-    modules: ['Inventory management', 'Recipe / stock deduction foundation', 'Custom workflows'],
-  },
-];
-
-const PACKAGE_INTEREST_LABELS = PACKAGE_INTEREST_OPTIONS.reduce((labels, option) => {
-  labels[option.value] = option.label;
-  return labels;
-}, {});
-
-function getPackageModuleDefaults(packageInterest) {
-  return PACKAGE_INTEREST_OPTIONS.find((option) => option.value === packageInterest)?.modules || [];
-}
-
-function normalizePackageInterest(packageInterest) {
-  return PACKAGE_INTEREST_LABELS[packageInterest] ? packageInterest : '';
-}
+import { useEffect, useMemo, useState } from 'react';
 
 function createInitialForm(initialPackageInterest = '') {
-  const packageInterest = normalizePackageInterest(initialPackageInterest);
+  const packageInterest = initialPackageInterest;
 
   return {
     restaurantName: '',
@@ -55,17 +11,13 @@ function createInitialForm(initialPackageInterest = '') {
     phone: '',
     email: '',
     packageInterest,
-    interestedModules: getPackageModuleDefaults(packageInterest),
+    interestedModules: [],
     message: '',
     companyWebsite: '',
   };
 }
 
 const initialForm = createInitialForm('');
-
-function mergeUniqueModules(currentModules, nextModules) {
-  return Array.from(new Set([...currentModules, ...nextModules]));
-};
 
 function getTrimmedForm(form) {
   return {
@@ -74,7 +26,10 @@ function getTrimmedForm(form) {
     contactName: form.contactName.trim(),
     phone: form.phone.trim(),
     email: form.email.trim(),
-    packageInterest: normalizePackageInterest(form.packageInterest),
+    packageInterest: undefined,
+    versionId: form.packageInterest || undefined,
+    extras: form.packageInterest ? form.interestedModules : [],
+    interestedModules: form.packageInterest ? [] : form.interestedModules,
     message: form.message.trim(),
     companyWebsite: form.companyWebsite.trim(),
   };
@@ -107,7 +62,7 @@ function validateForm(form) {
   return errors;
 }
 
-export default function GatewayLeadForm({ initialPackageInterest = '' }) {
+export default function GatewayLeadForm({ initialPackageInterest = '', packages, modules }) {
   const [form, setForm] = useState(() => createInitialForm(initialPackageInterest));
   const [status, setStatus] = useState('IDLE');
   const [feedback, setFeedback] = useState('');
@@ -115,7 +70,21 @@ export default function GatewayLeadForm({ initialPackageInterest = '' }) {
 
   const submitting = status === 'SUBMITTING';
   const selectedModuleCount = useMemo(() => form.interestedModules.length, [form.interestedModules]);
-  const selectedPackageLabel = form.packageInterest ? PACKAGE_INTEREST_LABELS[form.packageInterest] : 'No package selected';
+  const selected = packages.find(item => item.id === form.packageInterest);
+  const moduleOptions = modules.filter(m => !selected || Object.hasOwn(selected.options, m.key));
+  const [quote, setQuote] = useState(null);
+  const selection = JSON.stringify({ versionId: form.packageInterest, extras: form.interestedModules });
+  useEffect(() => {
+    if (!selected) return;
+    const controller = new AbortController();
+    fetch('/api/gateway/estimate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal, body: selection }).then(r => r.json()).then(payload => {
+      if (!controller.signal.aborted) setQuote({ selection, price: payload.data?.indicativePricing, error: payload.error });
+    }).catch(() => {
+      if (!controller.signal.aborted) setQuote({ selection, error: 'Could not load estimate' });
+    });
+    return () => controller.abort();
+  }, [selection, selected]);
 
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -140,16 +109,7 @@ export default function GatewayLeadForm({ initialPackageInterest = '' }) {
   }
 
   function updatePackageInterest(packageInterest) {
-    const normalizedPackage = normalizePackageInterest(packageInterest);
-    const packageModules = getPackageModuleDefaults(normalizedPackage);
-
-    setForm((current) => ({
-      ...current,
-      packageInterest: normalizedPackage,
-      interestedModules: normalizedPackage
-        ? mergeUniqueModules(current.interestedModules, packageModules)
-        : current.interestedModules,
-    }));
+    setForm(current => ({ ...current, packageInterest, interestedModules: [] }));
   }
 
   async function handleSubmit(event) {
@@ -212,14 +172,14 @@ export default function GatewayLeadForm({ initialPackageInterest = '' }) {
           onChange={(event) => updatePackageInterest(event.target.value)}
         >
           <option value="">I am not sure yet</option>
-          {PACKAGE_INTEREST_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
+          {packages.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
             </option>
           ))}
         </select>
         <span className="mt-2 block text-xs font-medium text-neutral-500">
-          Selected package: {selectedPackageLabel}. You can still mix modules before sending the request.
+          {selected ? 'Includes ' + modules.filter(m => selected.included.includes(m.key)).map(m => m.label).join(', ') : 'Select a package for an indicative estimate.'}
         </span>
       </label>
 
@@ -279,25 +239,31 @@ export default function GatewayLeadForm({ initialPackageInterest = '' }) {
 
       <fieldset className="mt-6">
         <legend className="text-sm font-semibold">
-          Interested modules <span className="font-normal text-neutral-500">({selectedModuleCount} selected)</span>
+          {selected ? 'Optional modules' : 'Interested modules'} <span className="font-normal text-neutral-500">({selectedModuleCount} selected)</span>
         </legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {moduleOptions.map((module) => (
             <label
-              key={module}
+              key={module.key}
               className="flex min-h-[44px] items-center gap-3 rounded-lg border border-neutral-200 bg-[#f9fbfa] px-3 py-2 text-sm text-neutral-800"
             >
               <input
                 type="checkbox"
-                checked={form.interestedModules.includes(module)}
-                onChange={() => toggleModule(module)}
+                checked={form.interestedModules.includes(module.key)}
+                onChange={() => toggleModule(module.key)}
                 className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
               />
-              <span>{module}</span>
+              <span>{module.label}{selected && <small className="block text-neutral-600">+{selected.options[module.key].monthly} / month</small>}</span>
             </label>
           ))}
         </div>
       </fieldset>
+      {selected && <div aria-live="polite" className="mt-5 rounded-lg bg-emerald-50 p-4 text-sm tabular-nums">
+        {quote?.selection !== selection ? 'Updating estimate...' : quote.price ?
+          <><strong>Indicative total in {quote.price.currency}</strong>
+            <p>{quote.price.setup} setup &middot; {quote.price.monthly} monthly or {quote.price.annual} annually</p>
+          </> : quote.error}
+      </div>}
 
       <label className="mt-6 block text-sm font-semibold">
         Message / customization request

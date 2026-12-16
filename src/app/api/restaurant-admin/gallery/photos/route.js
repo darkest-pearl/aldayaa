@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -59,7 +60,7 @@ export async function POST(request) {
     });
     if (!category) return failure('Gallery category not found', 404);
 
-    const photo = await prisma.photo.create({
+    const photo = await tenantWrite(staff, (prisma) => prisma.photo.create({
       data: {
         restaurantId: staff.restaurantId,
         title: parsed.data.title,
@@ -67,7 +68,7 @@ export async function POST(request) {
         imageUrl: parsed.data.imageUrl,
         categoryId: parsed.data.categoryId,
       },
-    });
+    }));
     return success({ photo });
   } catch (error) {
     return handleApiError(error);

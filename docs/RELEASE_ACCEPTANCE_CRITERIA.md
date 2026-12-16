@@ -41,6 +41,14 @@ The table above records the Batch 76 baseline. Batch 77 adds three migrations an
 - Obtain approval of the PAUSED policy, test in-flight work and measure remaining unbounded reads. Confirm support visibility and role transitions.
 - Keep Git deployment disabled for the Batch 77 development branch until an independently isolated preview is ready. Review CI at the exact head and target only the reviewed Batch 76 branch while it is unmerged.
 
+## Batch 78 evidence and gates
+
+The isolated production build exercises 30 migrations, 8 unit tests, 26 integration cases including four Chromium journeys (27 passes counting the parent), 67 smoke groups and the [route matrix](ROUTE_INVENTORY.md) against the build manifest. The matrix lists 58 pages, 88 API paths and 144 handlers. Tests cover role and tenant denial, trial expiry, queued writes during suspension, revocation, immutable prices, browser price tampering, invalid dependencies, unavailable modules, archival and index plans with revoked history. The test fixtures simulate different module sets without creating purchases.
+
+- Require a green head on the draft PR stacked on Batch 77. Keep both branch-specific deployment rules in place.
+- Rehearse [migration 30 and the existing tenant transition](COMMERCIAL_ACCESS.md) with explicit grants, a zero-grant account and no production credentials. Verify permissions, price preservation, expiry and recovery under hosted concurrency.
+- Obtain approval for the dependency graph, grant policy, existing access mappings, role boundaries and pause behavior. Keep commerce disabled until quotation, verified payment and reconciliation are separately implemented and accepted.
+
 ## Before merge or deployment
 
 - Follow the [Batch 76 rollout](DEPLOYMENT_RUNBOOK.md). Resolve hosting access, environment isolation and automatic promotion before merging.

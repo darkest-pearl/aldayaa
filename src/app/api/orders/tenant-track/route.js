@@ -1,3 +1,4 @@
+import { renderModules } from '../../../../lib/entitlements';
 import { publicRestaurant } from '../../../../lib/tenant-policy';
 import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ async function resolveTenantOrderSupportContext(restaurantSlug) {
     select: { id: true, status: true },
   });
 
-  if (!publicRestaurant(restaurant)) {
+  if (!publicRestaurant(restaurant) || !(await renderModules(restaurant.id)).has('ONLINE_ORDERING')) {
     return {
       error: failure('Order support is not available for this restaurant', 404),
     };

@@ -1,3 +1,4 @@
+import { publicWrite } from '../../../../lib/entitlements';
 import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -60,7 +61,7 @@ export async function POST(request) {
 
     const { reference, phone } = parsed.data;
 
-    if (!await demoAcceptsPublicRequests()) return failure('Reservation not found', 404);
+    if (!await demoAcceptsPublicRequests('RESERVATIONS')) return failure('Reservation not found', 404);
     const reservation = await prisma.reservation.findFirst({
       where: withDemoRestaurantWhere({ reference }),
     });
@@ -80,15 +81,16 @@ export async function POST(request) {
       return failure('Past reservations cannot be cancelled', 400);
     }
 
-    const updated = await prisma.reservation.updateMany({
+    const updated = await publicWrite('demo-restaurant', 'RESERVATIONS', (prisma) => prisma.reservation.updateMany({
       where: withDemoRestaurantWhere({ id: reservation.id, status: reservation.status }),
       data: { status: 'CANCELLED' },
-    });
+    }));
 
     if (updated.count !== 1) return failure('Reservation not found', 404);
 
     return success({ cancelled: true });
   } catch (error) {
+    if (error?.code === 'FORBIDDEN') return failure('Restaurant unavailable', 403);
     console.error('Reservation cancellation error:');
     return failure('Unable to cancel reservation', 500);
   }

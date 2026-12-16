@@ -1,3 +1,4 @@
+import { testCommercial } from './commercial.js';
 import { testTenantIntegrity } from './tenant-integrity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,6 +29,18 @@ test('isolated production build', async (t) => {
   await db.query(`INSERT INTO "RestaurantUser" (id,email,"passwordHash","restaurantId","updatedAt",role)
     VALUES ('owner',$1,$2,'a',now(),'OWNER'),('support','support@example.invalid',$2,'a',now(),'SUPPORT')`,
   [staff.email, passwordHash]);
+
+  // Explicit synthetic grants. No customer or demo grant is seeded by migration.
+  await db.query(`INSERT INTO "Restaurant" (id,slug,name,"updatedAt")
+    VALUES ('demo-restaurant','demo-restaurant','Demo',now()) ON CONFLICT DO NOTHING;
+    INSERT INTO "RestaurantProfile" ("restaurantId","updatedAt") VALUES ('demo-restaurant',now()) ON CONFLICT DO NOTHING;
+    UPDATE "RestaurantProfile" SET "enabledFeatures"=(SELECT json_agg(key)::text FROM "CommercialModule");
+    INSERT INTO "ModuleGrant" (id,"restaurantId","moduleKey",source,reason,"actorId","startsAt",state,"updatedAt")
+    SELECT r.id||'-'||m.key,r.id,m.key,CASE WHEN r.id='demo-restaurant' THEN 'DEMO' ELSE 'MANUAL' END,
+      'Fixture','admin',now()-interval '1 day','ACTIVE',now() FROM "Restaurant" r CROSS JOIN "CommercialModule" m
+    WHERE (r.id='demo-restaurant' AND m.availability IN ('AVAILABLE','DEMO_ONLY'))
+       OR (r.id='a' AND m.availability='AVAILABLE')
+       OR (r.id='b' AND m.key IN ('WEBSITE','MENU','ONLINE_ORDERING','RESERVATIONS'))`);
 
   function request(path, { body, method = body ? 'POST' : 'GET', cookie = '', ip = '192.0.2.1', source = origin } = {}) {
     return fetch(origin + '/api/' + path, {
@@ -153,6 +166,7 @@ test('isolated production build', async (t) => {
   await db.query(`DELETE FROM "Order" WHERE id='ORD-1005';
     ALTER TABLE "Order" ALTER COLUMN "restaurantId" SET NOT NULL`);
 
+  await testCommercial(t, { db, request, login, admin, passwordHash, origin });
   await testTenantIntegrity(t, { db, request, login, staff });
 
   await t.test('platform ACL, demo isolation, CSRF, role rollback, reset, deactivation and deletion', async () => {

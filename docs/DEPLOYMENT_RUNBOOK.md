@@ -4,9 +4,11 @@
 
 ## Hosting evidence and open checks
 
-Use the exact reviewed Batch 76 checkout at `b5a5f0b41019d126ed08ada2cd95c081c6374a5f` for this release. The Batch 77 tree includes additional gated migrations. Keep those out of the Batch 76 release.
+Use the exact reviewed Batch 76 checkout at `b5a5f0b41019d126ed08ada2cd95c081c6374a5f` for this release. The Batch 77 and 78 trees include additional gated migrations. Keep those out of the Batch 76 release.
 
-The authenticated CLI verified the expected repository, main production branch, automatic promotion and canonical origin `https://aldayaa.vercel.app`. After enabling [All Deployments authentication](https://vercel.com/docs/deployment-protection), anonymous static requests received Vercel authentication redirects on eight deployment URLs and six aliases. Review exceptions, automation grants and shareable links separately. All 13 shared entries were restricted to Production. Existing deployments keep their previous environment. Retire old credentials only with coordinated approval. This branch disables Git deployments specifically for batch-77-tenant-data-integrity in the root [Vercel configuration](../vercel.json). Keep the rule through review. Hosted staging, actual secret separation and ingress validation remain outstanding.
+The authenticated CLI verified the expected repository, main production branch, automatic promotion and canonical origin `https://aldayaa.vercel.app`. After enabling [All Deployments authentication](https://vercel.com/docs/deployment-protection), anonymous static requests received Vercel authentication redirects on eight deployment URLs and six aliases. Review exceptions, automation grants and shareable links separately. All 13 shared entries were restricted to Production. Existing deployments keep their previous environment. Retire old credentials only with coordinated approval. The root [Vercel configuration](../vercel.json) disables Git deployments separately for batch-77-tenant-data-integrity and batch-78-commercial-entitlements. Retain both rules during review. Independent Preview signing and limiter keys are configured. The hosted database, origin and trusted ingress are still pending.
+
+Use an empty isolated PostgreSQL 15+ project with distinct migration and runtime roles, TLS verification and synthetic fixtures. Rehearse the exact Batch 76 checkout first. Use separate disposable targets for later migration sets. Keep All Deployments protection and verify trusted IP forwarding only on a newly authorized protected staging deployment. Do not exercise historical deployments or reuse production credentials.
 
 Record pass/fail, revision, environment and reviewer. Check variable names and target scopes only. Keep values, cookies and raw logs out of reports.
 

@@ -379,6 +379,11 @@ export default function GatewayLeadsClient() {
               </div>
 
               <div>
+                {selectedLead.indicativePricing && <div className="mb-4 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-950">
+                  <strong>{selectedLead.indicativePricing.name} v{selectedLead.indicativePricing.version} &middot; Indicative fees</strong>
+                  <p>{selectedLead.indicativePricing.currency} {selectedLead.indicativePricing.setup} setup,
+                    {' '}{selectedLead.indicativePricing.monthly} monthly or {selectedLead.indicativePricing.annual} annually</p>
+                </div>}
                 <div className="text-xs font-semibold uppercase text-neutral-500">Interested modules</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {selectedLead.interestedModules?.length ? (

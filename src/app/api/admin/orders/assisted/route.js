@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -34,6 +36,8 @@ function cleanOptionalString(value) {
 }
 
 export async function POST(request) {
+  const unavailable = await demoDenied('WAITER_ASSISTED_ORDERING');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -100,7 +104,7 @@ export async function POST(request) {
     const totalPrice = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const reference = generateReference();
 
-    const order = await prisma.order.create({
+    const order = await demoWrite(request, 'WAITER_ASSISTED_ORDERING', (prisma) => prisma.order.create({
       data: withDemoRestaurantData({
         reference,
         name: parsed.data.name,
@@ -123,7 +127,7 @@ export async function POST(request) {
         },
       }),
       include: { items: true, table: true },
-    });
+    }));
 
     return success({ order, reference });
   } catch (error) {

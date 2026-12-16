@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -14,6 +16,8 @@ const updateSchema = z.object({
 });
 
 export async function PUT(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('GALLERY');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -34,10 +38,10 @@ export async function PUT(request, { params: pendingParams }) {
       if (!category) return failure('Gallery category not found', 404);
     }
 
-    const photo = await prisma.photo.update({
+    const photo = await demoWrite(request, 'GALLERY', (prisma) => prisma.photo.update({
       where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData(parsed.data),
-    });
+    }));
     return success({ photo });
   } catch (error) {
     return handleApiError(error);
@@ -45,6 +49,8 @@ export async function PUT(request, { params: pendingParams }) {
 }
 
 export async function DELETE(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('GALLERY');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -53,7 +59,7 @@ export async function DELETE(request, { params: pendingParams }) {
     const existing = await prisma.photo.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });
     if (!existing) return failure('Photo not found', 404);
 
-    await prisma.photo.deleteMany({ where: withDemoRestaurantWhere({ id: params.id }) });
+    await demoWrite(request, 'GALLERY', (prisma) => prisma.photo.deleteMany({ where: withDemoRestaurantWhere({ id: params.id }) }));
     return success({});
   } catch (error) {
     return handleApiError(error);

@@ -1,3 +1,4 @@
+import { demoDenied } from '../../../../../lib/entitlements';
 export const dynamic = "force-dynamic";
 import { requireAdmin } from '../../../../../lib/auth';
 import { handleApiError, success } from '../../../../../lib/api-response';
@@ -38,6 +39,8 @@ function normalizeMenuItem(item = {}) {
 }
 
 export async function GET(request) {
+  const unavailable = await demoDenied('RECIPE_CONSUMPTION');
+  if (unavailable) return unavailable;
   try {
     await requireRecipeFeature(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const [menuItems, inventoryItems] = await Promise.all([

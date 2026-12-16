@@ -12,7 +12,7 @@ export default async function TenantSuppliersPage({ params: pendingParams }) {
   let staff;
 
   try {
-    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug);
+    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page: 'suppliers' });
   } catch (error) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);
   }

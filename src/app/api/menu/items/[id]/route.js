@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -17,6 +19,8 @@ const updateSchema = z.object({
 });
 
 export async function PUT(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('MENU');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -38,10 +42,10 @@ export async function PUT(request, { params: pendingParams }) {
       if (!category) return failure('Category not found', 404);
     }
 
-    const item = await prisma.menuItem.update({
+    const item = await demoWrite(request, 'MENU', (prisma) => prisma.menuItem.update({
       where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData(parsed.data),
-    });
+    }));
     return success({ item });
   } catch (error) {
     return handleApiError(error);
@@ -49,6 +53,8 @@ export async function PUT(request, { params: pendingParams }) {
 }
 
 export async function DELETE(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('MENU');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -57,7 +63,7 @@ export async function DELETE(request, { params: pendingParams }) {
     const existing = await prisma.menuItem.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });
     if (!existing) return failure('Menu item not found', 404);
 
-    await prisma.menuItem.deleteMany({ where: withDemoRestaurantWhere({ id: params.id }) });
+    await demoWrite(request, 'MENU', (prisma) => prisma.menuItem.deleteMany({ where: withDemoRestaurantWhere({ id: params.id }) }));
     return success({ deleted: true });
   } catch (error) {
     return handleApiError(error);

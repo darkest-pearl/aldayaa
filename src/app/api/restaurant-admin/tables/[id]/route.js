@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -69,10 +70,10 @@ export async function PUT(request, { params: pendingParams }) {
     if (parsed.data.notes !== undefined) data.notes = normalizeOptionalText(parsed.data.notes);
     if (parsed.data.isActive !== undefined) data.isActive = parsed.data.isActive;
 
-    const updated = await prisma.restaurantTable.updateMany({
+    const updated = await tenantWrite(staff, (prisma) => prisma.restaurantTable.updateMany({
       where: { id: params.id, restaurantId: staff.restaurantId },
       data,
-    });
+    }));
 
     if (updated.count !== 1) return failure('Table not found', 404);
 
@@ -94,10 +95,10 @@ export async function DELETE(request, { params: pendingParams }) {
   try {
     const restaurantSlug = getRestaurantSlugFromRequest(request);
     const staff = await requireRestaurantStaffAccess(request, restaurantSlug, { write: true });
-    const updated = await prisma.restaurantTable.updateMany({
+    const updated = await tenantWrite(staff, (prisma) => prisma.restaurantTable.updateMany({
       where: { id: params.id, restaurantId: staff.restaurantId },
       data: { isActive: false },
-    });
+    }));
 
     if (updated.count !== 1) return failure('Table not found', 404);
 

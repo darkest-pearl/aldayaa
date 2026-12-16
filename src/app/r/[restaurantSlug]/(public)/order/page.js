@@ -43,7 +43,7 @@ async function getActiveTenantTable(context, slug, token) {
 export default async function TenantOrderPage({ params: pendingParams, searchParams: pendingSearchParams = {} }) {
   const params = await pendingParams;
   const searchParams = await pendingSearchParams;
-  const context = await getTenantRestaurantContext(params);
+  const context = await getTenantRestaurantContext(params, 'ONLINE_ORDERING');
 
   if (context.isDemoRestaurant) {
     return <PublicOrderPage searchParams={searchParams} />;

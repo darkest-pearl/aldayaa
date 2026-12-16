@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -33,6 +35,8 @@ async function requireInventoryFeature(request, roles) {
 }
 
 export async function GET(request) {
+  const unavailable = await demoDenied('INVENTORY');
+  if (unavailable) return unavailable;
   try {
     await requireInventoryFeature(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const items = await prisma.inventoryItem.findMany({
@@ -47,6 +51,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const unavailable = await demoDenied('INVENTORY');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -59,7 +65,7 @@ export async function POST(request) {
       return failure('Invalid inventory item payload', 400, { details: parsed.error.flatten() });
     }
 
-    const item = await prisma.inventoryItem.create({
+    const item = await demoWrite(request, 'INVENTORY', (prisma) => prisma.inventoryItem.create({
       data: withDemoRestaurantData({
         name: parsed.data.name.trim(),
         sku: cleanOptionalString(parsed.data.sku),
@@ -71,7 +77,7 @@ export async function POST(request) {
         isActive: parsed.data.isActive ?? true,
         notes: cleanOptionalString(parsed.data.notes),
       }),
-    });
+    }));
 
     return success({ item: normalizeInventoryItem(item) });
   } catch (error) {

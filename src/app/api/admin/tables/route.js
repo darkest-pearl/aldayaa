@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../lib/demo-write';
+import { demoDenied, demoModules } from '../../../../lib/entitlements';
 import { getRestaurantProfile } from '../../../../lib/restaurant-profile';
 import { FEATURE_KEYS, isFeatureEnabled } from '../../../../lib/features';
 import { requireFeatureEnabled } from '../../../../lib/module-access';
@@ -61,6 +63,8 @@ export async function GET(request) {
   try {
     const admin = await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const profile = await getRestaurantProfile({ fallbackOnError: false });
+    const enabled = await demoModules();
+    profile.enabledFeatures = [...enabled];
     if (!isFeatureEnabled(profile.enabledFeatures, FEATURE_KEYS.TABLE_QR_ORDERING)) {
       // Waiter entry needs labels, never the QR credential.
       if (admin.role === 'SUPPORT') return failure('Table management disabled', 403);
@@ -84,6 +88,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const unavailable = await demoDenied('TABLE_QR_ORDERING');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -99,7 +105,7 @@ export async function POST(request) {
 
     const slug = await generateUniqueSlug(parsed.data.label, getDemoRestaurantId());
     const qrToken = await generateUniqueQrToken();
-    const table = await prisma.restaurantTable.create({
+    const table = await demoWrite(request, 'TABLE_QR_ORDERING', (prisma) => prisma.restaurantTable.create({
       data: withDemoRestaurantData({
         label: parsed.data.label.trim(),
         slug,
@@ -109,7 +115,7 @@ export async function POST(request) {
         notes: cleanOptionalString(parsed.data.notes),
         isActive: parsed.data.isActive ?? true,
       }),
-    });
+    }));
 
     return success({ table: normalizeTable(table, getBaseUrl(request)) });
   } catch (error) {

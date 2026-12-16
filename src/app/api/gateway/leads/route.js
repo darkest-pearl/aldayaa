@@ -1,3 +1,4 @@
+import { estimate } from '../../../../lib/commercial';
 import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 
@@ -6,19 +7,13 @@ import { failure, handleApiError, success } from '../../../../lib/api-response';
 import { prisma } from '../../../../lib/prisma';
 
 const moduleSchema = z.string().trim().min(2).max(80);
-const packageInterestSchema = z.enum(['STARTER', 'OPERATIONS', 'ADVANCED_CUSTOM']);
-const PACKAGE_INTEREST_LABELS = {
-  STARTER: 'Package: Starter',
-  OPERATIONS: 'Package: Operations',
-  ADVANCED_CUSTOM: 'Package: Advanced / Custom',
-};
-
 const leadSchema = z.object({
+  versionId: z.string().min(1).max(100).optional(),
+  extras: z.array(moduleSchema).max(32).default([]),
   restaurantName: z.string().trim().min(2).max(160),
   contactName: z.string().trim().min(2).max(120),
   phone: z.string().trim().min(5).max(60),
   email: z.union([z.literal(''), z.string().trim().email().max(160)]).optional(),
-  packageInterest: z.union([z.literal(''), packageInterestSchema]).optional(),
   interestedModules: z.array(moduleSchema).max(12).optional(),
   message: z.string().trim().max(1200).optional(),
   companyWebsite: z.string().trim().max(200).optional(),
@@ -41,28 +36,15 @@ function normalizeEmail(value) {
   return cleaned ? cleaned.toLowerCase() : null;
 }
 
-function getPackageInterestModuleLabel(packageInterest) {
-  return PACKAGE_INTEREST_LABELS[packageInterest] || null;
-}
-
-function normalizeInterestedModules(modules = [], packageInterest = '') {
-  const seen = new Set();
-  const normalized = [];
-  const packageModuleLabel = getPackageInterestModuleLabel(packageInterest);
-
-  if (packageModuleLabel) {
-    seen.add(packageModuleLabel);
-    normalized.push(packageModuleLabel);
+async function normalizeInterestedModules(tx, modules = []) {
+  const requestedModules = [...new Set(modules)];
+  if (requestedModules.length) {
+    const available = await tx.commercialModule.count({
+      where: { key: { in: requestedModules }, availability: 'AVAILABLE' },
+    });
+    if (available !== requestedModules.length) throw Object.assign(new Error('Module unavailable'), { status: 400 });
   }
-
-  for (const moduleName of modules) {
-    const cleaned = cleanOptionalString(moduleName);
-    if (!cleaned || seen.has(cleaned)) continue;
-    seen.add(cleaned);
-    normalized.push(cleaned);
-  }
-
-  return normalized.slice(0, 12);
+  return { requestedModules };
 }
 
 function isLikelyBotSubmission(data) {
@@ -88,24 +70,29 @@ export async function POST(request) {
       return success({ lead: null }, { status: 201 });
     }
 
-    const interestedModules = normalizeInterestedModules(data.interestedModules, data.packageInterest);
-    const lead = await prisma.gatewayLead.create({
-      data: {
-        restaurantName: cleanRequiredString(data.restaurantName),
-        contactName: cleanRequiredString(data.contactName),
-        phone: normalizePhone(data.phone),
-        email: normalizeEmail(data.email),
-        interestedModules: interestedModules.length ? JSON.stringify(interestedModules) : null,
-        message: cleanOptionalString(data.message),
-      },
-      select: {
-        id: true,
-        restaurantName: true,
-        status: true,
-        createdAt: true,
-      },
+    if (!data.versionId && data.extras.length) return failure('Select a published package', 400);
+    const lead = await prisma.$transaction(async tx => {
+      const selection = data.versionId ? await estimate(tx, data.versionId, data.extras) : await normalizeInterestedModules(tx, data.interestedModules);
+      const interestedModules = data.versionId ? [selection.indicativePricing.name, ...selection.requestedModules]
+        : selection.requestedModules;
+      return tx.gatewayLead.create({
+        data: {
+          ...selection,
+          restaurantName: cleanRequiredString(data.restaurantName),
+          contactName: cleanRequiredString(data.contactName),
+          phone: normalizePhone(data.phone),
+          email: normalizeEmail(data.email),
+          interestedModules: interestedModules.length ? JSON.stringify(interestedModules) : null,
+          message: cleanOptionalString(data.message),
+        },
+        select: {
+          id: true,
+          restaurantName: true,
+          status: true,
+          createdAt: true,
+        },
+      });
     });
-
     return success({ lead }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

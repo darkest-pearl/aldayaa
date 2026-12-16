@@ -1,3 +1,4 @@
+import { renderModules, publicWrite } from '../../../../lib/entitlements';
 import { publicRestaurant } from '../../../../lib/tenant-policy';
 import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
@@ -81,7 +82,7 @@ async function resolveTenantReservationSupportContext(restaurantSlug) {
     select: { id: true, status: true },
   });
 
-  if (!publicRestaurant(restaurant)) {
+  if (!publicRestaurant(restaurant) || !(await renderModules(restaurant.id)).has('RESERVATIONS')) {
     return {
       error: failure('Reservation support is not available for this restaurant', 404),
     };
@@ -152,10 +153,10 @@ export async function POST(request) {
       return failure('Past reservations cannot be cancelled', 400);
     }
 
-    const updated = await prisma.reservation.updateMany({
+    const updated = await publicWrite(context.restaurantId, 'RESERVATIONS', (prisma) => prisma.reservation.updateMany({
       where: { id: reservation.id, restaurantId: context.restaurantId, status: reservation.status },
       data: { status: 'CANCELLED' },
-    });
+    }));
 
     if (updated.count !== 1) return failure('Reservation not found', 404);
 
@@ -176,6 +177,7 @@ export async function POST(request) {
       reservation: normalizeTenantPublicReservation(cancelledReservation || { ...reservation, status: 'CANCELLED' }),
     });
   } catch (error) {
+    if (error?.code === 'FORBIDDEN') return failure('Restaurant unavailable', 403);
     console.error('Tenant reservation cancellation error:');
     return failure('Unable to cancel reservation', 500);
   }

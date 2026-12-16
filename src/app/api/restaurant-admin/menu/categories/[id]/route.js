@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -41,10 +42,10 @@ export async function PUT(request, { params: pendingParams }) {
     if (parsed.data.description !== undefined) data.description = normalizeOptionalText(parsed.data.description);
     if (parsed.data.sortOrder !== undefined) data.sortOrder = parsed.data.sortOrder;
 
-    const category = await prisma.menuCategory.update({
+    const category = await tenantWrite(staff, (prisma) => prisma.menuCategory.update({
       where: { id: params.id, restaurantId: staff.restaurantId },
       data,
-    });
+    }));
     return success({ category });
   } catch (error) {
     return handleApiError(error);
@@ -64,14 +65,14 @@ export async function DELETE(request, { params: pendingParams }) {
     });
     if (!existing) return failure('Category not found', 404);
 
-    await prisma.$transaction([
-      prisma.menuItem.deleteMany({
+    await tenantWrite(staff, async (prisma) => {
+      await prisma.menuItem.deleteMany({
         where: { categoryId: params.id, restaurantId: staff.restaurantId },
-      }),
-      prisma.menuCategory.deleteMany({
+      });
+      await prisma.menuCategory.deleteMany({
         where: { id: params.id, restaurantId: staff.restaurantId },
-      }),
-    ]);
+      });
+    });
     return success({ deleted: true });
   } catch (error) {
     return handleApiError(error);

@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -153,9 +154,9 @@ export async function POST(request) {
 
     try {
       if (ingredients.length) {
-        await prisma.menuItemIngredient.createMany({
+        await tenantWrite(staff, (prisma) => prisma.menuItemIngredient.createMany({
           data: ingredients.map((ingredient) => toIngredientData(ingredient, menuItem.id, staff.restaurantId)),
-        });
+        }));
       }
     } catch (error) {
       if (isPrismaUniqueConstraintError(error)) {

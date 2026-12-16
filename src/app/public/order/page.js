@@ -1,3 +1,4 @@
+import { demoModules } from '../../../lib/entitlements';
 export const dynamic = "force-dynamic";
 import Section from '../../../components/Section';
 import OrderClient from '../../../components/OrderClient';
@@ -44,7 +45,7 @@ export default async function OrderPage({ searchParams: pendingSearchParams = {}
     getMenu(),
     getRestaurantProfile(),
   ]);
-  const profile = toPublicRestaurantProfile(profileRecord);
+  const profile = { ...toPublicRestaurantProfile(profileRecord), enabledFeatures: [...await demoModules()] };
   const tableOrderingEnabled = isFeatureEnabled(profile.enabledFeatures, FEATURE_KEYS.TABLE_QR_ORDERING);
   const tableRecord = tableOrderingEnabled && tableSlug && tableToken
     ? await getActiveTable(tableSlug, tableToken)

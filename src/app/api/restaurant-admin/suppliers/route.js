@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -94,12 +95,12 @@ export async function POST(request) {
     }
 
     const staff = await requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true });
-    const supplier = await prisma.supplier.create({
+    const supplier = await tenantWrite(staff, (prisma) => prisma.supplier.create({
       data: {
         ...buildSupplierData(parsed.data),
         restaurantId: staff.restaurantId,
       },
-    });
+    }));
 
     await createTenantAuditLog({
       staff,

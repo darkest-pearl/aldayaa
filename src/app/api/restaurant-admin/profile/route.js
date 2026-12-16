@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -103,14 +104,13 @@ export async function PUT(request) {
     }
 
     const safeProfile = stripPlatformOwnedProfileFields(parsed.data);
-    const updatedProfile = await prisma.restaurantProfile.update({
+    const updatedProfile = await tenantWrite(staff, (prisma) => prisma.restaurantProfile.update({
       where: { restaurantId: staff.restaurantId },
-      data: toPrismaRestaurantProfileData({
+      data: stripPlatformOwnedProfileFields(toPrismaRestaurantProfileData({
         ...normalizeRestaurantProfile(existingProfile),
         ...safeProfile,
-        enabledFeatures: existingProfile.enabledFeatures,
-      }),
-    });
+      })),
+    }));
 
     await createTenantAuditLog({
       staff,

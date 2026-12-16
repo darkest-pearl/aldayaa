@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -58,10 +59,10 @@ export async function PUT(request, { params: pendingParams }) {
     if (parsed.data.imageUrl !== undefined) data.imageUrl = parsed.data.imageUrl;
     if (parsed.data.categoryId !== undefined) data.categoryId = parsed.data.categoryId;
 
-    const photo = await prisma.photo.update({
+    const photo = await tenantWrite(staff, (prisma) => prisma.photo.update({
       where: { id: params.id, restaurantId: staff.restaurantId },
       data,
-    });
+    }));
     return success({ photo });
   } catch (error) {
     return handleApiError(error);
@@ -81,9 +82,9 @@ export async function DELETE(request, { params: pendingParams }) {
     });
     if (!existing) return failure('Photo not found', 404);
 
-    await prisma.photo.deleteMany({
+    await tenantWrite(staff, (prisma) => prisma.photo.deleteMany({
       where: { id: params.id, restaurantId: staff.restaurantId },
-    });
+    }));
     return success({ deleted: true });
   } catch (error) {
     return handleApiError(error);

@@ -30,7 +30,7 @@ async function getTenantMenu(context) {
 
 export default async function TenantMenuPage({ params: pendingParams }) {
   const params = await pendingParams;
-  const context = await getTenantRestaurantContext(params);
+  const context = await getTenantRestaurantContext(params, 'MENU');
   if (!isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.MENU)) notFound();
   const categories = await getTenantMenu(context);
   const hasItems = categories.some((category) => category.items.length > 0);

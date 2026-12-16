@@ -1,3 +1,5 @@
+import { lockDemoWrite } from '../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -46,6 +48,8 @@ async function requireInventoryFeature(request, roles) {
 }
 
 export async function GET(request) {
+  const unavailable = await demoDenied('INVENTORY');
+  if (unavailable) return unavailable;
   try {
     await requireInventoryFeature(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const itemId = request.nextUrl?.searchParams?.get('itemId')?.trim();
@@ -63,6 +67,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const unavailable = await demoDenied('INVENTORY');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -80,6 +86,7 @@ export async function POST(request) {
     }
 
     const { updatedItem, movement } = await prisma.$transaction(async (tx) => {
+      await lockDemoWrite(tx, request, 'INVENTORY');
       const item = await tx.inventoryItem.findFirst({
         where: withDemoRestaurantWhere({ id: parsed.data.itemId, isActive: true }),
       });

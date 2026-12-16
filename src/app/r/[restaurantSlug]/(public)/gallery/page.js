@@ -27,7 +27,7 @@ async function getTenantGallery(context) {
 
 export default async function TenantGalleryPage({ params: pendingParams }) {
   const params = await pendingParams;
-  const context = await getTenantRestaurantContext(params);
+  const context = await getTenantRestaurantContext(params, 'GALLERY');
   if (!isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.GALLERY)) notFound();
   const categories = await getTenantGallery(context);
   const hasPhotos = categories.some((category) => category.photos.length > 0);

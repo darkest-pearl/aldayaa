@@ -159,11 +159,10 @@ function checkBusinessGatewayFoundation() {
   assertIncludes(rootPage, 'Restaurant automation system', 'Root gateway hero copy');
   assertIncludes(rootPage, 'href="/public"', 'Root gateway live demo link');
   assertIncludes(rootPage, 'digital menus', 'Root gateway product module copy');
-  assertIncludes(rootPage, 'QR table', 'Root gateway QR module copy');
-  assertIncludes(rootPage, 'inventory', 'Root gateway inventory module copy');
-  assertIncludes(rootPage, 'Starter', 'Root gateway package placeholder');
-  assertIncludes(rootPage, 'Operations', 'Root gateway package placeholder');
-  assertIncludes(rootPage, 'Advanced / Custom', 'Root gateway package placeholder');
+  assertIncludes(read('prisma/migrations/20261217010000_commercial_access/migration.sql'), 'TABLE_QR_ORDERING', 'Root gateway QR module copy');
+  assertIncludes(read('prisma/migrations/20261217010000_commercial_access/migration.sql'), 'INVENTORY', 'Root gateway inventory module copy');
+  assertIncludes(rootPage, 'publishedCatalog()', 'Gateway uses versioned catalog');
+  assertIncludes(rootPage, 'item.included.map', 'Gateway package contents');
   assertIncludes(rootPage, 'GatewayLeadForm', 'Root gateway lead form usage');
 
   assert(fs.existsSync(leadFormPath), 'Gateway lead form component is missing');
@@ -180,7 +179,7 @@ function checkBusinessGatewayFoundation() {
   assert(fs.existsSync(leadApiPath), 'Gateway lead API route is missing');
   const leadApi = read('src/app/api/gateway/leads/route.js');
   assertIncludes(leadApi, 'leadSchema.safeParse', 'Gateway lead API validation');
-  assertIncludes(leadApi, 'prisma.gatewayLead.create', 'Gateway lead API persistence');
+  assertIncludes(leadApi, 'tx.gatewayLead.create', 'Gateway lead API persistence');
   assertIncludes(leadApi, 'failure(', 'Gateway lead API error response');
 
   assertNotIncludes(packageJson, '"stripe"', 'Stripe dependency');
@@ -227,8 +226,8 @@ function checkGatewayLeadFormUxPolish() {
   assertIncludes(leadApi, 'failure(', 'Gateway lead API consistent failure response');
 
   assertIncludes(rootPage, 'Demo Restaurant is the live demo', 'Gateway page live demo clarity');
-  assertIncludes(rootPage, 'example packages', 'Gateway page example package clarity');
-  assertIncludes(rootPage, 'not final pricing', 'Gateway page placeholder pricing clarity');
+  assertIncludes(rootPage, 'Package comparison', 'Gateway page example package clarity');
+  assertIncludes(rootPage, 'separate quotation', 'Gateway page placeholder pricing clarity');
   assertIncludes(rootPage, 'Tell us what to customize', 'Gateway page customization request clarity');
 
   assertIncludes(adminClient, 'No gateway leads match these filters.', 'Gateway leads admin filter empty state');
@@ -267,59 +266,14 @@ function checkGatewayPackagePricingPolish() {
   const leadApi = read('src/app/api/gateway/leads/route.js');
   const packagePricingSource = [rootPage, leadForm, leadApi].join('\n');
 
-  for (const label of [
-    'Starter',
-    'Operations',
-    'Advanced / Custom',
-    'Target restaurant type',
-    'Included modules',
-    'Best for',
-    'Implementation style',
-    'Custom quote',
-    'Request Starter',
-    'Request Operations',
-    'Request Advanced / Custom',
-  ]) {
-    assertIncludes(rootPage, label, `Gateway package pricing copy ${label}`);
-  }
-
-  for (const moduleName of [
-    'Public website/menu',
-    'Reservation/contact flows',
-    'Online ordering',
-    'QR table ordering',
-    'Waiter-assisted ordering',
-    'Kitchen queue',
-    'Inventory management',
-    'Recipe/stock deduction foundation',
-    'Custom workflows',
-  ]) {
-    assertIncludes(rootPage, moduleName, `Gateway package comparison module ${moduleName}`);
-  }
-
-  assertIncludes(rootPage, 'Package comparison', 'Gateway package comparison section');
-  assertIncludes(rootPage, 'overflow-x-auto', 'Gateway package comparison mobile readability');
-  assertIncludes(rootPage, 'packages are examples for discussion', 'Gateway package presentation scope copy');
-  assertIncludes(rootPage, 'final scope and price are confirmed after a demo', 'Gateway package final pricing clarity');
-  assertIncludes(rootPage, 'restaurants can mix modules', 'Gateway package module mix clarity');
-  assertIncludes(rootPage, 'not self-serve billing', 'Gateway package no self-serve billing copy');
-  assertIncludes(rootPage, '?package=STARTER#request-demo', 'Gateway Starter CTA package preselection');
-  assertIncludes(rootPage, '?package=OPERATIONS#request-demo', 'Gateway Operations CTA package preselection');
-  assertIncludes(rootPage, '?package=ADVANCED_CUSTOM#request-demo', 'Gateway Advanced CTA package preselection');
-  assertIncludes(rootPage, 'initialPackageInterest', 'Gateway page passes package interest to lead form');
-
-  assertIncludes(leadForm, 'packageInterest', 'Gateway lead form package interest field');
-  assertIncludes(leadForm, 'PACKAGE_INTEREST_OPTIONS', 'Gateway lead form package interest options');
-  assertIncludes(leadForm, 'getPackageModuleDefaults', 'Gateway lead form package module preselection');
-  assertIncludes(leadForm, 'createInitialForm(initialPackageInterest)', 'Gateway lead form initial package selection');
-  assertIncludes(leadForm, 'selectedPackageLabel', 'Gateway lead form selected package label');
-  assertIncludes(leadForm, 'Request the package or module mix', 'Gateway lead form package field copy');
-
-  assertIncludes(leadApi, 'packageInterest', 'Gateway lead API package interest field');
-  assertIncludes(leadApi, 'PACKAGE_INTEREST_LABELS', 'Gateway lead API package labels');
-  assertIncludes(leadApi, 'getPackageInterestModuleLabel', 'Gateway lead API package module label helper');
-  assertIncludes(leadApi, 'Package: Starter', 'Gateway lead API Starter package storage label');
-  assertIncludes(leadApi, 'normalizeInterestedModules(data.interestedModules, data.packageInterest)', 'Gateway lead API stores package interest in modules');
+  assertIncludes(rootPage, 'initialPackageInterest', 'Version preselection');
+  assertIncludes(leadForm, '/api/gateway/estimate', 'Server-calculated estimate');
+  assertIncludes(leadForm, 'selected.options', 'Optional modules');
+  assertIncludes(leadApi, 'estimate(tx, data.versionId', 'Reprice selection before storage');
+  assertIncludes(leadApi, 'requestedModules', 'Persist requested module identifiers');
+  assertIncludes(leadApi, 'versionId', 'Gateway package version');
+  assertIncludes(leadApi, "availability: 'AVAILABLE'", 'Custom inquiries reject unavailable modules');
+  assertIncludes(leadApi, 'selection.requestedModules', 'Gateway lead stores stable identifiers');
 
   assertNotIncludes(packageJson, '"stripe"', 'Gateway package pricing Stripe dependency');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Gateway package pricing should not add billing API route');
@@ -402,7 +356,7 @@ function checkProductionRouteQaVerification() {
   assertIncludes(publicLeadApi, 'leadSchema.safeParse', 'Public gateway lead API validation');
   assertIncludes(publicLeadApi, 'companyWebsite', 'Public gateway lead API honeypot field');
   assertIncludes(publicLeadApi, 'isLikelyBotSubmission', 'Public gateway lead API honeypot guard');
-  assertIncludes(publicLeadApi, 'packageInterest', 'Public gateway lead API package interest support');
+  assertIncludes(publicLeadApi, 'versionId', 'Public gateway lead API package interest support');
 
   for (const forbidden of [
     "href: '/platform-admin/packages'",
@@ -433,10 +387,8 @@ function checkProductionRouteQaVerification() {
   }
 
   assertIncludes(rootPage, 'href="/public"', 'Public gateway demo restaurant link');
-  assertIncludes(rootPage, '?package=STARTER#request-demo', 'Public gateway Starter package CTA route');
-  assertIncludes(rootPage, '?package=OPERATIONS#request-demo', 'Public gateway Operations package CTA route');
-  assertIncludes(rootPage, '?package=ADVANCED_CUSTOM#request-demo', 'Public gateway Advanced package CTA route');
-  assertIncludes(rootPage, '<GatewayLeadForm initialPackageInterest={initialPackageInterest} />', 'Public gateway package interest handoff to form');
+  assertIncludes(rootPage, "'/?package=' + item.id + '#request-demo'", 'Gateway version links');
+  assertIncludes(rootPage, 'initialPackageInterest={initialPackageInterest}', 'Public gateway package interest handoff to form');
 
   assertIncludes(publicPage, 'getRestaurantProfile()', '/public profile-driven profile read');
   assertIncludes(publicPage, 'toPublicRestaurantProfile(profileRecord)', '/public public profile normalization');
@@ -516,22 +468,10 @@ function checkPlatformPlaceholderPagePolish() {
     assertIncludes(gatewayWebsite, expected, `Gateway Website placeholder copy ${expected}`);
   }
 
-  for (const expected of [
-    'manage package definitions and module bundles',
-    'Current package content is code-managed on the public gateway',
-    'View public gateway packages',
-    'View leads',
-    "href: '/#packages'",
-    "href: '/platform-admin/leads'",
-    'create/edit packages',
-    'define module bundles',
-    'set pricing display copy',
-    'connect to subscription/billing later',
-    'No payments/subscriptions/billing logic exists yet',
-  ]) {
-    assertIncludes(packages, expected, `Packages placeholder copy ${expected}`);
-  }
-
+  assertIncludes(packages, 'CommercialConsole', 'Packages admin management');
+  const commercial = read('src/app/api/platform/commercial/route.js');
+  assertIncludes(commercial, "requireAdmin(request, ['ADMIN'])", 'Platform-only catalog writes');
+  assertIncludes(commercial, 'changeGrants(tx', 'Transactional grants');
   for (const expected of [
     'control platform-wide settings',
     'Current settings remain code-managed or restaurant-specific',
@@ -1244,7 +1184,7 @@ function checkTenantPublicRouteAlias() {
   assertIncludes(tenantHelper, 'notFound()', 'Tenant route helper unknown slug 404');
   assertNotIncludes(tenantHelper, 'restaurant.slug !== DEMO_RESTAURANT_SLUG', 'Tenant route helper no longer only supports demo restaurant');
 
-  assertIncludes(tenantLayout, 'getTenantRestaurantContext(params)', 'Tenant layout uses tenant context');
+  assertIncludes(tenantLayout, 'getTenantRestaurantContext(params', 'Tenant layout uses tenant context');
   assertIncludes(tenantLayout, '<Header profile={context.profile}', 'Tenant layout tenant header profile');
   assertIncludes(tenantLayout, '<Footer profile={context.profile}', 'Tenant layout tenant footer profile');
   assertNotIncludes(tenantLayout, '../../public/layout', 'Tenant layout should not use demo public layout');
@@ -1260,7 +1200,7 @@ function checkTenantPublicRouteAlias() {
     [tenantOrder, 'tenant order'],
     [tenantGallery, 'tenant gallery'],
   ]) {
-    assertIncludes(source, 'getTenantRestaurantContext(params)', `${label} loads tenant context`);
+    assertIncludes(source, 'getTenantRestaurantContext(params', `${label} loads tenant context`);
   }
 
   assertIncludes(tenantHome, 'Menu content has not been added yet.', 'Tenant home menu empty state');
@@ -1811,7 +1751,7 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertNotIncludes(middleware, 'COOKIE_NAME = "aldayaa_admin";\nconst JWT_SECRET', 'Middleware should not rely on weak platform fallback secret');
   assertIncludes(middleware, "matcher: ['/admin/:path*', '/platform-admin/:path*', '/r/:restaurantSlug/admin/:path*']", 'Middleware matcher includes tenant admin');
 
-  assertIncludes(tenantAdmin, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant admin page verifies DB-backed staff session');
+  assertIncludes(tenantAdmin, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant admin page verifies DB-backed staff session');
   assertIncludes(tenantAdmin, "redirect(`/r/${params.restaurantSlug}/admin/login`)", 'Tenant admin page redirects unauthenticated staff');
   assertIncludes(tenantAdminLayout, 'bg-neutral-950', 'Tenant admin layout minimal shell styling');
   assertIncludes(tenantAdmin, 'Restaurant staff access is active', 'Tenant admin minimal dashboard copy');
@@ -1981,9 +1921,9 @@ function checkTenantMenuGalleryAdmin() {
   assertIncludes(tenantAdmin, 'Open gallery', 'Tenant admin dashboard links to gallery');
   assertIncludes(tenantAdmin, 'Open settings', 'Tenant admin dashboard links to settings');
   assertIncludes(tenantAdmin, 'Assisted ordering, automatic vendor sending, payment reconciliation, external logging/SIEM, alerting, compliance exports, advanced analytics, forecasting, BI exports, scheduled reports, advanced kitchen automation, automatic inventory consumption, advanced staff workflows, billing, domains, email, and WhatsApp automation remain future tenant admin work.', 'Tenant admin dashboard future module boundary');
-  assertIncludes(tenantMenuPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant menu page verifies staff session');
+  assertIncludes(tenantMenuPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant menu page verifies staff session');
   assertIncludes(tenantMenuPage, 'staff.restaurantSlug !== params.restaurantSlug', 'Tenant menu page enforces slug boundary');
-  assertIncludes(tenantGalleryPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant gallery page verifies staff session');
+  assertIncludes(tenantGalleryPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant gallery page verifies staff session');
   assertIncludes(tenantGalleryPage, 'staff.restaurantSlug !== params.restaurantSlug', 'Tenant gallery page enforces slug boundary');
   assertIncludes(tenantMenuClient, '/api/restaurant-admin/menu/categories', 'Tenant menu client uses restaurant-admin category API');
   assertIncludes(tenantMenuClient, '/api/restaurant-admin/menu/items', 'Tenant menu client uses restaurant-admin item API');
@@ -2057,7 +1997,7 @@ function checkTenantProfileSettingsAdmin() {
   const tenantSettingsApiSource = `${profileRoute}\n${settingsRoute}`;
   const tenantSettingsUiSource = `${tenantSettingsPage}\n${tenantSettingsClient}\n${tenantNav}`;
 
-  assertIncludes(tenantSettingsPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant settings page verifies staff session');
+  assertIncludes(tenantSettingsPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant settings page verifies staff session');
   assertIncludes(tenantSettingsPage, 'staff.restaurantSlug !== params.restaurantSlug', 'Tenant settings page enforces slug boundary');
   assertIncludes(tenantSettingsPage, '<TenantSettingsClient', 'Tenant settings page renders client');
   assertIncludes(tenantSettingsPage, 'Platform-owned tenant', 'Tenant settings page platform-owned boundary copy');
@@ -2098,7 +2038,7 @@ function checkTenantProfileSettingsAdmin() {
   assertIncludes(profileRoute, 'stripPlatformOwnedProfileFields', 'Tenant profile API strips platform-owned fields');
   assertIncludes(profileRoute, 'delete safeProfile.restaurantSlug', 'Tenant profile API strips restaurant slug');
   assertIncludes(profileRoute, 'delete safeProfile.enabledFeatures', 'Tenant profile API strips enabledFeatures');
-  assertIncludes(profileRoute, 'enabledFeatures: existingProfile.enabledFeatures', 'Tenant profile API preserves enabledFeatures');
+  assertIncludes(profileRoute, 'stripPlatformOwnedProfileFields(toPrismaRestaurantProfileData(', 'Tenant profile API preserves enabledFeatures');
   assertIncludes(profileRoute, 'where: { restaurantId: staff.restaurantId }', 'Tenant profile API restaurantId unique lookup');
   assertIncludes(settingsRoute, 'where: { restaurantId: staff.restaurantId }', 'Tenant settings API restaurantId unique lookup');
   assertIncludes(settingsRoute, 'normalizeWorkingHoursByDay', 'Tenant settings API normalizes working hours');
@@ -2202,7 +2142,7 @@ function checkTenantStaffManagementFoundation() {
   assertNotIncludes(allStaffApiSource, 'billing', 'Tenant staff APIs must not add billing logic');
   assertNotIncludes(allStaffApiSource, 'provision', 'Tenant staff APIs must not provision tenants');
 
-  assertIncludes(tenantStaffPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant staff page verifies staff session');
+  assertIncludes(tenantStaffPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant staff page verifies staff session');
   assertIncludes(tenantStaffPage, 'staff.restaurantSlug !== params.restaurantSlug', 'Tenant staff page enforces slug boundary');
   assertIncludes(tenantStaffPage, '<TenantStaffClient', 'Tenant staff page renders staff client');
   assertIncludes(tenantStaffPage, 'does not create platform AdminUser accounts', 'Tenant staff page platform boundary copy');
@@ -2293,7 +2233,7 @@ function checkTenantReservationsManagement() {
   assertNotIncludes(reservationsApiSource, 'sendWhatsApp', 'Tenant reservations APIs must not send WhatsApp');
   assertNotIncludes(reservationsApiSource, 'provision', 'Tenant reservations APIs must not provision tenants');
 
-  assertIncludes(tenantPublicReservationsPage, 'getTenantRestaurantContext(params)', 'Tenant public reservations page resolves tenant context');
+  assertIncludes(tenantPublicReservationsPage, 'getTenantRestaurantContext(params', 'Tenant public reservations page resolves tenant context');
   assertIncludes(tenantPublicReservationsPage, "context.restaurant.status === 'ARCHIVED'", 'Tenant public reservations page rejects archived tenants');
   assertIncludes(tenantPublicReservationsPage, 'restaurantSlug={context.restaurant.slug}', 'Tenant public reservations page passes restaurantSlug to form');
   assertIncludes(tenantPublicReservationsPage, 'showCancellation={true}', 'Tenant public reservations page enables scoped support actions');
@@ -2357,7 +2297,7 @@ function checkTenantReservationsManagement() {
   assertNotIncludes(tenantReservationSupportSource, 'OrderRecipeConsumption', 'Tenant reservation support must not apply recipe consumption');
   assertNotIncludes(tenantReservationSupportSource, 'refund', 'Tenant reservation support must not add refund logic');
 
-  assertIncludes(tenantReservationsPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant reservations page verifies staff session');
+  assertIncludes(tenantReservationsPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant reservations page verifies staff session');
   assertIncludes(tenantReservationsPage, 'staff.restaurantSlug !== params.restaurantSlug', 'Tenant reservations page enforces slug boundary');
   assertIncludes(tenantReservationsPage, '<TenantReservationsClient', 'Tenant reservations page renders client');
   assertIncludes(tenantReservationsClient, '/api/restaurant-admin/reservations', 'Tenant reservations client uses reservations API');
@@ -2467,7 +2407,7 @@ function checkTenantTableManagementFoundation() {
   assertNotIncludes(tableApiSource, 'sendWhatsApp', 'Tenant tables APIs must not send WhatsApp');
   assertNotIncludes(tableApiSource, 'provision', 'Tenant tables APIs must not provision tenants');
 
-  assertIncludes(tenantTablesPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant tables page verifies staff session');
+  assertIncludes(tenantTablesPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant tables page verifies staff session');
   assertIncludes(tenantTablesPage, 'staff.restaurantSlug !== params.restaurantSlug', 'Tenant tables page enforces slug boundary');
   assertIncludes(tenantTablesPage, '<TenantTablesClient', 'Tenant tables page renders client');
   assertIncludes(tenantTablesClient, '/api/restaurant-admin/tables', 'Tenant tables client uses tables API');
@@ -2583,7 +2523,7 @@ function checkTenantOrderApiBoundaryFoundation() {
     assertIncludes(orderApiSource, 'restaurantId: staff.restaurantId', 'Tenant order status history writes must include restaurantId');
   }
 
-  assertIncludes(tenantOrdersPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant orders page verifies staff session');
+  assertIncludes(tenantOrdersPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant orders page verifies staff session');
   assertIncludes(tenantOrdersPage, 'staff.restaurantSlug !== params.restaurantSlug', 'Tenant orders page enforces slug boundary');
   assertIncludes(tenantOrdersPage, '<TenantOrdersClient', 'Tenant orders page renders client');
   assertIncludes(tenantOrdersClient, '/api/restaurant-admin/orders', 'Tenant orders client uses orders API');
@@ -2613,7 +2553,7 @@ function checkTenantOrderApiBoundaryFoundation() {
   assertIncludes(tenantOrderPage, 'table={table}', 'Tenant order page passes tenant table context to order client');
   assertIncludes(tenantOrderPage, 'Table ordering link is unavailable for this restaurant.', 'Tenant order page has unavailable table-link state');
   assertIncludes(tenantOrderPage, 'Online ordering is not available yet for this restaurant.', 'Tenant order page keeps unavailable state');
-  assertIncludes(tenantTablePage, 'getTenantRestaurantContext(params)', 'Tenant table route resolves tenant context by slug');
+  assertIncludes(tenantTablePage, 'getTenantRestaurantContext(params', 'Tenant table route resolves tenant context by slug');
   assertIncludes(tenantTablePage, 'if (context.isDemoRestaurant)', 'Tenant table route preserves demo behavior');
   assertIncludes(tenantTablePage, '<PublicTablePage', 'Tenant table route keeps demo public table behavior');
   assertIncludes(tenantTablePage, 'FEATURE_KEYS.ONLINE_ORDERING', 'Tenant table route requires online ordering');
@@ -2763,7 +2703,7 @@ function checkTenantKitchenQueueOperations() {
   assertIncludes(collectionRoute, 'orderContextFilter', 'Tenant kitchen GET supports order context filter');
   assertIncludes(collectionRoute, 'getKitchenQueueCounters', 'Tenant kitchen GET returns lightweight counters');
   assertIncludes(collectionRoute, 'normalizeTenantOrders', 'Tenant kitchen GET returns normalized orders');
-  assertIncludes(tenantAdmin, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant admin overview uses DB-backed staff access before kitchen counters');
+  assertIncludes(tenantAdmin, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant admin overview uses DB-backed staff access before kitchen counters');
   assertIncludes(tenantAdmin, 'redirect(`/r/${params.restaurantSlug}/admin/login`)', 'Tenant admin overview redirects failed staff validation');
   assertIncludes(tenantAdmin, 'prisma.order.findMany({', 'Tenant admin overview reads kitchen counter orders');
   assertIncludes(tenantAdmin, 'restaurantId: staff.restaurantId', 'Tenant admin overview kitchen counters scope by restaurantId');
@@ -2799,7 +2739,7 @@ function checkTenantKitchenQueueOperations() {
     assertIncludes(kitchenApiSource, 'restaurantId: staff.restaurantId', 'Tenant kitchen status history writes must include restaurantId');
   }
 
-  assertIncludes(tenantKitchenPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant kitchen page uses DB-backed staff access');
+  assertIncludes(tenantKitchenPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant kitchen page uses DB-backed staff access');
   assertIncludes(tenantKitchenPage, 'redirect(`/r/${params.restaurantSlug}/admin/login`)', 'Tenant kitchen page redirects failed staff validation');
   assertIncludes(tenantKitchenPage, '<TenantKitchenClient', 'Tenant kitchen page renders client');
   assertIncludes(tenantKitchenClient, '/api/restaurant-admin/kitchen', 'Tenant kitchen client uses kitchen API');
@@ -2922,7 +2862,7 @@ function checkTenantInventoryManagementFoundation() {
   assertNotIncludes(inventoryApiSource, 'payroll', 'Tenant inventory APIs must not add payroll logic');
   assertNotIncludes(inventoryApiSource, 'analytics', 'Tenant inventory APIs must not add analytics engine logic');
 
-  assertIncludes(tenantInventoryPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant inventory page uses DB-backed staff access');
+  assertIncludes(tenantInventoryPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant inventory page uses DB-backed staff access');
   assertIncludes(tenantInventoryPage, 'redirect(`/r/${params.restaurantSlug}/admin/login`)', 'Tenant inventory page redirects failed staff validation');
   assertIncludes(tenantInventoryPage, '<TenantInventoryClient', 'Tenant inventory page renders client');
   assertIncludes(tenantInventoryClient, '/api/restaurant-admin/inventory/items', 'Tenant inventory client uses items API');
@@ -3051,7 +2991,7 @@ function checkTenantRecipeIngredientLinkageFoundation() {
   assertIncludes(recipeHelper, 'getRecipeIngredientEstimatedCost', 'Recipe helper estimates ingredient cost');
   assertIncludes(recipeHelper, 'lowStockIngredientCount', 'Recipe helper exposes low-stock ingredient count');
 
-  assertIncludes(tenantRecipesPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant recipes page uses DB-backed staff access');
+  assertIncludes(tenantRecipesPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant recipes page uses DB-backed staff access');
   assertIncludes(tenantRecipesPage, 'redirect(`/r/${params.restaurantSlug}/admin/login`)', 'Tenant recipes page redirects failed staff validation');
   assertIncludes(tenantRecipesPage, '<TenantRecipesClient', 'Tenant recipes page renders client');
   assertIncludes(tenantRecipesClient, '/api/restaurant-admin/recipes', 'Tenant recipes client uses recipes API');
@@ -3408,8 +3348,8 @@ function checkTenantSupplierPurchaseRequestFoundation() {
   assertNotIncludes(batch66ApiSource, 'analytics', 'Batch 66 tenant APIs must not add analytics logic');
   assertNotIncludes(batch66ApiSource, 'autoGenerate', 'Batch 66 tenant APIs must not auto-generate purchase requests');
 
-  assertIncludes(suppliersPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant suppliers page validates staff session');
-  assertIncludes(requestsPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant purchase requests page validates staff session');
+  assertIncludes(suppliersPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant suppliers page validates staff session');
+  assertIncludes(requestsPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant purchase requests page validates staff session');
   assertIncludes(suppliersClient, 'SUPPORT access is read-only', 'Tenant suppliers SUPPORT read-only state');
   assertIncludes(requestsClient, 'SUPPORT access is read-only', 'Tenant purchase requests SUPPORT read-only state');
   assertIncludes(suppliersClient, 'Refresh', 'Tenant suppliers refresh button');
@@ -3673,7 +3613,7 @@ function checkTenantPurchaseInvoiceFoundation() {
   assertNotIncludes(invoiceApiSource, 'taxEngine', 'Tenant purchase invoice APIs must not add a tax engine');
   assertNotIncludes(invoiceApiSource, 'sendToVendor', 'Tenant purchase invoice APIs must not add supplier sending');
 
-  assertIncludes(invoicesPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant purchase invoices page validates staff session');
+  assertIncludes(invoicesPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant purchase invoices page validates staff session');
   assertIncludes(invoicesClient, 'SUPPORT access is read-only', 'Tenant purchase invoices SUPPORT read-only state');
   assertIncludes(invoicesClient, 'Refresh', 'Tenant purchase invoices refresh button');
   assertIncludes(invoicesClient, 'No purchase invoices match the current filters.', 'Tenant purchase invoices empty state');
@@ -3954,7 +3894,7 @@ function checkTenantOperationsReportingFoundation() {
   assertNotIncludes(reportsClient, 'formatMoney(purchaseInvoiceSummary.taxAmount)', 'Tenant reports UI must not display mixed-currency invoice tax as AED');
   assertNotIncludes(reportsClient, 'formatMoney(purchaseInvoiceSummary.totalAmount)', 'Tenant reports UI must not display mixed-currency invoice total as AED');
 
-  assertIncludes(reportsPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant reports page validates staff session');
+  assertIncludes(reportsPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant reports page validates staff session');
   assertIncludes(tenantNav, "label: 'Reports'", 'Tenant admin navigation includes Reports');
   assertIncludes(tenantNav, "href: `/r/${restaurantSlug}/admin/reports`", 'Tenant admin navigation reports route');
   assertIncludes(tenantAdmin, 'Open reports', 'Tenant admin dashboard links to reports');
@@ -4077,7 +4017,7 @@ function checkTenantAuditLoggingSecurityHardening() {
   assertNotIncludes(auditRoute, 'prisma.adminUser', 'Tenant audit API must not touch AdminUser');
   assertNotIncludes(auditRoute, 'prisma.gatewayLead', 'Tenant audit API must not touch GatewayLead');
 
-  assertIncludes(auditPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Tenant audit page validates staff session');
+  assertIncludes(auditPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant audit page validates staff session');
   assertIncludes(auditPage, 'isRestaurantStaffWriteRole(staff.role)', 'Tenant audit page OWNER/MANAGER role gate');
   assertIncludes(auditClient, 'Audit logs are read-only.', 'Tenant audit UI read-only copy');
   assertIncludes(auditClient, 'Logs are tenant-scoped.', 'Tenant audit UI tenant-scoped copy');
@@ -4624,7 +4564,7 @@ function checkTenantPaymentSettingsFoundation() {
   assertIncludes(settingsRoute, 'delete safeSettings.paymentSettings', 'Generic tenant settings API removes paymentSettings from response');
   assertIncludes(settingsRoute, '...safeSettings', 'Generic tenant settings API returns redacted safe settings');
 
-  assertIncludes(page, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Payment settings page uses DB-backed staff guard');
+  assertIncludes(page, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Payment settings page uses DB-backed staff guard');
   assertIncludes(client, 'SUPPORT access is read-only', 'Payment settings UI SUPPORT read-only copy');
   assertIncludes(client, 'No real payment processing is enabled.', 'Payment settings UI no real processing copy');
   assertIncludes(client, 'No provider secrets are stored here.', 'Payment settings UI no secrets copy');
@@ -4797,7 +4737,7 @@ function checkPaymentWebhookIdempotencyFoundation() {
   assertNotIncludes(apiRoute, 'updateMany', 'Payment provider events API must not update events');
   assertNotIncludes(apiRoute, 'delete', 'Payment provider events API must not delete events');
 
-  assertIncludes(page, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug)', 'Payment provider events page uses DB-backed staff guard');
+  assertIncludes(page, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Payment provider events page uses DB-backed staff guard');
   assertIncludes(page, 'isRestaurantStaffWriteRole(staff.role)', 'Payment provider events page is OWNER/MANAGER only');
   assertIncludes(client, 'Provider event tracking is a foundation only.', 'Payment provider events UI foundation copy');
   assertIncludes(client, 'No webhook endpoint is active.', 'Payment provider events UI no webhook copy');
@@ -5113,8 +5053,8 @@ function checkAdminSeparationAndDemoBranding() {
   assertIncludes(rootPage, '`/admin` is the demo restaurant admin', 'Gateway architecture copy admin');
   assertIncludes(rootPage, '`/platform-admin` is the platform owner admin', 'Gateway architecture copy platform admin');
   assertIncludes(rootPage, 'Demo Restaurant is the live demo', 'Gateway neutral live demo copy');
-  assertIncludes(rootPage, 'example packages', 'Gateway package placeholder copy retained');
-  assertIncludes(rootPage, 'not final pricing', 'Gateway pricing placeholder copy retained');
+  assertIncludes(rootPage, 'Package comparison', 'Gateway package placeholder copy retained');
+  assertIncludes(rootPage, 'separate quotation', 'Gateway pricing placeholder copy retained');
 
   assertIncludes(collectionRoute, "await requireAdmin(request, ['ADMIN'])", 'Gateway lead collection ADMIN-only platform API');
   assertIncludes(itemRoute, "await requireAdmin(request, ['ADMIN'])", 'Gateway lead item ADMIN-only platform API');

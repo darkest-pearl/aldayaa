@@ -48,7 +48,7 @@ function UnavailableMessage({ context, title, message }) {
 export default async function TenantTablePage({ params: pendingParams, searchParams: pendingSearchParams = {} }) {
   const params = await pendingParams;
   const searchParams = await pendingSearchParams;
-  const context = await getTenantRestaurantContext(params);
+  const context = await getTenantRestaurantContext(params, 'TABLE_QR_ORDERING');
   const slug = typeof params?.slug === 'string' ? params.slug : '';
   const token = typeof searchParams.token === 'string' ? searchParams.token : '';
 

@@ -32,9 +32,9 @@ export default function DashboardClient({ stats }) {
         <AdminCard title="Menu items" description="Active dishes on the menu">
           <p className="text-2xl font-semibold">{menuCount}</p>
         </AdminCard>
-        <AdminCard title="Gallery photos" description="Published photos">
+        {photoCount !== null && <AdminCard title="Gallery photos" description="Published photos">
           <p className="text-2xl font-semibold">{photoCount}</p>
-        </AdminCard>
+        </AdminCard>}
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

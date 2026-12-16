@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../lib/demo-write';
+import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -9,6 +11,8 @@ import { getDemoRestaurantFilter, withDemoRestaurantData, withDemoRestaurantWher
 const schema = z.object({ name: z.string().min(2) });
 
 export async function GET(request) {
+  const unavailable = await demoDenied('GALLERY');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const categories = await prisma.galleryCategory.findMany({
@@ -27,6 +31,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const unavailable = await demoDenied('GALLERY');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -35,7 +41,7 @@ export async function POST(request) {
     if (body instanceof Response) return body;
     const parsed = schema.safeParse(body);
     if (!parsed.success) return failure('Invalid category payload', 400, { details: parsed.error.flatten() });
-    const category = await prisma.galleryCategory.create({ data: withDemoRestaurantData({ name: parsed.data.name }) });
+    const category = await demoWrite(request, 'GALLERY', (prisma) => prisma.galleryCategory.create({ data: withDemoRestaurantData({ name: parsed.data.name }) }));
     return success({ category });
   } catch (error) {
     return handleApiError(error);

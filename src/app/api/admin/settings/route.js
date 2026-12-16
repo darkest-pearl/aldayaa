@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../lib/demo-write';
+import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -53,6 +55,8 @@ const settingsSchema = z
   });
   
 export async function GET(request) {
+  const unavailable = await demoDenied('WEBSITE');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ['ADMIN']);
     const settings = await getRestaurantSettings();
@@ -63,6 +67,8 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
+  const unavailable = await demoDenied('WEBSITE');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -95,7 +101,7 @@ export async function PUT(request) {
         }
       : fallbackDisplayHours;
 
-    const settings = await prisma.restaurantSettings.update({
+    const settings = await demoWrite(request, 'WEBSITE', (prisma) => prisma.restaurantSettings.update({
       where: { id: existingSettings.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({
         openingTime: parsed.data.openingTime,
@@ -106,7 +112,7 @@ export async function PUT(request) {
         workingHoursByDay: JSON.stringify(normalizedWorkingHours),
         displayHours: JSON.stringify(nextDisplayHours),
       }),
-    });
+    }));
 
     return success({
       settings: {
