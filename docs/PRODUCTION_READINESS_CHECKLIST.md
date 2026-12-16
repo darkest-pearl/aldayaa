@@ -1,5 +1,7 @@
 # Production Readiness Checklist
 
+Use the [Batch 76 release gates](RELEASE_ACCEPTANCE_CRITERIA.md) and [current environment and migration requirements](SECURITY_REMEDIATION_REGISTER.md) before following the historical baseline below.
+
 Batch 72 adds a pre-commercial readiness checklist for the current restaurant automation foundation. It is documentation and safety coverage only. It does not add payments, subscriptions, domains, CRM, email, WhatsApp, payroll, external logging, analytics engines, schema changes, seed data, or production database writes.
 
 ## Current Foundation

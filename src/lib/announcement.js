@@ -22,6 +22,7 @@ export async function getActiveAnnouncement() {
  */
 export async function getLatestAnnouncement() {
   return prisma.announcement.findFirst({
+    where: withDemoRestaurantWhere(),
     orderBy: { updatedAt: "desc" },
   });
 }

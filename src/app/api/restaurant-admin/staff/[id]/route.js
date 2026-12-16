@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { Prisma } from '@prisma/client';
@@ -63,9 +64,13 @@ async function ensureActiveOwnerRemainsAfterUpdate(tx, restaurantId) {
   }
 }
 
-export async function PUT(request, { params }) {
+export async function PUT(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = updateStaffSchema.safeParse({
       ...body,
       email: Object.prototype.hasOwnProperty.call(body, 'email')
@@ -125,7 +130,7 @@ export async function PUT(request, { params }) {
         }
 
         const staffUser = await tx.restaurantUser.update({
-          where: { id: targetStaffUser.id },
+          where: { id: targetStaffUser.id, restaurantId: staff.restaurantId },
           data,
           select: staffSelect,
         });

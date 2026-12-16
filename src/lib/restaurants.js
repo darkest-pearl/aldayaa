@@ -127,7 +127,7 @@ export function getDemoRestaurantWhere() {
 }
 
 export function getRestaurantWhereBySlug(slug) {
-  return { slug: cleanString(slug, DEMO_RESTAURANT_SLUG) };
+  return { slug: cleanString(slug) };
 }
 
 export async function getRestaurantBySlug(slug, { fallbackOnError = true } = {}) {
@@ -149,18 +149,13 @@ export async function getRestaurantBySlug(slug, { fallbackOnError = true } = {})
       throw error;
     }
 
-    console.error('Failed to load restaurant tenant by slug', error);
+    console.error('Failed to load restaurant tenant by slug');
     return restaurantSlug === DEMO_RESTAURANT_SLUG ? getDemoRestaurantIdentity() : null;
   }
 }
 
 export function getDemoRestaurantFilter() {
-  return {
-    OR: [
-      { restaurantId: DEMO_RESTAURANT_ID },
-      { restaurantId: null },
-    ],
-  };
+  return { restaurantId: DEMO_RESTAURANT_ID };
 }
 
 export function getDemoRestaurantOrGlobalWhere(extraWhere = {}) {
@@ -234,7 +229,7 @@ export async function getCurrentDemoRestaurant({ fallbackOnError = true, ensureE
       throw error;
     }
 
-    console.error('Failed to load demo restaurant tenant identity', error);
+    console.error('Failed to load demo restaurant tenant identity');
     return getDemoRestaurantIdentity();
   }
 }

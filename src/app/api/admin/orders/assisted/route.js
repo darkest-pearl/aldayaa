@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { requireAdmin } from '../../../../../lib/auth';
@@ -33,12 +34,15 @@ function cleanOptionalString(value) {
 }
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     const admin = await requireAdmin(request, ['ADMIN', 'MANAGER']);
     const profile = await getRestaurantProfile({ fallbackOnError: false });
     requireFeatureEnabled(profile, FEATURE_KEYS.WAITER_ASSISTED_ORDERING);
 
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = assistedOrderSchema.safeParse(body);
 
     if (!parsed.success) {

@@ -25,7 +25,7 @@ export async function GET(request) {
         { status: 'asc' },
         { createdAt: 'asc' },
       ],
-      include: { items: true, table: true },
+      include: { items: { where: withDemoRestaurantWhere() }, table: true },
     });
 
     return success({ orders });

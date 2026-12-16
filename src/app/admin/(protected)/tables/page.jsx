@@ -9,7 +9,7 @@ import { getRestaurantProfile } from '../../../../lib/restaurant-profile';
 export const metadata = { title: 'Tables / QR Ordering' };
 
 export default async function AdminTablesPage() {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
   if (!admin || !['ADMIN', 'MANAGER', 'SUPPORT'].includes(admin.role)) {
     redirect('/admin/dashboard');
   }

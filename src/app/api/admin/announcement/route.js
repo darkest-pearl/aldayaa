@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from "zod";
 import { requireAdmin } from "../../../../lib/auth";
@@ -34,9 +35,12 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ["ADMIN"]);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = announcementSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -52,7 +56,7 @@ export async function PUT(request) {
 
     const announcement = existing
       ? await prisma.announcement.update({
-          where: { id: existing.id },
+          where: { id: existing.id, ...withDemoRestaurantWhere() },
           data: withDemoRestaurantData({ message, isActive }),
         })
       : await prisma.announcement.create({

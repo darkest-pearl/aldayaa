@@ -64,7 +64,7 @@ export default function AdminShell({ admin, children }) {
                 Demo Restaurant Admin
               </Link>
             </div>
-            <div className="hidden items-center gap-6 text-sm sm:flex">
+            <div className="hidden min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1 text-sm sm:flex">
               {navigation.map((link) => (
                 <Link
                   key={link.href}
@@ -76,7 +76,7 @@ export default function AdminShell({ admin, children }) {
               ))}
               <div className="flex items-center gap-3 rounded-full bg-neutral-100 px-3 py-1">
                 <div className="text-xs uppercase tracking-wide text-neutral-500">{admin?.role}</div>
-                <div className="text-sm font-semibold text-neutral-800">{admin?.email}</div>
+                <div className="max-w-48 truncate text-sm font-semibold text-neutral-800">{admin?.email}</div>
               </div>
               <ConfirmDialog
                 confirmLabel="Logout"

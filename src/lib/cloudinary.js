@@ -68,7 +68,7 @@ export async function uploadToCloudinary(fileBuffer, fileName) {
     const data = await res.json();
     return data.secure_url;
   } catch (error) {
-    console.error("Failed to upload to Cloudinary", error);
+    console.error("Failed to upload to Cloudinary");
     return null;
   }
 }

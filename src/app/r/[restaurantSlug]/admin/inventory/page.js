@@ -7,11 +7,12 @@ import TenantInventoryClient from './TenantInventoryClient';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Tenant Inventory Admin' };
 
-export default async function TenantInventoryAdminPage({ params }) {
+export default async function TenantInventoryAdminPage({ params: pendingParams }) {
+  const params = await pendingParams;
   let staff;
 
   try {
-    staff = await requireRestaurantStaffAccess(cookies(), params.restaurantSlug);
+    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug);
   } catch (error) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);
   }

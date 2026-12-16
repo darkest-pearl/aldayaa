@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import "./globals.css";
 import { getRestaurantProfile } from '../lib/restaurant-profile';
 

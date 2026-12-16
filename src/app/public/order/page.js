@@ -31,12 +31,13 @@ async function getActiveTable(slug, tableToken) {
       where: withDemoRestaurantWhere({ slug, qrToken: tableToken, isActive: true }),
     });
   } catch (error) {
-    console.error('Failed to load restaurant table for order page', error);
+    console.error('Failed to load restaurant table for order page');
     return null;
   }
 }
 
-export default async function OrderPage({ searchParams = {} }) {
+export default async function OrderPage({ searchParams: pendingSearchParams = {} }) {
+  const searchParams = await pendingSearchParams;
   const tableSlug = typeof searchParams.table === 'string' ? searchParams.table : '';
   const tableToken = typeof searchParams.tableToken === 'string' ? searchParams.tableToken : '';
   const [menu, profileRecord] = await Promise.all([

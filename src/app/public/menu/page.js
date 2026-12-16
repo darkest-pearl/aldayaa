@@ -1,18 +1,13 @@
 export const dynamic = "force-dynamic";
 
 import Section from '../../../components/Section';
-import nextDynamic from 'next/dynamic';
+import MenuClient from './BrowserMenu';
 import { prisma } from '../../../lib/prisma';
 import { getDemoRestaurantFilter, withDemoRestaurantWhere } from '../../../lib/restaurants';
 
 export const metadata = {
   title: 'Menu | Demo Restaurant',
 };
-
-const MenuClient = nextDynamic(
-  () => import('../../../components/MenuClient'),
-  { ssr: false }
-);
 
 async function getMenu() {
   return prisma.menuCategory.findMany({

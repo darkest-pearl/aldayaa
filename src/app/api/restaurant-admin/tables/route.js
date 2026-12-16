@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { z } from 'zod';
@@ -45,6 +46,7 @@ async function generateUniqueSlug(label) {
   let suffix = 2;
 
   while (await prisma.restaurantTable.findUnique({ where: { slug }, select: { id: true } })) {
+    if (suffix > 20) throw new Error('Table slug collision limit reached');
     slug = `${baseSlug}-${suffix}`;
     suffix += 1;
   }
@@ -84,8 +86,11 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = tableSchema.safeParse(body);
     if (!parsed.success) {
       return failure('Invalid table payload', 400, { details: parsed.error.flatten() });

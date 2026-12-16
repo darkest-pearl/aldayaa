@@ -60,7 +60,7 @@ export async function getTenantRestaurantContext(params = {}) {
   const restaurantSlug = typeof params?.restaurantSlug === 'string' ? params.restaurantSlug : '';
   const restaurant = await getRestaurantBySlug(restaurantSlug, { fallbackOnError: false });
 
-  if (!restaurant) {
+  if (!restaurant || restaurant.status === 'ARCHIVED') {
     notFound();
   }
 

@@ -1,3 +1,4 @@
+import { readBody } from '../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { failure, success } from "../../../lib/api-response";
 import { sendWhatsAppMessage } from "../../../lib/whatsapp";
@@ -22,7 +23,13 @@ function getRecipientPhone() {
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    const body = await readBody(request, 'contact');
+    if (body instanceof Response) return body;
+    if (typeof body.name !== 'string' || typeof body.message !== 'string' ||
+        (body.email != null && typeof body.email !== 'string') ||
+        body.name.length > 160 || body.message.length > 2000 || body.email?.length > 254) {
+      return failure('Invalid contact request', 400);
+    }
     const name = (body?.name || "").trim();
     const email = (body?.email || "").trim();
     const message = (body?.message || "").trim();
@@ -47,7 +54,7 @@ export async function POST(request) {
 
     return success({});
   } catch (error) {
-    console.error("Failed to handle contact message", error);
+    console.error("Failed to handle contact message");
     return failure("Unable to send message", 500);
   }
 }

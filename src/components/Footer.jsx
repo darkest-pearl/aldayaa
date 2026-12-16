@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { headers } from 'next/headers';
+import { getRestaurantSettings, getDisplayHours } from '../lib/restaurant-settings';
 import { FEATURE_KEYS, isFeatureEnabled } from '../lib/features';
 import { strings } from '../lib/strings';
 import { getRestaurantProfile, toPublicRestaurantProfile } from '../lib/restaurant-profile';
@@ -12,28 +12,7 @@ async function fetchSettingsHours() {
   };
 
   try {
-    const host = headers().get('host') || 'localhost:3000';
-    const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https';
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${protocol}://${host}`;
-    const response = await fetch(`${baseUrl}/api/settings`, {
-      next: { revalidate: 300 },
-    });
-
-    if (!response.ok) return fallbackHours;
-    const payload = await response.json();
-    const displayHoursRaw = payload?.data?.settings?.displayHours;
-    const displayHours = (() => {
-      if (!displayHoursRaw) return null;
-      if (typeof displayHoursRaw === 'string') {
-        try {
-          return JSON.parse(displayHoursRaw);
-        } catch (error) {
-          return null;
-        }
-      }
-      if (typeof displayHoursRaw === 'object') return displayHoursRaw;
-      return null;
-    })();
+    const displayHours = getDisplayHours(await getRestaurantSettings());
     if (!displayHours) return fallbackHours;
 
     return {

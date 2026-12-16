@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { prisma } from '../../../../lib/prisma';
@@ -36,9 +37,12 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = itemSchema.safeParse(body);
     if (!parsed.success) return failure('Invalid item payload', 400, { details: parsed.error.flatten() });
 

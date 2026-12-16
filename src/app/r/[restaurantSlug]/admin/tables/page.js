@@ -1,14 +1,15 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getRestaurantStaffFromRequest } from '../../../../../lib/restaurant-staff-auth';
+import { requireRestaurantStaffAccess } from '../../../../../lib/restaurant-staff-access';
 import TenantAdminNav from '../TenantAdminNav';
 import TenantTablesClient from './TenantTablesClient';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Tenant Tables Admin' };
 
-export default async function TenantTablesAdminPage({ params }) {
-  const staff = await getRestaurantStaffFromRequest(cookies());
+export default async function TenantTablesAdminPage({ params: pendingParams }) {
+  const params = await pendingParams;
+  const staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug).catch(() => null);
 
   if (!staff || staff.restaurantSlug !== params.restaurantSlug) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);

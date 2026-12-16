@@ -10,7 +10,7 @@ import { getRestaurantProfile } from '../../../../lib/restaurant-profile';
 export const metadata = { title: 'Assisted order' };
 
 export default async function AdminAssistedOrderPage() {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
   if (!admin || !['ADMIN', 'MANAGER'].includes(admin.role)) {
     redirect('/admin/dashboard');
   }

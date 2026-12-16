@@ -1,3 +1,4 @@
+import { withDemoRestaurantWhere } from '../../../../lib/restaurants';
 export const dynamic = "force-dynamic";
 import { prisma } from '../../../../lib/prisma';
 import { requireAdmin } from '../../../../lib/auth';
@@ -22,22 +23,22 @@ async function getStats() {
 
   return {
     reservationsToday: await prisma.reservation.count({
-      where: {
+      where: withDemoRestaurantWhere({
         date: {
           gte: startOfToday,
           lte: endOfToday,
         },
-      },
+      }),
     }),
     ordersToday: await prisma.order.count({
-      where: {
+      where: withDemoRestaurantWhere({
         createdAt: {
           gte: startOfToday,
           lte: endOfToday,
         },
-      },
+      }),
     }),
-    menuCount: await prisma.menuItem.count(),
-    photoCount: await prisma.photo.count(),
+    menuCount: await prisma.menuItem.count({ where: withDemoRestaurantWhere() }),
+    photoCount: await prisma.photo.count({ where: withDemoRestaurantWhere() }),
   };
 }

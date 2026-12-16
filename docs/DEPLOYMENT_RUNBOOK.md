@@ -1,5 +1,7 @@
 # Deployment Runbook
 
+Before release review the [Batch 76 security register](SECURITY_REMEDIATION_REGISTER.md) for required PostgreSQL migration, signing keys, trusted ingress, APP_ORIGIN, limiter cleanup and rollback checks. This runbook does not authorize deployment.
+
 This runbook covers safe deployment for the current Next.js, Prisma, and PostgreSQL application. It assumes the PR has already passed review and CI-equivalent local checks.
 
 ## PR Merge Gate

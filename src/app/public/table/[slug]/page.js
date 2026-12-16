@@ -20,7 +20,7 @@ async function findTable(slug) {
       where: withDemoRestaurantWhere({ slug }),
     });
   } catch (error) {
-    console.error('Failed to load restaurant table', error);
+    console.error('Failed to load restaurant table');
     return null;
   }
 }
@@ -43,7 +43,9 @@ function UnavailableMessage({ title, message }) {
   );
 }
 
-export default async function PublicTablePage({ params, searchParams = {} }) {
+export default async function PublicTablePage({ params: pendingParams, searchParams: pendingSearchParams = {} }) {
+  const params = await pendingParams;
+  const searchParams = await pendingSearchParams;
   const slug = typeof params?.slug === 'string' ? params.slug : '';
   const token = typeof searchParams.token === 'string' ? searchParams.token : '';
   const [profileRecord, tableRecord] = await Promise.all([

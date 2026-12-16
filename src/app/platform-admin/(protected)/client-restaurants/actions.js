@@ -109,7 +109,7 @@ const STARTER_GALLERY_PHOTOS = Object.freeze([
 ]);
 
 export async function createClientRestaurant(formData) {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
 
   if (!admin || admin.role !== 'ADMIN') {
     redirectWithError('Only platform ADMIN users can create restaurant tenant anchors.');
@@ -150,7 +150,7 @@ export async function createClientRestaurant(formData) {
 }
 
 export async function initializeRestaurantBasics(formData) {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
 
   if (!admin || admin.role !== 'ADMIN') {
     redirectWithError('Only platform ADMIN users can initialize restaurant profile/settings.');
@@ -232,7 +232,7 @@ export async function initializeRestaurantBasics(formData) {
 }
 
 export async function provisionRestaurantStarterContent(formData) {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
 
   if (!admin || admin.role !== 'ADMIN') {
     redirectWithError('Only platform ADMIN users can provision starter menu/gallery content.');
@@ -371,7 +371,7 @@ export async function provisionRestaurantStarterContent(formData) {
 }
 
 export async function createTenantOwnerAccess(formData) {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
 
   if (!admin || admin.role !== 'ADMIN') {
     redirectWithError('Only platform ADMIN users can create tenant owner access.');

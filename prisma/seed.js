@@ -1,3 +1,4 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 // prisma/seed.js
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
@@ -7,7 +8,7 @@ if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is missing. Check .env loading.");
 }
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 async function main() {
   // Clear tables (order matters due to relations)

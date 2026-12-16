@@ -1,3 +1,6 @@
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getAdminFromRequest } from '../../../lib/auth';
 import Link from 'next/link';
 import {
   GATEWAY_LEAD_STATUSES,
@@ -51,7 +54,7 @@ async function getLeadOverview() {
       recentLeads: recentLeadRows.map(normalizeGatewayLead).filter(Boolean),
     };
   } catch (error) {
-    console.error('Failed to load platform dashboard leads', error);
+    console.error('Failed to load platform dashboard leads');
     return { counts, total: 0, recentLeads: [] };
   }
 }
@@ -87,6 +90,9 @@ function QuickAction({ title, description, href }) {
 }
 
 export default async function PlatformDashboardPage() {
+  const admin = await getAdminFromRequest(await cookies());
+  if (!admin) redirect('/admin/login');
+  if (admin.role !== 'ADMIN') redirect('/admin/dashboard');
   const [leadOverview, profile, demoRestaurant] = await Promise.all([
     getLeadOverview(),
     getRestaurantProfile(),

@@ -1,3 +1,7 @@
+import { getRestaurantProfile } from '../../../../../lib/restaurant-profile';
+import { FEATURE_KEYS } from '../../../../../lib/features';
+import { requireFeatureEnabled } from '../../../../../lib/module-access';
+import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { requireAdmin } from '../../../../../lib/auth';
@@ -22,10 +26,15 @@ function getBaseUrl(request) {
   return process.env.NEXT_PUBLIC_BASE_URL || request.nextUrl?.origin || '';
 }
 
-export async function PUT(request, { params }) {
+export async function PUT(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
-    const body = await request.json();
+    requireFeatureEnabled(await getRestaurantProfile({ fallbackOnError: false }), FEATURE_KEYS.TABLE_QR_ORDERING);
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = updateSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -36,7 +45,7 @@ export async function PUT(request, { params }) {
     if (!existing) return failure('Table not found', 404);
 
     const table = await prisma.restaurantTable.update({
-      where: { id: params.id },
+      where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({
         ...(parsed.data.label !== undefined ? { label: parsed.data.label.trim() } : {}),
         ...(parsed.data.seats !== undefined ? { seats: parsed.data.seats ?? null } : {}),
@@ -52,14 +61,18 @@ export async function PUT(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
+    requireFeatureEnabled(await getRestaurantProfile({ fallbackOnError: false }), FEATURE_KEYS.TABLE_QR_ORDERING);
     const existing = await prisma.restaurantTable.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });
     if (!existing) return failure('Table not found', 404);
 
     const table = await prisma.restaurantTable.update({
-      where: { id: params.id },
+      where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({ isActive: false }),
     });
 

@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-export default function TenantRestaurantAdminLoginPage({ params }) {
+export default function TenantRestaurantAdminLoginPage({ params: pendingParams }) {
+  const params = use(pendingParams);
   const router = useRouter();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');

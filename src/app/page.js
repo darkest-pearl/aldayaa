@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import GatewayLeadForm from '../components/GatewayLeadForm';
 
 export const metadata = {
@@ -177,9 +178,9 @@ function GatewayNav() {
   return (
     <header className="absolute inset-x-0 top-0 z-20">
       <div className="site-container flex items-center justify-between py-5 text-white">
-        <a href="/" className="text-lg font-semibold tracking-normal">
+        <Link href="/" className="text-lg font-semibold tracking-normal">
           RestaurantOps Gateway
-        </a>
+        </Link>
         <nav className="hidden items-center gap-6 text-sm font-medium text-white/80 md:flex">
           <a className="transition hover:text-white" href="#modules">
             Modules
@@ -202,7 +203,8 @@ function GatewayNav() {
   );
 }
 
-export default function BusinessGatewayPage({ searchParams = {} }) {
+export default async function BusinessGatewayPage({ searchParams: pendingSearchParams = {} }) {
+  const searchParams = await pendingSearchParams;
   const initialPackageInterest = getInitialPackageInterest(searchParams);
 
   return (

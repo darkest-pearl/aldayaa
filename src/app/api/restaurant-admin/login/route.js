@@ -1,3 +1,4 @@
+import { checkOrigin, limit, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { z } from 'zod';
@@ -8,19 +9,25 @@ import {
 } from '../../../../lib/restaurant-staff-auth';
 
 const loginSchema = z.object({
-  restaurantSlug: z.string().min(1),
-  email: z.string().email(),
-  password: z.string().min(10),
+  restaurantSlug: z.string().min(1).max(160),
+  email: z.string().email().max(254),
+  password: z.string().min(10).max(1024),
 });
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
-    const body = await request.json();
+    const body = await readBody(request, 'staffLogin');
+    if (body instanceof Response) return body;
     const parsed = loginSchema.safeParse(body);
 
     if (!parsed.success) {
       return failure('Restaurant, email, and password are required', 400);
     }
+
+    const blocked = await limit(request, 'staffLogin', [parsed.data.restaurantSlug.trim().toLowerCase(), parsed.data.email.trim().toLowerCase()]);
+    if (blocked) return blocked;
 
     const staff = await authenticateRestaurantStaff(
       parsed.data.restaurantSlug,

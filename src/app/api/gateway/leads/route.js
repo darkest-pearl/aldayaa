@@ -1,3 +1,4 @@
+import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 
 import { z } from 'zod';
@@ -74,7 +75,8 @@ export async function POST(request) {
       return failure('Gateway lead capture is temporarily unavailable', 503);
     }
 
-    const body = await request.json();
+    const body = await readBody(request, 'leads');
+    if (body instanceof Response) return body;
     const parsed = leadSchema.safeParse(body);
 
     if (!parsed.success) {

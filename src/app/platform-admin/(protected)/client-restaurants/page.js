@@ -1,3 +1,6 @@
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getAdminFromRequest } from '../../../../lib/auth';
 import Link from 'next/link';
 import { prisma } from '../../../../lib/prisma';
 import {
@@ -54,7 +57,7 @@ async function getClientRestaurants() {
       tenantStaffCount: restaurant._count?.restaurantUsers || 0,
     }));
   } catch (error) {
-    console.error('Failed to load client restaurant registry', error);
+    console.error('Failed to load client restaurant registry');
     return [];
   }
 }
@@ -519,7 +522,11 @@ function EmptyState() {
   );
 }
 
-export default async function ClientRestaurantsRegistryPage({ searchParams = {} }) {
+export default async function ClientRestaurantsRegistryPage({ searchParams: pendingSearchParams = {} }) {
+  const admin = await getAdminFromRequest(await cookies());
+  if (!admin) redirect('/admin/login');
+  if (admin.role !== 'ADMIN') redirect('/admin/dashboard');
+  const searchParams = await pendingSearchParams;
   const restaurants = await getClientRestaurants();
   const error = typeof searchParams.error === 'string' ? searchParams.error : null;
   const created = typeof searchParams.created === 'string' ? searchParams.created : null;

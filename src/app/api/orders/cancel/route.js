@@ -1,3 +1,4 @@
+import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { prisma } from '../../../../lib/prisma';
@@ -9,7 +10,8 @@ const cancelSchema = z.object({ id: z.string().min(3) });
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    const body = await readBody(request, 'cancellation');
+    if (body instanceof Response) return body;
     const parsed = cancelSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -36,7 +38,7 @@ export async function POST(request) {
     if (minutesSincePlaced > 30) return failure('Orders can only be canceled within 30 minutes', 400);
 
     const updated = await prisma.order.updateMany({
-      where: withDemoRestaurantWhere({ id: order.id }),
+      where: withDemoRestaurantWhere({ id: order.id, status: order.status }),
       data: { status: 'CANCELLED' },
     });
 
@@ -49,7 +51,7 @@ export async function POST(request) {
 
     return success(data);
   } catch (error) {
-    console.error('Order cancellation error:', error);
+    console.error('Order cancellation error:');
     return failure('Unable to cancel order', 500);
   }
 }

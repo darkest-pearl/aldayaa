@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { z } from 'zod';
@@ -75,9 +76,13 @@ function validatePurchaseRequestForReceiving(purchaseRequest, staff) {
   }
 }
 
-export async function POST(request, { params }) {
+export async function POST(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = receivePurchaseRequestSchema.safeParse(body);
     if (!parsed.success) {
       return failure('Invalid purchase receive payload', 400, { details: parsed.error.flatten() });

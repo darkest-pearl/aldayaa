@@ -1,3 +1,4 @@
+import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { prisma } from '../../../../lib/prisma';
@@ -5,8 +6,8 @@ import { success, failure } from '../../../../lib/api-response';
 import { withDemoRestaurantWhere } from '../../../../lib/restaurants';
 
 const cancelSchema = z.object({
-  reference: z.string().trim().min(3),
-  phone: z.string().trim().min(4),
+  reference: z.string().trim().min(3).max(100),
+  phone: z.string().trim().min(4).max(60),
 });
 
 const RESTAURANT_TIME_ZONE = 'Asia/Dubai';
@@ -49,7 +50,8 @@ function parseReservationDateTime(date, time) {
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    const body = await readBody(request, 'cancellation');
+    if (body instanceof Response) return body;
     const parsed = cancelSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -78,7 +80,7 @@ export async function POST(request) {
     }
 
     const updated = await prisma.reservation.updateMany({
-      where: withDemoRestaurantWhere({ id: reservation.id }),
+      where: withDemoRestaurantWhere({ id: reservation.id, status: reservation.status }),
       data: { status: 'CANCELLED' },
     });
 
@@ -86,7 +88,7 @@ export async function POST(request) {
 
     return success({ cancelled: true });
   } catch (error) {
-    console.error('Reservation cancellation error:', error);
+    console.error('Reservation cancellation error:');
     return failure('Unable to cancel reservation', 500);
   }
 }
