@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { logout } from '../../../components/logout';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import ConfirmDialog from '../../admin/components/ConfirmDialog.jsx';
 
@@ -17,15 +18,9 @@ const platformNavLinks = [
 
 export default function PlatformAdminShell({ admin, children }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleLogout = async () => {
-    const res = await fetch('/api/admin/logout', { method: 'POST' });
-    if (res.ok) {
-      router.replace('/admin/login');
-    }
-  };
+  const handleLogout = () => logout('/api/admin/logout', '/admin/login');
 
   const isActive = (href) => {
     if (href === '/platform-admin') return pathname === href;
@@ -73,8 +68,8 @@ export default function PlatformAdminShell({ admin, children }) {
               <span className="ml-2 text-white/70">{admin?.email}</span>
             </div>
             <ConfirmDialog
-              confirmLabel="Logout"
-              title="Sign out of the platform admin?"
+              confirmLabel="Logout on all devices"
+              title="Sign out of this admin account on all devices?"
               onConfirm={handleLogout}
               trigger={<button className="text-sm font-semibold text-red-200 hover:text-red-100">Logout</button>}
             />
@@ -101,8 +96,8 @@ export default function PlatformAdminShell({ admin, children }) {
                 <div className="mt-1 font-semibold uppercase text-white">{admin?.role}</div>
               </div>
               <ConfirmDialog
-                confirmLabel="Logout"
-                title="Sign out of the platform admin?"
+                confirmLabel="Logout on all devices"
+                title="Sign out of this admin account on all devices?"
                 onConfirm={handleLogout}
                 trigger={<button className="text-left text-sm font-semibold text-red-200">Logout</button>}
               />

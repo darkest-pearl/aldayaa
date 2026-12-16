@@ -36,13 +36,117 @@ test('isolated production build', async (t) => {
       body: body && JSON.stringify(body),
     });
   }
-  async function login(body) {
-    const res = await request(body.restaurantSlug ? 'restaurant-admin/login' : 'admin/login', { body });
+  async function login(body, ip) {
+    const res = await request(body.restaurantSlug ? 'restaurant-admin/login' : 'admin/login', { body, ip });
     assert.equal(res.status, 200);
     const header = res.headers.get('set-cookie');
     assert.ok(header.includes('HttpOnly') && header.includes('Secure') && !header.includes('Domain='));
     return header.split(';')[0];
   }
+
+  for (const account of [admin, staff]) {
+    const tenant = account === staff;
+    const prefix = tenant ? 'restaurant-admin' : 'admin';
+    const path = tenant ? 'restaurant-admin/menu/categories?restaurantSlug=alpha' : 'admin/users';
+    const table = tenant ? 'RestaurantUser' : 'AdminUser';
+    const other = tenant ? 'support' : 'browser';
+    const ip = '192.0.2.44';
+    await t.test(prefix + ' logout revokes copied tokens only for the current account and version', async () => {
+      const cookie = await login(account, ip);
+      const read = async token => (await request(path, { cookie: token })).status;
+      const logout = (token, source) => request(prefix + '/logout', { cookie: token, method: 'POST', source });
+      assert.equal((await logout(cookie, 'https://elsewhere.invalid')).status, 403);
+      assert.equal(await read(cookie), 200);
+      // Simulate a write outage only in this disposable cluster.
+      await db.query(`ALTER TABLE "${table}" RENAME TO hidden_account`);
+      try {
+        const failed = await logout(cookie);
+        assert.equal(failed.status, 503);
+        assert.ok(failed.headers.get('set-cookie')?.includes('Max-Age=0'));
+        assert.doesNotMatch(await failed.text(), /Prisma|passwordHash|sessionVersion/);
+      } finally {
+        await db.query(`ALTER TABLE hidden_account RENAME TO "${table}"`);
+      }
+      const result = await logout(cookie);
+      assert.equal(result.status, 200);
+      assert.ok(result.headers.get('set-cookie')?.startsWith(cookie.split('=')[0] + '=;'));
+      assert.ok(result.headers.get('set-cookie').includes('Max-Age=0'));
+      assert.equal(await read(cookie), tenant ? 403 : 401);
+      const fresh = await login(account, ip);
+      for (const invalid of [cookie, '', cookie + 'invalid']) {
+        assert.equal((await logout(invalid)).status, 200);
+        assert.equal(await read(fresh), 200);
+      }
+      const rows = await db.query(`SELECT "sessionVersion" FROM "${table}" WHERE id=$1`, [other]);
+      assert.equal(rows.rows[0].sessionVersion, 0);
+    });
+
+    await t.test(prefix + ' creation and reset enforce character and byte limits', async () => {
+      const cookie = await login(account, '192.0.2.45');
+      const users = tenant ? 'restaurant-admin/staff' : 'admin/users';
+      const scope = tenant ? { restaurantSlug: 'alpha' } : {};
+      const create = password => request(users, { cookie, body: {
+        ...scope, email: 'new@example.invalid', role: 'SUPPORT', password,
+      } });
+      const reset = password => request(users + '/' + other, { cookie, method: 'PUT', body: { ...scope, password } });
+      for (const invalid of ['a'.repeat(11), '\u{1f642}'.repeat(11), 'a'.repeat(73), '\u00e9'.repeat(37)]) {
+        assert.equal((await create(invalid)).status, 400);
+        assert.equal((await reset(invalid)).status, 400);
+      }
+      const valid = '\u{1f642}'.repeat(18);
+      assert.equal((await create(valid)).status, 200);
+      await login({ ...scope, email: 'new@example.invalid', password: valid }, '192.0.2.45');
+    });
+  }
+
+  await t.test('existing short credentials remain usable without a reset', async () => {
+    const legacy = randomBytes(5).toString('hex');
+    const hash = await bcrypt.hash(legacy, 4);
+    const email = 'legacy@example.invalid';
+    await db.query(`INSERT INTO "AdminUser" (id,email,"passwordHash",role)
+      VALUES ('legacy',$1,$2,'SUPPORT')`, [email, hash]);
+    await db.query(`INSERT INTO "RestaurantUser" (id,email,"passwordHash","restaurantId","updatedAt",role)
+      VALUES ('legacy',$1,$2,'a',now(),'SUPPORT')`, [email, hash]);
+    await login({ email, password: legacy }, '192.0.2.46');
+    await login({ email, password: legacy, restaurantSlug: 'alpha' }, '192.0.2.46');
+  });
+
+  await t.test('legacy demo orders require matching phone, customer source and demo ownership', async () => {
+    await db.query(`INSERT INTO "Restaurant" (id,slug,name,"updatedAt")
+      VALUES ('demo-restaurant','demo-restaurant','Demo',now()) ON CONFLICT DO NOTHING;
+      INSERT INTO "Order" (id,reference,phone,"restaurantId","orderSource",name,"deliveryType","totalPrice")
+      SELECT ref,ref,phone,restaurant,source,'Test','PICKUP',20 FROM (VALUES
+        ('ORD-1001','123456','demo-restaurant','CUSTOMER'),
+        ('ORD-1002','123456','a','CUSTOMER'),
+        ('ORD-1003','','demo-restaurant','CUSTOMER'),
+        ('ORD-1004','123456','demo-restaurant','STAFF_ASSISTED'),
+        ('ORD-1005','123456',NULL,'CUSTOMER')) AS cases(ref,phone,restaurant,source)`);
+    const lookup = { reference: 'ORD-1001', phone: '123456' };
+    assert.equal((await request('orders/track?reference=ORD-1001')).status, 405);
+    for (const route of ['orders/track', 'orders/cancel']) {
+      for (const body of [{ id: lookup.reference }, { reference: lookup.reference }, { ...lookup, phone: '999999' },
+        ...['ORD-1002','ORD-1003','ORD-1004','ORD-1005','ORD-9999'].map(reference => ({ ...lookup, reference }))]) {
+        const res = await request(route, { body });
+        assert.equal(res.status, 404);
+        assert.deepEqual(await res.json(), { success: false, data: null, error: 'Order not found' });
+      }
+    }
+    const res = await request('orders/track', { body: lookup });
+    assert.equal(res.status, 200);
+    const { order } = (await res.json()).data;
+    assert.equal(order.status, 'NEW');
+    assert.equal(order.reference, lookup.reference);
+    assert.equal(order.phone, undefined);
+    const attempts = await Promise.all([1,2].map(() => request('orders/cancel', { body: lookup })));
+    assert.equal(attempts.filter(r => r.ok).length, 1);
+    const result = await db.query(`SELECT reference FROM "Order" WHERE status='CANCELLED'`);
+    assert.deepEqual(result.rows, [{ reference: lookup.reference }]);
+    const cookie = await login(admin, '192.0.2.47');
+    for (const id of ['ORD-1003', 'ORD-1004']) {
+      const response = await request('orders', { cookie, method: 'PUT', body: { id, status: 'CANCELLED' } });
+      assert.equal(response.status, 200);
+    }
+  });
 
   await t.test('platform ACL, demo isolation, CSRF, role rollback, reset, deactivation and deletion', async () => {
     const users = (cookie) => request('admin/users', { cookie });
@@ -149,11 +253,36 @@ test('isolated production build', async (t) => {
     assert.equal(responses.filter(r => r.status === 201).length, 5);
     assert.equal(responses.filter(r => r.status === 429).length, 4);
     assert.equal((await request('reservations', { body: { data: 'x'.repeat(34000) } })).status, 413);
-    assert.equal((await request('orders/track', { ip: 'invalid' })).status, 503);
+    assert.equal((await request('orders/track', { body: {}, ip: 'invalid' })).status, 503);
     for (const path of ['admin/login', 'restaurant-admin/login']) {
       const attempts = await Promise.all(Array.from({ length: 11 }, () =>
         request(path, { body: {}, ip: '192.0.2.20' })));
       assert.equal(attempts.filter(r => r.status === 429).length, 1);
+    }
+  });
+
+  await t.test('Chromium verifies the demo phone, cancels and displays the updated status', async () => {
+    await db.query(`INSERT INTO "Order" (id,reference,phone,"restaurantId",name,"deliveryType","totalPrice")
+      VALUES ('web','ORD-2001','123456','demo-restaurant','Test','PICKUP',20)`);
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ extraHTTPHeaders: { 'x-fixture-ip': '192.0.2.32' } });
+      page.setDefaultTimeout(10000);
+      await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+      for (const action of ['cancel', 'track']) {
+        await page.goto(origin + '/public/' + (action === 'cancel' ? 'order-cancel' : 'track-order'));
+        await page.getByPlaceholder('e.g. c123abc456').fill('ORD-2001');
+        const phone = page.getByLabel('Phone number used for the order');
+        const button = page.getByRole('button', { name: action === 'cancel' ? 'Cancel Order' : 'Track Order' });
+        await phone.fill('999999');
+        await button.click();
+        await page.getByText('Order not found', { exact: true }).waitFor();
+        await phone.fill('123456');
+        await button.click();
+        await page.getByText(action === 'cancel' ? 'Your order has been cancelled.' : 'CANCELLED').first().waitFor();
+      }
+    } finally {
+      await browser.close();
     }
   });
 
@@ -169,10 +298,17 @@ test('isolated production build', async (t) => {
       const home = origin + '/r/alpha/admin';
       await page.goto(home + '/menu');
       await page.waitForURL(home + '/login', { timeout: 10000 });
-      await page.locator('input[name=email]').fill(staff.email);
-      await page.locator('input[name=password]').fill(password);
-      await page.getByRole('button', { name: 'Sign in' }).click();
-      await page.waitForURL(home, { timeout: 10000 });
+      const signIn = async () => {
+        await page.locator('input[name=email]').fill(staff.email);
+        await page.locator('input[name=password]').fill(password);
+        await page.getByRole('button', { name: 'Sign in' }).click();
+        await page.waitForURL(home, { timeout: 10000 });
+      };
+      await signIn();
+      page.once('dialog', dialog => dialog.accept());
+      await page.getByRole('button', { name: 'Logout on all devices' }).click();
+      await page.waitForURL(home + '/login', { timeout: 10000 });
+      await signIn();
       await page.goto(home + '/menu');
       await page.getByRole('heading', { name: 'Menu', exact: true }).first().waitFor({ timeout: 10000 });
       await db.query(`UPDATE "RestaurantUser" SET "isActive"=false WHERE id='owner'`);
@@ -196,11 +332,18 @@ test('isolated production build', async (t) => {
       await page.waitForURL(origin + '/admin/login');
       assert.ok(await page.title());
       assert.ok(await page.getByText('Admin login').isVisible());
-      await page.locator('#email').fill('browser@example.invalid');
-      await page.locator('#password').fill(password);
-      await page.getByRole('button', { name: 'Sign in' }).click();
-      await page.waitForURL(origin + '/admin/dashboard', { timeout: 10000 });
-      await page.getByText('Admin dashboard', { exact: true }).first().waitFor();
+      const signIn = async () => {
+        await page.locator('#email').fill('browser@example.invalid');
+        await page.locator('#password').fill(password);
+        await page.getByRole('button', { name: 'Sign in' }).click();
+        await page.waitForURL(origin + '/admin/dashboard', { timeout: 10000 });
+        await page.getByText('Admin dashboard', { exact: true }).first().waitFor();
+      };
+      await signIn();
+      await page.getByRole('button', { name: 'Logout', exact: true }).click();
+      await page.getByRole('button', { name: 'Logout on all devices' }).click();
+      await page.waitForURL(origin + '/admin/login', { timeout: 10000 });
+      await signIn();
       assert.equal(await page.locator('nextjs-portal').count(), 0);
       await page.getByRole('button', { name: 'Logout' }).waitFor();
       assert.equal(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth), true);

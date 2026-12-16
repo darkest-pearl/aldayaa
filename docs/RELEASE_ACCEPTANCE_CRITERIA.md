@@ -28,12 +28,14 @@ git diff --cached --check
 | Reproducible dependencies | Clean install, schema validation, client generation and full dependency audit | Passed, zero advisory findings. Peer warnings recorded in register. |
 | Build and lint | Production build, explicit ESLint command, no errors | Passed with warnings. Track React loader refactors separately. |
 | Source invariants | Smoke assertions plus filesystem inventory matching build manifest | 67 groups, 58 pages and 86 API paths. These checks inspect code. |
-| Token and input validation | Reject bad signing configuration, malformed and expired claims, wrong scope, oversized or malformed JSON | Three Node unit tests. |
-| API and database behavior | Fresh cluster, all migrations, real HTTP, two tenants, role changes, resets, deletion, deactivation, rate and race checks | Six integration cases. Includes corrupt parent association, simultaneous cancellation and stock withdrawal. |
-| Browser sessions | Protected navigation, login, database revocation, return to login | Chromium desktop platform account and mobile tenant staff. |
+| Token and input validation | Reject bad signing configuration, malformed and expired claims, wrong scope, oversized or malformed JSON | Four Node unit tests including UTF-8 password limits. |
+| API and database behavior | Fresh cluster, all migrations, real HTTP, two tenants, role changes, resets, deletion, deactivation, rate and race checks | Twelve API/database cases including logout replay and outages, credential compatibility, demo order verification, corrupt parent association, concurrent cancellation and stock withdrawal. |
+| Browser sessions | Protected navigation, login, database revocation, return to login | Three Chromium journeys covering desktop and mobile logout, deactivation and public demo cancellation and tracking. |
 | Remote reproducibility | GitHub Actions green at proposed head | Check PR status. Local runs cannot substitute. |
 
-## Before any deployment
+## Before merge or deployment
+
+- Follow the [Batch 76 rollout](DEPLOYMENT_RUNBOOK.md). Resolve hosting access, environment isolation and automatic promotion before merging.
 
 - Review the migration separately, compare the actual schema with migration history, rehearse on a sanitized copy, confirm backup restore and check lock duration and rollback. No live data was consulted for this baseline.
 - Confirm old cookies fail, host-only login and logout work, each role retains intended access and the origin and client IP controls work behind the actual edge. Prove the origin cannot be reached directly. Check the [configuration and failure modes](SECURITY_REMEDIATION_REGISTER.md).
@@ -46,4 +48,5 @@ git diff --cached --check
 - **Commercial lifecycle** requires a qualified prospect to receive and accept a versioned quote. Successful verified payment must provision exactly the accepted modules once. Failed or duplicate requests and events must leave no partial access. Demonstrate renewal, modification, cancellation, grace, refund and reconciliation.
 - **Entitlements** require one authoritative policy across pages, APIs, actions and jobs, including downgrade and stale-session tests. Verify demo access is never a substitute for a missing tenant.
 - **Reliability** requires agreed capacity and latency targets, bounded queries, representative load and failover tests, and proven restoration against agreed recovery objectives. Document incident ownership and alerts.
+- **Account security** requires MFA and secure self-service account recovery, including verified ownership, expiring single-use recovery and session revocation.
 - **Operations** require audited privileged actions, account recovery and key rotation drills, secret and PII redaction, retention and deletion policies, monitoring and support escalation. Get product and security sign-off on unresolved risks.

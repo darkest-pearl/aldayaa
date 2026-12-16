@@ -1,3 +1,4 @@
+import StaffLogout from './StaffLogout';
 import Link from 'next/link';
 import { isRestaurantStaffWriteRole } from '../../../../lib/restaurant-staff-access';
 
@@ -55,6 +56,7 @@ export default function TenantAdminNav({ restaurantSlug, active = 'overview', st
               {link.label}
             </Link>
           ))}
+          <StaffLogout restaurantSlug={restaurantSlug} />
         </nav>
       </div>
       <div className="mx-auto mt-3 max-w-6xl text-xs text-white/55">

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../lib/password-policy';
 import { getAdminFromRequest } from '../../../../lib/auth';
 import { FEATURE_KEYS } from '../../../../lib/features';
 import { prisma } from '../../../../lib/prisma';
@@ -61,7 +62,7 @@ const ownerAccessSchema = z.object({
   restaurantId: z.string().min(1),
   name: z.string().trim().optional(),
   email: z.string().email(),
-  password: z.string().min(10),
+  password: z.string().refine(validNewPassword, PASSWORD_GUIDANCE),
 });
 
 const STARTER_MENU_CATEGORIES = Object.freeze([
@@ -381,11 +382,11 @@ export async function createTenantOwnerAccess(formData) {
     restaurantId: cleanRequiredField(formData.get('restaurantId')),
     name: cleanOptionalField(formData.get('name')) || undefined,
     email: normalizeRestaurantStaffEmail(formData.get('email')),
-    password: cleanRequiredField(formData.get('password')),
+    password: formData.get('password'),
   });
 
   if (!parsed.success) {
-    redirectWithError('Owner name, valid email, and a temporary password of at least 10 characters are required.');
+    redirectWithError('Select a restaurant and enter a valid owner email and temporary password. ' + PASSWORD_GUIDANCE);
   }
 
   const restaurant = await prisma.restaurant.findUnique({

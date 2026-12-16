@@ -4,6 +4,10 @@ Pre-commercial Next.js (App Router) restaurant automation demo with Tailwind CSS
 
 The [product roadmap](docs/PRODUCT_COMPLETION_ROADMAP.md), [route inventory](docs/ROUTE_INVENTORY.md), [security register](docs/SECURITY_REMEDIATION_REGISTER.md) and [acceptance gates](docs/RELEASE_ACCEPTANCE_CRITERIA.md) supersede historical batch notes for current release decisions.
 
+**Before merging PR #76**, follow the [coordinated rollout](docs/DEPLOYMENT_RUNBOOK.md). A main merge may release production automatically.
+
+Logout signs out all devices for the current account. New and reset passwords need at least 12 Unicode characters and at most 72 UTF-8 bytes. Existing credentials continue to work. Demo order tracking and cancellation now take JSON POST with `reference` and `phone`. Contact the restaurant for staff-assisted or phone-less orders.
+
 ## Getting Started
 
 Use the Node version in .nvmrc. Configure APP_ORIGIN and three independent random keys for ADMIN_JWT_SECRET, RESTAURANT_STAFF_JWT_SECRET and RATE_LIMIT_SECRET. Read the security register before configuring the ingress. Production throttling fails closed without a trusted IP header. Keep COOKIE_DOMAIN unset. Schema push alone omits session revocation triggers.

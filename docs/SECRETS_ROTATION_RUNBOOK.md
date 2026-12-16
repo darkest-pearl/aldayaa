@@ -24,13 +24,14 @@ Use this runbook when preparing production, responding to suspected exposure, or
 
 ## Rotate Auth And Session Secrets
 
-- Rotate `ADMIN_JWT_SECRET` with at least 32 random characters.
+- Rotate `ADMIN_JWT_SECRET` using at least 32 random bytes per key.
 - Rotate `RESTAURANT_STAFF_JWT_SECRET` separately from the platform admin secret.
 - Expect existing platform admin and tenant staff sessions to be invalidated.
-- Restart or redeploy the app after updating each secret.
+- Rotate RATE_LIMIT_SECRET independently. Plan for new limiter budgets.
+- Apply the new key set consistently across instances under the [deployment hold](DEPLOYMENT_RUNBOOK.md).
 - Verify platform admin login works.
 - Verify tenant staff login works for OWNER, MANAGER, and SUPPORT roles.
-- Verify logout clears the corresponding session cookie.
+- Verify logout clears the corresponding cookie and invalidates existing sessions on all devices for that account.
 
 ## Rotate Manually Provisioned Credentials
 

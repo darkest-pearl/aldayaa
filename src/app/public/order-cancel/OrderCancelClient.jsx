@@ -5,6 +5,7 @@ import Section from '../../../components/Section';
 import Button from '../../../components/Button';
 
 export default function OrderCancelClient() {
+  const [phone, setPhone] = useState('');
   const [reference, setReference] = useState('');
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -12,8 +13,8 @@ export default function OrderCancelClient() {
   const submit = async (e) => {
     e.preventDefault();
     setStatus(null);
-    if (!reference.trim()) {
-      setStatus({ type: 'error', message: 'Please enter your order reference number.' });
+    if (!reference.trim() || !phone.trim()) {
+      setStatus({ type: 'error', message: 'Please enter your reference and phone number.' });
       return;
     }
     setLoading(true);
@@ -21,7 +22,7 @@ export default function OrderCancelClient() {
       const res = await fetch('/api/orders/cancel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: reference.trim() }),
+        body: JSON.stringify({ reference: reference.trim(), phone: phone.trim() }),
       });
       const data = await res.json();
       if (data.success) {
@@ -44,7 +45,7 @@ export default function OrderCancelClient() {
           <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Support</p>
           <h1 className="text-2xl md:text-3xl font-semibold text-secondary">Cancel your order</h1>
           <p className="text-neutral-600">
-            Enter the order reference number you received when placing your order.
+            Enter your reference and the phone number used for the order. For staff-assisted orders or orders without a phone, contact the restaurant.
           </p>
         </div>
         <form className="space-y-4" onSubmit={submit}>
@@ -58,6 +59,15 @@ export default function OrderCancelClient() {
               required
             />
           </div>
+          <label className="block space-y-2 text-sm font-semibold">
+            Phone number used for the order
+            <input
+              className="block w-full rounded-lg border border-neutral-200 px-3 py-2 font-normal"
+              type="tel" required minLength={4} maxLength={60}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
           <Button type="submit" disabled={loading} className="w-full justify-center">
             {loading ? 'Cancelling…' : 'Cancel Order'}
           </Button>

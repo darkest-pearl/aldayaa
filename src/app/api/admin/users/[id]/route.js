@@ -1,13 +1,14 @@
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
+import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../../lib/password-policy';
 import { prisma } from '../../../../../lib/prisma';
 import { hashPassword, requireAdmin } from '../../../../../lib/auth';
 import { handleApiError, success, failure } from '../../../../../lib/api-response';
 
 const updateSchema = z.object({
   role: z.enum(['ADMIN', 'MANAGER', 'SUPPORT']).optional(),
-  password: z.string().min(6).optional(),
+  password: z.string().refine(validNewPassword, PASSWORD_GUIDANCE).optional(),
 });
 
 export async function PUT(request, { params: pendingParams }) {

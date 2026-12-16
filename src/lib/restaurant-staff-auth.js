@@ -1,3 +1,4 @@
+import { validNewPassword, PASSWORD_GUIDANCE } from './password-policy.js';
 import { STAFF_COOKIE_NAME, STAFF_TYPE, setCookie, signSession, verifySession } from './session.js';
 
 export const RESTAURANT_STAFF_COOKIE_NAME = STAFF_COOKIE_NAME;
@@ -131,8 +132,8 @@ export async function authenticateRestaurantStaff(restaurantSlug, email, passwor
 export async function hashRestaurantStaffPassword(password) {
   const { default: bcrypt } = await import('bcryptjs');
 
-  if (typeof password !== 'string' || password.length < 10) {
-    throw new Error('Restaurant staff password must be at least 10 characters long');
+  if (!validNewPassword(password)) {
+    throw new Error(PASSWORD_GUIDANCE);
   }
 
   return bcrypt.hash(password, 10);

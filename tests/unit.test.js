@@ -1,3 +1,4 @@
+import { validNewPassword } from '../src/lib/password-policy.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -61,4 +62,14 @@ test('streamed size, encoding, CSRF, and missing trusted network configuration',
   assert.deepEqual(await readBody(request('{}')), {});
   delete env.TRUSTED_CLIENT_IP_HEADER;
   assert.equal((await limit(request('{}'), 'orders')).status, 503);
+});
+
+test('new passwords count Unicode code points and reject bcrypt truncation', () => {
+  for (const value of [null, '', 'a'.repeat(11), '\u{1f642}'.repeat(11), '\ud800'.repeat(12),
+    'a'.repeat(73), '\u00e9'.repeat(36) + 'x', '\u{1f642}'.repeat(19)]) {
+    assert.equal(validNewPassword(value), false);
+  }
+  for (const value of ['a'.repeat(12), 'a'.repeat(72), '\u00e9'.repeat(36), '\u{1f642}'.repeat(18)]) {
+    assert.equal(validNewPassword(value), true);
+  }
 });

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../../lib/password-policy';
 import { failure, handleApiError, success } from '../../../../../lib/api-response';
 import { prisma } from '../../../../../lib/prisma';
 import { normalizeRestaurantStaffUser } from '../../../../../lib/restaurant-staff-management';
@@ -23,13 +24,7 @@ const updateStaffSchema = z.object({
   email: z.string().email().optional(),
   role: z.enum(RESTAURANT_STAFF_ROLE_VALUES).optional(),
   isActive: z.boolean().optional(),
-  password: z
-    .string()
-    .trim()
-    .optional()
-    .refine((value) => value === undefined || value === '' || value.length >= 10, {
-      message: 'Password must be at least 10 characters when provided',
-    }),
+  password: z.union([z.literal(''), z.string().refine(validNewPassword, PASSWORD_GUIDANCE)]).optional(),
 });
 
 const staffSelect = {

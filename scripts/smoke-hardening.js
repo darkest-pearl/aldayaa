@@ -1787,7 +1787,7 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertIncludes(staffAuth, '!staffUser.isActive', 'Restaurant staff rejects inactive users');
   assertIncludes(staffAuth, 'lastLoginAt: new Date()', 'Restaurant staff updates last login');
   assertIncludes(staffAuth, 'hashRestaurantStaffPassword', 'Restaurant staff password hash helper');
-  assertIncludes(staffAuth, 'password.length < 10', 'Restaurant staff password min length');
+  assertIncludes(staffAuth, 'validNewPassword(password)', 'Restaurant staff password min length');
   assertNotIncludes(staffAuth, 'setSessionCookie', 'Restaurant staff auth should not reuse platform admin session helper');
 
   assertIncludes(loginApi, 'authenticateRestaurantStaff', 'Restaurant staff login API authenticates staff');
@@ -1867,7 +1867,7 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertIncludes(ownerAction, 'prisma.restaurantProfile.findUnique', 'Tenant owner creation requires profile');
   assertIncludes(ownerAction, 'prisma.restaurantSettings.findUnique', 'Tenant owner creation requires settings');
   assertIncludes(action, 'z.string().email()', 'Tenant owner creation validates email');
-  assertIncludes(action, 'z.string().min(10)', 'Tenant owner creation validates password length');
+  assertIncludes(action, 'password: z.string().refine(validNewPassword, PASSWORD_GUIDANCE)', 'Tenant owner creation validates password length');
   assertIncludes(ownerAction, 'hashRestaurantStaffPassword', 'Tenant owner creation hashes password');
   assertIncludes(ownerAction, 'prisma.restaurantUser.count', 'Tenant owner creation prevents duplicate owner');
   assertIncludes(ownerAction, 'role: RESTAURANT_STAFF_ROLES.OWNER', 'Tenant owner creation creates OWNER role');
@@ -2649,14 +2649,14 @@ function checkTenantOrderApiBoundaryFoundation() {
   assertIncludes(publicOrderPost, 'orderItems.map((item) => ({', 'Public order POST maps nested tenant order items');
   assertIncludes(publicOrderPost, '...item, restaurantId: orderContext.restaurantId', 'Public order POST stamps nested order items');
   assertIncludes(publicOrderPost, 'item.quantity', 'Public order POST preserves quantity validation data flow');
-  assertIncludes(publicOrderTrackRoute, 'withDemoRestaurantWhere({ reference })', 'Public order track lookup is demo-scoped');
+  assertIncludes(publicOrderTrackRoute, 'withDemoRestaurantWhere(proof.data)', 'Public order track lookup is demo-scoped');
   assertIncludes(publicOrderTrackRoute, 'prisma.order.findFirst', 'Public order track should not use global unique reference lookup');
   assertNotIncludes(publicOrderTrackRoute, 'findUnique({ where: { reference } })', 'Public order track must not lookup global reference');
-  assertIncludes(publicOrderCancelRoute, 'withDemoRestaurantWhere({ reference: id })', 'Public order cancel lookup is demo-scoped');
+  assertIncludes(publicOrderCancelRoute, 'withDemoRestaurantWhere(proof.data)', 'Public order cancel lookup is demo-scoped');
   assertIncludes(publicOrderCancelRoute, 'prisma.order.findFirst', 'Public order cancel should not use global unique reference lookup');
   assertNotIncludes(publicOrderCancelRoute, 'findUnique({\n      where: { reference: id },\n    })', 'Public order cancel must not lookup global reference');
   assertIncludes(publicOrderCancelRoute, 'prisma.order.updateMany', 'Public order cancel mutation is demo-scoped');
-  assertIncludes(publicOrderCancelRoute, 'withDemoRestaurantWhere({ id: order.id, status: order.status })', 'Public order cancel mutation uses demo restaurant scope');
+  assertIncludes(publicOrderCancelRoute, 'withDemoRestaurantWhere({ ...proof.data, id: order.id, status: order.status, paidOnline: order.paidOnline })', 'Public order cancel mutation uses demo restaurant scope');
   assertIncludes(publicOrderCancelRoute, 'updated.count !== 1', 'Public order cancel checks scoped mutation count');
   for (const [route, label] of [
     [tenantOrderTrackRoute, 'Tenant order track API'],

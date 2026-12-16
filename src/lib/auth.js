@@ -1,3 +1,4 @@
+import { validNewPassword, PASSWORD_GUIDANCE } from './password-policy.js';
 import bcrypt from 'bcryptjs';
 import { prisma } from './prisma';
 import { ADMIN_COOKIE_NAME, ADMIN_TYPE, setCookie, signSession, verifySession } from './session.js';
@@ -99,8 +100,8 @@ export async function authenticateAdmin(email, password) {
  * @returns {Promise<string>} Hashed password string.
  */
 export async function hashPassword(password) {
-  if (!password) {
-    throw new AuthError("Password is required", 400, "INVALID_PASSWORD");
+  if (!validNewPassword(password)) {
+    throw new AuthError(PASSWORD_GUIDANCE, 400, "INVALID_PASSWORD");
   }
   return bcrypt.hash(password, 10);
 }

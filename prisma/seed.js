@@ -1,3 +1,4 @@
+import { validNewPassword, PASSWORD_GUIDANCE } from '../src/lib/password-policy.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 // prisma/seed.js
 import "dotenv/config";
@@ -11,6 +12,10 @@ if (!process.env.DATABASE_URL) {
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 async function main() {
+  if (process.env.ADMIN_EMAIL && !validNewPassword(process.env.ADMIN_PASSWORD)) {
+    throw new Error(PASSWORD_GUIDANCE);
+  }
+
   // Clear tables (order matters due to relations)
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
@@ -140,7 +145,7 @@ async function main() {
 
 main()
   .catch((e) => {
-    console.error("❌ Seed failed:", e);
+    console.error(e.message === PASSWORD_GUIDANCE ? PASSWORD_GUIDANCE : 'Seed failed');
     process.exit(1);
   })
   .finally(async () => {

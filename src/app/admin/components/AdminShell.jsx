@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { logout } from '../../../components/logout';
+import { usePathname } from 'next/navigation';
 import { createContext, useContext, useState } from 'react';
 import ConfirmDialog from './ConfirmDialog.jsx';
 
@@ -25,15 +26,9 @@ const navLinks = [
 
 export default function AdminShell({ admin, children }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleLogout = async () => {
-    const res = await fetch('/api/admin/logout', { method: 'POST' });
-    if (res.ok) {
-      router.replace('/admin/login');
-    }
-  };
+  const handleLogout = () => logout('/api/admin/logout', '/admin/login');
 
   const canNavigate = (link) => {
     if (!admin) return false;
@@ -79,8 +74,8 @@ export default function AdminShell({ admin, children }) {
                 <div className="max-w-48 truncate text-sm font-semibold text-neutral-800">{admin?.email}</div>
               </div>
               <ConfirmDialog
-                confirmLabel="Logout"
-                title="Sign out of the admin panel?"
+                confirmLabel="Logout on all devices"
+                title="Sign out of this admin account on all devices?"
                 onConfirm={handleLogout}
                 trigger={
                   <button className="text-sm font-medium text-red-600 hover:underline">Logout</button>
@@ -106,8 +101,8 @@ export default function AdminShell({ admin, children }) {
                   <span className="rounded bg-neutral-200 px-2 py-0.5 font-semibold uppercase tracking-wide text-neutral-600">{admin?.role}</span>
                 </div>
                 <ConfirmDialog
-                  confirmLabel="Logout"
-                  title="Sign out of the admin panel?"
+                  confirmLabel="Logout on all devices"
+                  title="Sign out of this admin account on all devices?"
                   onConfirm={handleLogout}
                   trigger={
                     <button className="text-sm font-semibold text-red-600">Logout</button>
