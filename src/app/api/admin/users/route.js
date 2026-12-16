@@ -1,12 +1,14 @@
+import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
+import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../lib/password-policy';
 import { prisma } from '../../../../lib/prisma';
 import { hashPassword, requireAdmin } from '../../../../lib/auth';
 import { handleApiError, success, failure } from '../../../../lib/api-response';
 
 const createSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6),
+  password: z.string().refine(validNewPassword, PASSWORD_GUIDANCE),
   role: z.enum(['ADMIN', 'MANAGER', 'SUPPORT']),
 });
 
@@ -21,9 +23,12 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ['ADMIN']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) return failure('Invalid admin payload', 400, { details: parsed.error.flatten() });
 

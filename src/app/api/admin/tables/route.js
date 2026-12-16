@@ -1,3 +1,7 @@
+import { getRestaurantProfile } from '../../../../lib/restaurant-profile';
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../../lib/features';
+import { requireFeatureEnabled } from '../../../../lib/module-access';
+import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { requireAdmin } from '../../../../lib/auth';
@@ -28,6 +32,7 @@ async function generateUniqueSlug(label) {
   let suffix = 2;
 
   while (await prisma.restaurantTable.findUnique({ where: { slug }, select: { id: true } })) {
+    if (suffix > 20) throw new Error('Table slug collision limit reached');
     slug = `${baseSlug}-${suffix}`;
     suffix += 1;
   }
@@ -54,7 +59,19 @@ function getBaseUrl(request) {
 
 export async function GET(request) {
   try {
-    await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
+    const admin = await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
+    const profile = await getRestaurantProfile({ fallbackOnError: false });
+    if (!isFeatureEnabled(profile.enabledFeatures, FEATURE_KEYS.TABLE_QR_ORDERING)) {
+      // Waiter entry needs labels, never the QR credential.
+      if (admin.role === 'SUPPORT') return failure('Table management disabled', 403);
+      requireFeatureEnabled(profile, FEATURE_KEYS.WAITER_ASSISTED_ORDERING);
+      const tables = await prisma.restaurantTable.findMany({
+        where: withDemoRestaurantWhere({ isActive: true }),
+        select: { id: true, label: true, zone: true, isActive: true },
+        orderBy: { label: 'asc' },
+      });
+      return success({ tables });
+    }
     const tables = await prisma.restaurantTable.findMany({
       where: withDemoRestaurantWhere(),
       orderBy: [{ isActive: 'desc' }, { zone: 'asc' }, { label: 'asc' }],
@@ -67,9 +84,13 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
-    const body = await request.json();
+    requireFeatureEnabled(await getRestaurantProfile({ fallbackOnError: false }), FEATURE_KEYS.TABLE_QR_ORDERING);
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = tableSchema.safeParse(body);
 
     if (!parsed.success) {

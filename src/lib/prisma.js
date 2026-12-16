@@ -1,4 +1,6 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import "server-only";
+import { checkRelatedOwnership } from './related-ownership';
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis;
@@ -6,7 +8,23 @@ const globalForPrisma = globalThis;
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["error"] : [],
+    adapter: new PrismaPg({
+      connectionString: process.env.DATABASE_URL || 'postgresql://127.0.0.1:1/unconfigured',
+      max: 5,
+      connectionTimeoutMillis: 5000,
+    }),
+  }).$extends({
+    query: {
+      $allModels: {
+        async $allOperations({ args, query }) {
+          const result = await query(args);
+          if (args?.include || (args?.select && Object.values(args.select).some(v => typeof v === 'object'))) {
+            checkRelatedOwnership(result);
+          }
+          return result;
+        },
+      },
+    },
   });
 
 if (process.env.NODE_ENV !== "production") {

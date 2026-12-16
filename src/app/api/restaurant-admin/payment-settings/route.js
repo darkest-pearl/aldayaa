@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { z } from 'zod';
@@ -58,8 +59,11 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     if (body && body.restaurantId !== undefined) {
       return failure('Restaurant id cannot be set from payment settings payload', 400);
     }

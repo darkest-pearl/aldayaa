@@ -54,7 +54,6 @@ function pickString(value, fallback) {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback;
 }
 
-let cachedRestaurantProfile = null;
 let pendingProfileLoad = null;
 let pendingDefaultProfileCreate = null;
 
@@ -104,12 +103,10 @@ export function toPrismaRestaurantProfileData(profile = {}) {
 }
 
 export function setRestaurantProfileCache(profile = {}) {
-  cachedRestaurantProfile = normalizeRestaurantProfile(profile);
-  return cachedRestaurantProfile;
+  return normalizeRestaurantProfile(profile);
 }
 
 export function clearRestaurantProfileCache() {
-  cachedRestaurantProfile = null;
   pendingProfileLoad = null;
   pendingDefaultProfileCreate = null;
 }
@@ -139,10 +136,6 @@ async function createDefaultRestaurantProfile() {
 export async function ensureRestaurantProfile() {
   if (!process.env.DATABASE_URL) {
     return normalizeRestaurantProfile();
-  }
-
-  if (cachedRestaurantProfile) {
-    return cachedRestaurantProfile;
   }
 
   if (!pendingDefaultProfileCreate) {
@@ -176,10 +169,6 @@ export async function getRestaurantProfile({ fallbackOnError = true, ensureExist
     return normalizeRestaurantProfile();
   }
 
-  if (cachedRestaurantProfile) {
-    return cachedRestaurantProfile;
-  }
-
   try {
     if (!pendingProfileLoad) {
       pendingProfileLoad = loadRestaurantProfileFromDatabase({ ensureExists }).finally(() => {
@@ -193,7 +182,7 @@ export async function getRestaurantProfile({ fallbackOnError = true, ensureExist
       throw error;
     }
 
-    console.error('Failed to load restaurant profile', error);
+    console.error('Failed to load restaurant profile');
     return normalizeRestaurantProfile();
   }
 }

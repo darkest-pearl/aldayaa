@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { prisma } from '../../../../../lib/prisma';
@@ -12,10 +13,14 @@ const updateSchema = z.object({
   categoryId: z.string().optional(),
 });
 
-export async function PUT(request, { params }) {
+export async function PUT(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) return failure('Invalid photo payload', 400, { details: parsed.error.flatten() });
     const existing = await prisma.photo.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });
@@ -30,7 +35,7 @@ export async function PUT(request, { params }) {
     }
 
     const photo = await prisma.photo.update({
-      where: { id: params.id },
+      where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData(parsed.data),
     });
     return success({ photo });
@@ -39,7 +44,10 @@ export async function PUT(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
     const existing = await prisma.photo.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });

@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { requireAdmin } from '../../../../../../lib/auth';
@@ -37,14 +38,6 @@ function cleanOptionalString(value) {
 function toNumber(value, fallback = 0) {
   const number = Number(value);
   return Number.isFinite(number) ? number : fallback;
-}
-
-async function readJsonBody(request) {
-  try {
-    return await request.json();
-  } catch (error) {
-    return {};
-  }
 }
 
 async function requireRecipeConsumptionApplyAccess(request) {
@@ -100,10 +93,14 @@ function getConsumptionLines(consumption) {
   return (consumption.lines || []).filter((line) => !line.missingMapping && line.inventoryItemId);
 }
 
-export async function POST(request, { params }) {
+export async function POST(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     const admin = await requireRecipeConsumptionApplyAccess(request);
-    const body = await readJsonBody(request);
+    const body = request.body ? await readBody(request) : {};
+    if (body instanceof Response) return body;
     const parsed = applySchema.safeParse(body);
 
     if (!parsed.success) {

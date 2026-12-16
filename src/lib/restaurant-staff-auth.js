@@ -1,10 +1,9 @@
-import jwt from 'jsonwebtoken';
+import { validNewPassword, PASSWORD_GUIDANCE } from './password-policy.js';
+import { STAFF_COOKIE_NAME, STAFF_TYPE, setCookie, signSession, verifySession } from './session.js';
 
-export const RESTAURANT_STAFF_COOKIE_NAME = 'aldayaa_restaurant_staff';
-export const RESTAURANT_STAFF_TOKEN_TYPE = 'restaurant_staff';
+export const RESTAURANT_STAFF_COOKIE_NAME = STAFF_COOKIE_NAME;
+export const RESTAURANT_STAFF_TOKEN_TYPE = STAFF_TYPE;
 const DEMO_RESTAURANT_SLUG = 'demo-restaurant';
-const TOKEN_EXPIRY = '7d';
-const DEVELOPMENT_RESTAURANT_STAFF_JWT_SECRET = 'development-only-restaurant-staff-secret';
 
 export const RESTAURANT_STAFF_ROLES = Object.freeze({
   OWNER: 'OWNER',
@@ -13,26 +12,6 @@ export const RESTAURANT_STAFF_ROLES = Object.freeze({
 });
 
 export const RESTAURANT_STAFF_ROLE_VALUES = Object.freeze(Object.values(RESTAURANT_STAFF_ROLES));
-
-function getCookieDomain() {
-  return process.env.NODE_ENV === 'production' && process.env.COOKIE_DOMAIN
-    ? process.env.COOKIE_DOMAIN
-    : undefined;
-}
-
-function getRestaurantStaffJwtSecret() {
-  const staffSecret = process.env.RESTAURANT_STAFF_JWT_SECRET;
-  if (staffSecret && staffSecret.length >= 32) return staffSecret;
-
-  const adminFallback = process.env.ADMIN_JWT_SECRET;
-  if (adminFallback && adminFallback.length >= 32) return adminFallback;
-
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('RESTAURANT_STAFF_JWT_SECRET must be configured in production and should be at least 32 characters long');
-  }
-
-  return DEVELOPMENT_RESTAURANT_STAFF_JWT_SECRET;
-}
 
 export function isValidRestaurantStaffRole(role) {
   return RESTAURANT_STAFF_ROLE_VALUES.includes(role);
@@ -60,6 +39,7 @@ export function createRestaurantStaffTokenPayload(staffUser) {
   return {
     tokenType: 'restaurant_staff',
     id: staffUser.id,
+    sessionVersion: staffUser.sessionVersion,
     restaurantId: staffUser.restaurantId,
     restaurantSlug: staffUser.restaurantSlug,
     email: normalizeRestaurantStaffEmail(staffUser.email),
@@ -68,44 +48,20 @@ export function createRestaurantStaffTokenPayload(staffUser) {
 }
 
 export function createRestaurantStaffToken(staffUser) {
-  return jwt.sign(createRestaurantStaffTokenPayload(staffUser), getRestaurantStaffJwtSecret(), {
-    expiresIn: TOKEN_EXPIRY,
-  });
+  return signSession(createRestaurantStaffTokenPayload(staffUser));
 }
 
 export function verifyRestaurantStaffToken(token) {
-  if (!token) return null;
-
-  try {
-    const payload = jwt.verify(token, getRestaurantStaffJwtSecret());
-    if (payload?.tokenType !== RESTAURANT_STAFF_TOKEN_TYPE) return null;
-    return createRestaurantStaffTokenPayload(payload);
-  } catch (error) {
-    return null;
-  }
+  const payload = verifySession(token, STAFF_TYPE);
+  return payload ? createRestaurantStaffTokenPayload(payload) : null;
 }
 
 export function setRestaurantStaffSessionCookie(response, staffUser) {
-  const token = createRestaurantStaffToken(staffUser);
-  response.cookies.set(RESTAURANT_STAFF_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7,
-    domain: getCookieDomain(),
-  });
+  setCookie(response, RESTAURANT_STAFF_COOKIE_NAME, createRestaurantStaffToken(staffUser));
 }
 
 export function clearRestaurantStaffSessionCookie(response) {
-  response.cookies.set(RESTAURANT_STAFF_COOKIE_NAME, '', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 0,
-    domain: getCookieDomain(),
-  });
+  setCookie(response, RESTAURANT_STAFF_COOKIE_NAME);
 }
 
 export async function getRestaurantStaffFromRequest(request) {
@@ -159,12 +115,13 @@ export async function authenticateRestaurantStaff(restaurantSlug, email, passwor
   }
 
   await prisma.restaurantUser.update({
-    where: { id: staffUser.id },
+    where: { id: staffUser.id, restaurantId: restaurant.id, sessionVersion: staffUser.sessionVersion },
     data: { lastLoginAt: new Date() },
   });
 
   return createRestaurantStaffTokenPayload({
     id: staffUser.id,
+    sessionVersion: staffUser.sessionVersion,
     restaurantId: staffUser.restaurantId,
     restaurantSlug: restaurant.slug,
     email: staffUser.email,
@@ -175,8 +132,8 @@ export async function authenticateRestaurantStaff(restaurantSlug, email, passwor
 export async function hashRestaurantStaffPassword(password) {
   const { default: bcrypt } = await import('bcryptjs');
 
-  if (typeof password !== 'string' || password.length < 10) {
-    throw new Error('Restaurant staff password must be at least 10 characters long');
+  if (!validNewPassword(password)) {
+    throw new Error(PASSWORD_GUIDANCE);
   }
 
   return bcrypt.hash(password, 10);

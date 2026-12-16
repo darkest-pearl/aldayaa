@@ -1,3 +1,5 @@
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../../lib/features';
+import { notFound } from 'next/navigation';
 export const dynamic = 'force-dynamic';
 
 import Section from '../../../../components/Section';
@@ -26,8 +28,10 @@ async function getTenantMenu(context) {
   });
 }
 
-export default async function TenantMenuPage({ params }) {
+export default async function TenantMenuPage({ params: pendingParams }) {
+  const params = await pendingParams;
   const context = await getTenantRestaurantContext(params);
+  if (!isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.MENU)) notFound();
   const categories = await getTenantMenu(context);
   const hasItems = categories.some((category) => category.items.length > 0);
 

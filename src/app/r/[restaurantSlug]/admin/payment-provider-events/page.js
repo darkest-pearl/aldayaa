@@ -10,11 +10,12 @@ import TenantPaymentProviderEventsClient from './TenantPaymentProviderEventsClie
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Tenant Payment Provider Events' };
 
-export default async function TenantPaymentProviderEventsPage({ params }) {
+export default async function TenantPaymentProviderEventsPage({ params: pendingParams }) {
+  const params = await pendingParams;
   let staff;
 
   try {
-    staff = await requireRestaurantStaffAccess(cookies(), params.restaurantSlug);
+    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug);
   } catch (error) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);
   }

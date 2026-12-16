@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { prisma } from '../../../../../lib/prisma';
@@ -11,10 +12,14 @@ const updateSchema = z.object({
   sortOrder: z.number().int().optional(),
 });
 
-export async function PUT(request, { params }) {
+export async function PUT(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) return failure('Invalid category payload', 400, { details: parsed.error.flatten() });
 
@@ -22,7 +27,7 @@ export async function PUT(request, { params }) {
     if (!existing) return failure('Category not found', 404);
 
     const category = await prisma.menuCategory.update({
-      where: { id: params.id },
+      where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData(parsed.data),
     });
     return success({ category });
@@ -31,7 +36,10 @@ export async function PUT(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
     const existing = await prisma.menuCategory.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });

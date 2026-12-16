@@ -1,30 +1,24 @@
+import { demoOrderProof } from '../../../../lib/demo-order-support';
+import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { prisma } from '../../../../lib/prisma';
 import { success, failure } from '../../../../lib/api-response';
 import { withDemoRestaurantWhere } from '../../../../lib/restaurants';
 
-export async function GET(request) {
-  const { searchParams } = new URL(request.url);
-  const reference = searchParams.get('reference');
+export async function POST(request) {
+  const body = await readBody(request, 'tracking');
+  if (body instanceof Response) return body;
+  const proof = demoOrderProof.safeParse(body);
+  if (!proof.success) return failure('Order not found', 404);
 
-  if (!reference || reference.length < 3) {
-    return failure('Reference is required', 400);
+  try {
+    const order = await prisma.order.findFirst({
+      where: withDemoRestaurantWhere(proof.data),
+      select: { reference: true, status: true, createdAt: true, deliveryType: true },
+    });
+    if (!order) return failure('Order not found', 404);
+    return success({ order });
+  } catch {
+    return failure('Tracking unavailable', 503);
   }
-
-  const order = await prisma.order.findFirst({
-    where: withDemoRestaurantWhere({ reference }),
-  });
-
-  if (!order) {
-    return failure('Order not found', 404);
-  }
-
-  return success({
-    order: {
-      reference: order.reference,
-      status: order.status,
-      createdAt: order.createdAt,
-      deliveryType: order.deliveryType,
-    }
-  });
 }

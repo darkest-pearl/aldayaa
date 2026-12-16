@@ -1,50 +1,9 @@
-export const dynamic = "force-dynamic";
-import jwt from "jsonwebtoken";
-import bcrypt from "bcryptjs";
-import { prisma } from "./prisma";
+import { validNewPassword, PASSWORD_GUIDANCE } from './password-policy.js';
+import bcrypt from 'bcryptjs';
+import { prisma } from './prisma';
+import { ADMIN_COOKIE_NAME, ADMIN_TYPE, setCookie, signSession, verifySession } from './session.js';
 
-/** @typedef {import("@prisma/client").AdminUser} AdminUser */
-
-/** Cookie name for admin sessions. */
-export const COOKIE_NAME = "aldayaa_admin";
-/** Token expiry duration. */
-const TOKEN_EXPIRY = "7d";
-const DEVELOPMENT_JWT_SECRET = "development-only-aldayaa-secret";
-
-/**
- * Resolve the JWT signing secret safely.
- * Production must provide ADMIN_JWT_SECRET; development gets an explicit non-production fallback.
- * @returns {string}
- */
-function getJwtSecret() {
-  const secret = process.env.ADMIN_JWT_SECRET;
-  if (secret && secret.length >= 32) return secret;
-
-  if (process.env.NODE_ENV === "production") {
-    throw new AuthError(
-      "ADMIN_JWT_SECRET must be configured in production and should be at least 32 characters long",
-      500,
-      "MISSING_JWT_SECRET",
-    );
-  }
-
-  if (secret && secret.length < 32) {
-    console.warn("ADMIN_JWT_SECRET is shorter than recommended; using development fallback outside production.");
-  }
-
-  return DEVELOPMENT_JWT_SECRET;
-}
-
-function getCookieDomain() {
-  return process.env.NODE_ENV === "production" && process.env.COOKIE_DOMAIN
-    ? process.env.COOKIE_DOMAIN
-    : undefined;
-}
-
-/**
- * Role constants available to admin users.
- * @type {{ ADMIN: "ADMIN"; MANAGER: "MANAGER"; SUPPORT: "SUPPORT" }}
- */
+export const COOKIE_NAME = ADMIN_COOKIE_NAME;
 export const ROLES = {
   ADMIN: "ADMIN",
   MANAGER: "MANAGER",
@@ -67,81 +26,29 @@ export class AuthError extends Error {
   }
 }
 
-/**
- * Create a signed JWT token for an admin.
- * @param {{ id: string; email: string; role: string }} admin - Admin payload to sign.
- * @returns {string} Signed JWT string.
- */
-export function createToken(admin) {
-  if (!admin?.id || !admin?.email || !admin?.role) {
-    throw new AuthError("Invalid admin payload", 400, "INVALID_PAYLOAD");
-  }
-
-  return jwt.sign({ id: admin.id, email: admin.email, role: admin.role }, getJwtSecret(), {
-    expiresIn: TOKEN_EXPIRY,
-  });
+export function createToken({ id, email, role, sessionVersion }) {
+  return signSession({ tokenType: ADMIN_TYPE, id, email, role, sessionVersion });
 }
 
-/**
- * Attach a session cookie to the provided response.
- * @param {import("next/server").NextResponse} response - Response to mutate.
- * @param {{ id: string; email: string; role: string }} admin - Authenticated admin data.
- */
 export function setSessionCookie(response, admin) {
-  try {
-    const token = createToken(admin);
-    response.cookies.set(COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-      domain: getCookieDomain(),
-    });
-  } catch (error) {
-    console.error("Failed to set session cookie", error);
-    throw error;
-  }
+  setCookie(response, COOKIE_NAME, createToken(admin));
 }
 
-/**
- * Clear the admin session cookie.
- * @param {import("next/server").NextResponse} response - Response to mutate.
- */
 export function clearSessionCookie(response) {
-  response.cookies.set(COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 0,
-    domain: getCookieDomain(),
-  });
+  setCookie(response, COOKIE_NAME);
 }
 
-/**
- * Extract admin details from the incoming request cookies.
- * @param {import("next/server").NextRequest | { cookies?: { get?: Function }}} request - Request object with cookies helper.
- * @returns {Promise<{ id: string; email: string; role: string } | null>} Verified admin payload or null.
- */
 export async function getAdminFromRequest(request) {
-  const cookieSource = request?.cookies?.get
-    ? request.cookies
-    : request?.get
-      ? request
-      : null;
-
-  const token = cookieSource?.get?.(COOKIE_NAME)?.value;
-  if (!token) return null;
-
-  try {
-    const payload = jwt.verify(token, getJwtSecret());
-    if (!payload?.id || !payload?.email || !payload?.role) return null;
-    return payload;
-  } catch (error) {
-    console.warn("Invalid admin token", error);
-    return null;
-  }
+  const jar = request?.cookies ?? request;
+  const session = verifySession(jar?.get(COOKIE_NAME)?.value, ADMIN_TYPE);
+  if (!session) return null;
+  return prisma.adminUser.findFirst({
+    where: {
+      id: session.id, email: session.email, role: session.role,
+      isActive: true, sessionVersion: session.sessionVersion,
+    },
+    select: { id: true, email: true, role: true },
+  });
 }
 
 /**
@@ -176,13 +83,13 @@ export async function authenticateAdmin(email, password) {
 
   try {
     const user = await prisma.adminUser.findUnique({ where: { email } });
-    if (!user) return null;
+    if (!user?.isActive || !Object.values(ROLES).includes(user.role)) return null;
 
     const match = await bcrypt.compare(password, user.passwordHash);
     if (!match) return null;
-    return { id: user.id, email: user.email, role: user.role };
+    return { id: user.id, email: user.email, role: user.role, sessionVersion: user.sessionVersion };
   } catch (error) {
-    console.error("Failed to authenticate admin", error);
+    console.error("Administrator authentication unavailable");
     return null;
   }
 }
@@ -193,8 +100,8 @@ export async function authenticateAdmin(email, password) {
  * @returns {Promise<string>} Hashed password string.
  */
 export async function hashPassword(password) {
-  if (!password) {
-    throw new AuthError("Password is required", 400, "INVALID_PASSWORD");
+  if (!validNewPassword(password)) {
+    throw new AuthError(PASSWORD_GUIDANCE, 400, "INVALID_PASSWORD");
   }
   return bcrypt.hash(password, 10);
 }

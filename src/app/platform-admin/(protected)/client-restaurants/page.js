@@ -1,3 +1,7 @@
+import NewPasswordInput from '../../../../components/NewPasswordInput';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getAdminFromRequest } from '../../../../lib/auth';
 import Link from 'next/link';
 import { prisma } from '../../../../lib/prisma';
 import {
@@ -54,7 +58,7 @@ async function getClientRestaurants() {
       tenantStaffCount: restaurant._count?.restaurantUsers || 0,
     }));
   } catch (error) {
-    console.error('Failed to load client restaurant registry', error);
+    console.error('Failed to load client restaurant registry');
     return [];
   }
 }
@@ -290,11 +294,9 @@ function TenantAdminAccessStatus({ restaurant }) {
         </label>
         <label className="grid gap-1 text-xs font-semibold text-neutral-800">
           Temporary password
-          <input
+          <NewPasswordInput
             name="password"
-            type="password"
             required
-            minLength={10}
             className="rounded-md border border-amber-200 px-3 py-2 text-sm font-normal text-neutral-900 outline-none transition focus:border-emerald-700"
           />
         </label>
@@ -519,7 +521,11 @@ function EmptyState() {
   );
 }
 
-export default async function ClientRestaurantsRegistryPage({ searchParams = {} }) {
+export default async function ClientRestaurantsRegistryPage({ searchParams: pendingSearchParams = {} }) {
+  const admin = await getAdminFromRequest(await cookies());
+  if (!admin) redirect('/admin/login');
+  if (admin.role !== 'ADMIN') redirect('/admin/dashboard');
+  const searchParams = await pendingSearchParams;
   const restaurants = await getClientRestaurants();
   const error = typeof searchParams.error === 'string' ? searchParams.error : null;
   const created = typeof searchParams.created === 'string' ? searchParams.created : null;

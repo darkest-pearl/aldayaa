@@ -149,20 +149,18 @@ export default function OrderClient({
       setTrackError("Please enter a valid reference number.");
       return;
     }
-    if (isTenantOrderSupport && trackPhone.trim().length < 4) {
+    if (trackPhone.trim().length < 4) {
       setTrackError("Please enter the phone number used for this order.");
       return;
     }
 
     setTrackLoading(true);
     try {
-      const res = isTenantOrderSupport
-        ? await fetch("/api/orders/tenant-track", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ restaurantSlug, reference: trimmed, phone: trackPhone.trim() }),
-          })
-        : await fetch(`/api/orders/track?reference=${encodeURIComponent(trimmed)}`);
+      const res = await fetch(isTenantOrderSupport ? "/api/orders/tenant-track" : "/api/orders/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restaurantSlug, reference: trimmed, phone: trackPhone.trim() }),
+      });
       const data = await res.json();
       if (!data?.success) {
         setTrackError(data?.error || "Unable to find order.");
@@ -188,7 +186,7 @@ export default function OrderClient({
       setCancelError("Please enter a valid reference number.");
       return;
     }
-    if (isTenantOrderSupport && cancelPhone.trim().length < 4) {
+    if (cancelPhone.trim().length < 4) {
       setCancelError("Please enter the phone number used for this order.");
       return;
     }
@@ -198,11 +196,7 @@ export default function OrderClient({
       const res = await fetch(isTenantOrderSupport ? "/api/orders/tenant-cancel" : "/api/orders/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          isTenantOrderSupport
-            ? { restaurantSlug, reference: trimmed, phone: cancelPhone.trim() }
-            : { id: trimmed }
-        ),
+        body: JSON.stringify({ restaurantSlug, reference: trimmed, phone: cancelPhone.trim() }),
       });
       const data = await res.json();
 
@@ -590,7 +584,7 @@ export default function OrderClient({
           </div>
 
            <p className="text-xs text-white/70 mt-2">
-            Keep this number safe — you will need it to track your order.
+            Keep this number safe — you will need it and your phone number to track your order.
           </p>
 
           <button
@@ -637,9 +631,7 @@ export default function OrderClient({
           </div>
 
             <p className="mb-3 text-sm text-white/80">
-            {isTenantOrderSupport
-              ? "Enter your reference number and phone number to check the latest status."
-              : "Enter your reference number to check the latest status."}
+            Enter your reference number and phone number to check the latest status.
           </p>
 
           <form className="space-y-3 text-sm" onSubmit={handleTrack}>
@@ -649,14 +641,13 @@ export default function OrderClient({
               value={trackRef}
               onChange={(e) => setTrackRef(e.target.value)}
             />
-            {isTenantOrderSupport && (
-              <input
-                className="w-full rounded-lg border border-neutral-200/80 bg-white/90 px-3 py-3 text-neutral-900 placeholder:text-neutral-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-                placeholder="Phone number used for the order"
-                value={trackPhone}
-                onChange={(e) => setTrackPhone(e.target.value)}
-              />
-            )}
+            <input
+              className="w-full rounded-lg border border-neutral-200/80 bg-white/90 px-3 py-3 text-neutral-900 placeholder:text-neutral-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              type="tel" required minLength={4} maxLength={60}
+              placeholder="Phone number used for the order"
+              value={trackPhone}
+              onChange={(e) => setTrackPhone(e.target.value)}
+            />
 
             {trackResult && (
               <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/90 p-3 space-y-2 text-sm text-emerald-900 shadow-sm">
@@ -733,9 +724,7 @@ export default function OrderClient({
           </div>
 
           <p className="mb-3 text-sm text-white/80">
-            {isTenantOrderSupport
-              ? "Enter your reference number and phone number below to request a cancellation."
-              : "Enter your reference number below to request a cancellation."}
+            Enter your reference number and phone number below to request a cancellation.
           </p>
 
           <form className="space-y-3 text-sm" onSubmit={handleCancel}>
@@ -745,14 +734,13 @@ export default function OrderClient({
               value={cancelRef}
               onChange={(e) => setCancelRef(e.target.value)}
             />
-            {isTenantOrderSupport && (
-              <input
-                className="w-full rounded-lg border border-neutral-200/80 bg-white/90 px-3 py-3 text-neutral-900 placeholder:text-neutral-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-                placeholder="Phone number used for the order"
-                value={cancelPhone}
-                onChange={(e) => setCancelPhone(e.target.value)}
-              />
-            )}
+            <input
+              className="w-full rounded-lg border border-neutral-200/80 bg-white/90 px-3 py-3 text-neutral-900 placeholder:text-neutral-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              type="tel" required minLength={4} maxLength={60}
+              placeholder="Phone number used for the order"
+              value={cancelPhone}
+              onChange={(e) => setCancelPhone(e.target.value)}
+            />
 
             {cancelError && (
               <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 shadow-sm">

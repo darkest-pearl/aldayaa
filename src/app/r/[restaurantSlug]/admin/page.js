@@ -20,11 +20,12 @@ import TenantAdminNav from './TenantAdminNav';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Restaurant Staff Admin' };
 
-export default async function TenantRestaurantAdminPage({ params }) {
+export default async function TenantRestaurantAdminPage({ params: pendingParams }) {
+  const params = await pendingParams;
   let staff;
 
   try {
-    staff = await requireRestaurantStaffAccess(cookies(), params.restaurantSlug);
+    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug);
   } catch (error) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);
   }

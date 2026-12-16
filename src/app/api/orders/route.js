@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { prisma } from '../../../lib/prisma';
@@ -23,15 +24,15 @@ const itemSchema = z.object({
 });
 
 const orderSchema = z.object({
-  name: z.string().min(2),
-  phone: z.string().min(4),
+  name: z.string().trim().min(2).max(160),
+  phone: z.string().trim().min(4).max(60),
   deliveryType: z.enum(['DELIVERY', 'PICKUP']),
-  address: z.string().optional().nullable(),
-  notes: z.string().optional().nullable(),
-  items: z.array(itemSchema).min(1),
+  address: z.string().max(1200).optional().nullable(),
+  notes: z.string().max(1200).optional().nullable(),
+  items: z.array(itemSchema).min(1).max(100),
   paidOnline: z.boolean().optional(),
   notifyWhenReady: z.boolean().optional(),
-  restaurantSlug: z.string().trim().optional().nullable(),
+  restaurantSlug: z.string().trim().min(1).max(160).optional().nullable(),
   tableSlug: z.string().trim().min(1).max(80).optional().nullable(),
   table: z.string().trim().min(1).max(80).optional().nullable(),
   tableToken: z.string().trim().min(8).max(200).optional().nullable(),
@@ -63,7 +64,7 @@ async function resolveOrderCreationContext(restaurantSlug) {
     return {
       isDemoRestaurant: true,
       restaurantId: DEMO_RESTAURANT_SLUG,
-      profile: await getRestaurantProfile(),
+      profile: await getRestaurantProfile({ fallbackOnError: false }),
     };
   }
 
@@ -115,11 +116,11 @@ export async function GET(request) {
     const orders = await prisma.order.findMany({
       where: withDemoRestaurantWhere(),
       orderBy: { createdAt: 'desc' },
-      include: { items: true, table: true },
+      include: { items: { where: withDemoRestaurantWhere() }, table: true },
     });
     return success({ orders });
   } catch (error) {
-    console.error('Orders GET error:', error);
+    console.error('Orders GET error:');
     return handleApiError(error);
   }
 }
@@ -134,7 +135,8 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    const body = await request.json();
+    const body = await readBody(request, 'orders');
+    if (body instanceof Response) return body;
     const requestedTableSlugFromBody = getRequestedTableSlug(body);
     // Table-context orders reuse PICKUP until the schema supports a dedicated DINE_IN mode.
     const orderType = requestedTableSlugFromBody ? 'PICKUP' : body.deliveryType;
@@ -153,6 +155,10 @@ export async function POST(request) {
 
     const orderContext = await resolveOrderCreationContext(parsed.data.restaurantSlug);
     if (orderContext.error) return orderContext.error;
+
+    if (!isFeatureEnabled(orderContext.profile.enabledFeatures, FEATURE_KEYS.ONLINE_ORDERING)) {
+      return failure('Online ordering is not available', 403);
+    }
 
     const requestedTableSlug = getRequestedTableSlug(parsed.data);
     const requestedTableToken = getRequestedTableToken(parsed.data);
@@ -223,7 +229,7 @@ export async function POST(request) {
 
     // generate UNIQUE reference
     const reference = generateReference();
-    const paidOnline = orderContext.isDemoRestaurant ? Boolean(parsed.data.paidOnline) : false;
+    const paidOnline = false; // Only a verified provider event can establish payment.
     const orderNotifyWhenReady = orderContext.isDemoRestaurant && !hasTableContext ? notifyWhenReady : false;
 
     const orderData = {
@@ -264,16 +270,19 @@ export async function POST(request) {
       reference, // send to client for display
     });
   } catch (error) {
-    console.error("Order POST error:", error);
+    console.error("Order POST error:");
     return failure("Unable to place order", 500);
   }
 }
 
 /* ----------------------------- PUT (Admin Only) ----------------------------- */
 export async function PUT(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = updateSchema.safeParse(body);
 
     if (!parsed.success)
@@ -298,7 +307,7 @@ export async function PUT(request) {
     }
 
     const order = await prisma.order.update({
-      where: { id: parsed.data.id },
+      where: { id: parsed.data.id, status: existingOrder.status, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({ status: parsed.data.status }),
     });
 
@@ -315,7 +324,7 @@ export async function PUT(request) {
           `Your order ${order.reference} is ready for pickup at Demo Restaurant.`
         );
       } catch (err) {
-        console.error('Failed to send WhatsApp notification:', err);
+        console.error('Failed to send WhatsApp notification:');
       }
     }
 
@@ -331,9 +340,12 @@ export async function PUT(request) {
 
 /* ----------------------------- DELETE (Admin Only) ----------------------------- */
 export async function DELETE(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ['ADMIN']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = deleteSchema.safeParse(body);
 
     if (!parsed.success) return failure('Invalid order id', 400);

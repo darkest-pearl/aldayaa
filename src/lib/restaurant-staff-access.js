@@ -45,6 +45,9 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
 
   if (
     !currentStaff ||
+    currentStaff.sessionVersion !== staff.sessionVersion ||
+    currentStaff.role !== staff.role ||
+    currentStaff.email.toLowerCase() !== staff.email ||
     currentStaff.restaurantId !== staff.restaurantId ||
     !currentStaff.isActive ||
     !isValidCurrentRestaurantStaffRole(currentStaff.role) ||

@@ -1,6 +1,8 @@
+import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { z } from 'zod';
+import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../lib/password-policy';
 import { failure, handleApiError, success } from '../../../../lib/api-response';
 import { prisma } from '../../../../lib/prisma';
 import { normalizeRestaurantStaffUsers } from '../../../../lib/restaurant-staff-management';
@@ -21,7 +23,7 @@ const createStaffSchema = z.object({
   restaurantSlug: z.string().trim().min(1),
   name: z.string().trim().optional().nullable(),
   email: z.string().email(),
-  password: z.string().min(10),
+  password: z.string().refine(validNewPassword, PASSWORD_GUIDANCE),
   role: z.enum(RESTAURANT_STAFF_ROLE_VALUES),
 });
 
@@ -67,8 +69,11 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = createStaffSchema.safeParse({
       ...body,
       email: normalizeRestaurantStaffEmail(body?.email),

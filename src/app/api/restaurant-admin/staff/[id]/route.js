@@ -1,7 +1,9 @@
+import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../../lib/password-policy';
 import { failure, handleApiError, success } from '../../../../../lib/api-response';
 import { prisma } from '../../../../../lib/prisma';
 import { normalizeRestaurantStaffUser } from '../../../../../lib/restaurant-staff-management';
@@ -22,13 +24,7 @@ const updateStaffSchema = z.object({
   email: z.string().email().optional(),
   role: z.enum(RESTAURANT_STAFF_ROLE_VALUES).optional(),
   isActive: z.boolean().optional(),
-  password: z
-    .string()
-    .trim()
-    .optional()
-    .refine((value) => value === undefined || value === '' || value.length >= 10, {
-      message: 'Password must be at least 10 characters when provided',
-    }),
+  password: z.union([z.literal(''), z.string().refine(validNewPassword, PASSWORD_GUIDANCE)]).optional(),
 });
 
 const staffSelect = {
@@ -63,9 +59,13 @@ async function ensureActiveOwnerRemainsAfterUpdate(tx, restaurantId) {
   }
 }
 
-export async function PUT(request, { params }) {
+export async function PUT(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = updateStaffSchema.safeParse({
       ...body,
       email: Object.prototype.hasOwnProperty.call(body, 'email')
@@ -125,7 +125,7 @@ export async function PUT(request, { params }) {
         }
 
         const staffUser = await tx.restaurantUser.update({
-          where: { id: targetStaffUser.id },
+          where: { id: targetStaffUser.id, restaurantId: staff.restaurantId },
           data,
           select: staffSelect,
         });

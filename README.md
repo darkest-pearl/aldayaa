@@ -1,21 +1,29 @@
 # RestaurantOps Gateway Demo
 
-Production-ready Next.js (App Router) restaurant automation demo with Tailwind CSS, Prisma + PostgreSQL, a public business gateway, a restaurant demo, and separated admin areas.
+Pre-commercial Next.js (App Router) restaurant automation demo with Tailwind CSS, Prisma + PostgreSQL, a public business gateway, a restaurant demo, and separated admin areas.
+
+The [product roadmap](docs/PRODUCT_COMPLETION_ROADMAP.md), [route inventory](docs/ROUTE_INVENTORY.md), [security register](docs/SECURITY_REMEDIATION_REGISTER.md) and [acceptance gates](docs/RELEASE_ACCEPTANCE_CRITERIA.md) supersede historical batch notes for current release decisions.
+
+**Before merging PR #76**, follow the [coordinated rollout](docs/DEPLOYMENT_RUNBOOK.md). A main merge may release production automatically.
+
+Logout signs out all devices for the current account. New and reset passwords need at least 12 Unicode characters and at most 72 UTF-8 bytes. Existing credentials continue to work. Demo order tracking and cancellation now take JSON POST with `reference` and `phone`. Contact the restaurant for staff-assisted or phone-less orders.
 
 ## Getting Started
 
+Use the Node version in .nvmrc. Configure APP_ORIGIN and three independent random keys for ADMIN_JWT_SECRET, RESTAURANT_STAFF_JWT_SECRET and RATE_LIMIT_SECRET. Read the security register before configuring the ingress. Production throttling fails closed without a trusted IP header. Keep COOKIE_DOMAIN unset. Schema push alone omits session revocation triggers.
+
 1. **Install dependencies**
    ```bash
-   npm install
+   npm ci
    ```
 
 2. **Environment variables**
    Create `.env` from `.env.example` and fill in deployment-specific values. Secrets must never be committed.
 
-3. **Prisma**
+3. **Prisma on a disposable local development database only**
    ```bash
    npx prisma generate
-   npx prisma db push
+   npx prisma migrate dev
    npx prisma db seed
    ```
 
@@ -28,6 +36,13 @@ Production-ready Next.js (App Router) restaurant automation demo with Tailwind C
    ```bash
    npm run lint
    npm run smoke:hardening
+   npm test
+   npm run build
+   npm run routes -- --build
+   # Requires PostgreSQL initdb and pg_ctl on PATH
+   npx playwright install chromium
+   npm run test:integration
+   npm audit
    ```
 
 ## Features

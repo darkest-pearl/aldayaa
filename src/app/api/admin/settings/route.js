@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { requireAdmin } from '../../../../lib/auth';
@@ -9,7 +10,7 @@ import {
   getRestaurantSettings,
   normalizeWorkingHoursByDay,
 } from '../../../../lib/restaurant-settings';
-import { withDemoRestaurantData } from '../../../../lib/restaurants';
+import { withDemoRestaurantWhere, withDemoRestaurantData } from '../../../../lib/restaurants';
 
 const displayHoursSchema = z
   .object({
@@ -62,9 +63,12 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ['ADMIN']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = settingsSchema.safeParse({
       ...body,
       cancellationFee: Number(body.cancellationFee ?? 0),
@@ -92,7 +96,7 @@ export async function PUT(request) {
       : fallbackDisplayHours;
 
     const settings = await prisma.restaurantSettings.update({
-      where: { id: existingSettings.id },
+      where: { id: existingSettings.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({
         openingTime: parsed.data.openingTime,
         closingTime: parsed.data.closingTime,

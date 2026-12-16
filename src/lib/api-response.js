@@ -30,13 +30,13 @@ export function failure(error = "Request failed", status = 400, extras = {}) {
  * @returns {NextResponse} JSON error response with inferred status code.
  */
 export function handleApiError(error) {
-  const status =
-    (error && typeof error === "object" && "status" in error && Number.isInteger(error.status) && error.status) ||
-    (error?.code === "FORBIDDEN"
-      ? 403
-      : error?.code === "UNAUTHORIZED"
-        ? 401
-        : 400);
-  const message = (error && typeof error === "object" && "message" in error && error.message) || "Unexpected error";
-  return failure(message, status);
+  if (error?.code === 'UNAUTHORIZED') return failure('Unauthorized', 401);
+  if (error?.code === 'FORBIDDEN') return failure('Forbidden', 403);
+  if (error?.code === 'P2034') return failure('Concurrent change, retry the request', 409);
+  if (error?.code === 'P2002') return failure('Conflicting record', 409);
+  if (error?.code === 'P2025') return failure('Record not found', 404);
+  if (Number.isInteger(error?.status) && error.status >= 400 && error.status < 500) {
+    return failure(error.message, error.status);
+  }
+  return failure('Unexpected server error', 500);
 }

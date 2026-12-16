@@ -5,6 +5,7 @@ import Section from "../../../components/Section";
 import Button from "../../../components/Button";
 
 export default function TrackOrderClient() {
+  const [phone, setPhone] = useState('');
   const [reference, setReference] = useState("");
   const [order, setOrder] = useState(null);
   const [error, setError] = useState(null);
@@ -15,20 +16,22 @@ export default function TrackOrderClient() {
     setError(null);
     setOrder(null);
 
-    if (!reference.trim()) {
-      setError("Please enter your reference number.");
+    if (!reference.trim() || !phone.trim()) {
+      setError("Please enter your reference and phone number.");
       return;
     }
 
     setLoading(true);
     try {
-      const res = await fetch(
-        `/api/orders/track?reference=${encodeURIComponent(reference.trim())}`
-      );
+      const res = await fetch('/api/orders/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference: reference.trim(), phone: phone.trim() }),
+      });
       const data = await res.json();
 
       if (data.success) {
-        setOrder(data.data);
+        setOrder(data.data.order);
       } else {
         setError(data.error || "Unable to find this order.");
       }
@@ -45,7 +48,7 @@ export default function TrackOrderClient() {
         <div className="space-y-2 text-center">
           <h1 className="text-3xl font-semibold">Track your order</h1>
           <p className="text-textdark/70">
-            Enter your reference number to view the latest status.
+            Enter your reference and the phone number used for the order. For staff-assisted orders or orders without a phone, contact the restaurant.
           </p>
         </div>
 
@@ -62,6 +65,15 @@ export default function TrackOrderClient() {
               required
             />
           </div>
+          <label className="block space-y-2 text-sm font-semibold">
+            Phone number used for the order
+            <input
+              className="block w-full rounded-lg border border-neutral-200 px-3 py-2 font-normal"
+              type="tel" required minLength={4} maxLength={60}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
           <Button type="submit" disabled={loading} className="w-full justify-center">
             {loading ? "Checking status..." : "Track Order"}
           </Button>
@@ -85,7 +97,7 @@ export default function TrackOrderClient() {
             </div>
             <div className="flex items-center justify-between">
               <span className="font-semibold">Order Type</span>
-              <span>{order.orderType}</span>
+              <span>{order.deliveryType}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-semibold">Placed At</span>
@@ -95,12 +107,6 @@ export default function TrackOrderClient() {
                   : "--"}
               </span>
             </div>
-            {order.address && (
-              <div className="space-y-1">
-                <p className="font-semibold">Delivery Address</p>
-                <p className="text-sm leading-5 text-green-900/90">{order.address}</p>
-              </div>
-            )}
           </div>
         )}
       </div>

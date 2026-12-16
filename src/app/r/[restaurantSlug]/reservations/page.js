@@ -1,3 +1,4 @@
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../../lib/features';
 export const dynamic = 'force-dynamic';
 
 import { notFound } from 'next/navigation';
@@ -9,8 +10,10 @@ export const metadata = {
   title: 'Reservations | Restaurant',
 };
 
-export default async function TenantReservationsPage({ params }) {
+export default async function TenantReservationsPage({ params: pendingParams }) {
+  const params = await pendingParams;
   const context = await getTenantRestaurantContext(params);
+  if (!isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.RESERVATIONS)) notFound();
 
   if (context.restaurant.status === 'ARCHIVED') {
     notFound();

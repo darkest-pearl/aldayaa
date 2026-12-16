@@ -1,5 +1,6 @@
 'use client';
 
+import NewPasswordInput from '../../../../../components/NewPasswordInput';
 import { useEffect, useState } from 'react';
 
 const inputClass = 'rounded-md border border-neutral-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-700 disabled:bg-neutral-50 disabled:text-neutral-500';
@@ -198,7 +199,7 @@ export default function TenantStaffClient({ restaurantSlug, staffRole }) {
           <div className="mt-4 grid gap-3">
             <input className={inputClass} disabled={!writable} placeholder="Name" value={createForm.name} onChange={(event) => updateCreateForm('name', event.target.value)} />
             <input className={inputClass} required disabled={!writable} type="email" placeholder="Email" value={createForm.email} onChange={(event) => updateCreateForm('email', event.target.value)} />
-            <input className={inputClass} required disabled={!writable} type="password" minLength={10} placeholder="Temporary password" value={createForm.password} onChange={(event) => updateCreateForm('password', event.target.value)} />
+            <NewPasswordInput className={inputClass} required disabled={!writable} placeholder="Temporary password" value={createForm.password} onChange={(event) => updateCreateForm('password', event.target.value)} />
             <select className={inputClass} disabled={!writable} value={createForm.role} onChange={(event) => updateCreateForm('role', event.target.value)}>
               {staffRoles.map((role) => <option key={role} value={role}>{role}</option>)}
             </select>
@@ -217,7 +218,7 @@ export default function TenantStaffClient({ restaurantSlug, staffRole }) {
             <select className={inputClass} disabled={!writable || !editingStaffId} value={editForm.role} onChange={(event) => updateEditForm('role', event.target.value)}>
               {staffRoles.map((role) => <option key={role} value={role}>{role}</option>)}
             </select>
-            <input className={inputClass} disabled={!writable || !editingStaffId} type="password" minLength={10} placeholder="New password (optional)" value={editForm.password} onChange={(event) => updateEditForm('password', event.target.value)} />
+            <NewPasswordInput key={editingStaffId} className={inputClass} disabled={!writable || !editingStaffId} placeholder="New password (optional)" value={editForm.password} onChange={(event) => updateEditForm('password', event.target.value)} />
             <label className="flex items-center gap-2 text-sm text-neutral-700">
               <input type="checkbox" disabled={!writable || !editingStaffId} checked={Boolean(editForm.isActive)} onChange={(event) => updateEditForm('isActive', event.target.checked)} />
               Active account

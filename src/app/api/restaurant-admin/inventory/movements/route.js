@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { z } from 'zod';
@@ -59,8 +60,11 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = movementSchema.safeParse(body);
     if (!parsed.success) {
       return failure('Invalid inventory movement payload', 400, { details: parsed.error.flatten() });
@@ -86,12 +90,12 @@ export async function POST(request) {
       }
 
       const updated = await tx.inventoryItem.updateMany({
-        where: { id: item.id, restaurantId: staff.restaurantId },
+        where: { id: item.id, restaurantId: staff.restaurantId, isActive: true, currentStock: item.currentStock },
         data: { currentStock: resultingStock },
       });
 
       if (updated.count !== 1) {
-        throw new TenantInventoryMovementError('Inventory item is not available', 404);
+        throw new TenantInventoryMovementError('Stock changed. Refresh and retry.', 409);
       }
 
       const updatedItem = await tx.inventoryItem.findFirst({

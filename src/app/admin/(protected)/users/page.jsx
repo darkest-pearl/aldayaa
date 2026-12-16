@@ -7,7 +7,7 @@ import { getAdminFromRequest } from '../../../../lib/auth';
 export const metadata = { title: 'Admin Users' };
 
 export default async function AdminUsersPage() {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
   if (!admin || admin.role !== 'ADMIN') {
     redirect('/admin/dashboard');
   }
