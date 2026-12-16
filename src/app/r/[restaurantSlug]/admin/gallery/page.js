@@ -26,7 +26,7 @@ export default async function TenantGalleryAdminPage({ params: pendingParams }) 
             Changes on this page are scoped to {params.restaurantSlug}. Upload storage is not included in this batch.
           </p>
         </div>
-        <TenantGalleryClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantGalleryClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

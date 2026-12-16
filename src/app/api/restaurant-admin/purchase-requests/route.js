@@ -101,7 +101,6 @@ async function buildScopedLineCreateData(tx, lines, restaurantId) {
     }
 
     return {
-      restaurantId,
       inventoryItemId: item.id,
       itemName: item.name,
       unit: item.unit,

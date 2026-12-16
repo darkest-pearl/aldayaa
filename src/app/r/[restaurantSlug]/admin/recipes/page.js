@@ -29,7 +29,7 @@ export default async function TenantRecipesPage({ params: pendingParams }) {
             deduct stock, create inventory movements, or connect recipes to orders automatically.
           </p>
         </div>
-        <TenantRecipesClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantRecipesClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

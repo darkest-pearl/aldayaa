@@ -27,7 +27,7 @@ export default async function TenantReservationsAdminPage({ params: pendingParam
             activate payments, or send messages.
           </p>
         </div>
-        <TenantReservationsClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantReservationsClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

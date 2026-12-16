@@ -1,16 +1,16 @@
 export const dynamic = 'force-dynamic';
 
-import PublicOrderPage from '../../../public/order/page';
-import Section from '../../../../components/Section';
-import OrderClient from '../../../../components/OrderClient';
-import { FEATURE_KEYS, isFeatureEnabled } from '../../../../lib/features';
-import { prisma } from '../../../../lib/prisma';
-import { normalizeTable } from '../../../../lib/tables';
+import PublicOrderPage from '../../../../public/order/page';
+import Section from '../../../../../components/Section';
+import OrderClient from '../../../../../components/OrderClient';
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../../../lib/features';
+import { prisma } from '../../../../../lib/prisma';
+import { normalizeTable } from '../../../../../lib/tables';
 import {
   getTenantContentWhere,
   getTenantRelationWhere,
   getTenantRestaurantContext,
-} from '../tenant-route';
+} from '../../tenant-route';
 
 export const metadata = {
   title: 'Order Online | Restaurant',

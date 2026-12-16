@@ -26,7 +26,7 @@ export default async function TenantMenuAdminPage({ params: pendingParams }) {
             Changes on this page are scoped to {params.restaurantSlug}. Cross-tenant categories and items are not accessible here.
           </p>
         </div>
-        <TenantMenuClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantMenuClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

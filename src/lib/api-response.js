@@ -33,6 +33,7 @@ export function handleApiError(error) {
   if (error?.code === 'UNAUTHORIZED') return failure('Unauthorized', 401);
   if (error?.code === 'FORBIDDEN') return failure('Forbidden', 403);
   if (error?.code === 'P2034') return failure('Concurrent change, retry the request', 409);
+  if (error?.code === 'P2003') return failure('Related record unavailable or still in use', 409);
   if (error?.code === 'P2002') return failure('Conflicting record', 409);
   if (error?.code === 'P2025') return failure('Record not found', 404);
   if (Number.isInteger(error?.status) && error.status >= 400 && error.status < 500) {

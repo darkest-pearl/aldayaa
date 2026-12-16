@@ -1,10 +1,10 @@
-import { FEATURE_KEYS, isFeatureEnabled } from '../../../../lib/features';
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../../../lib/features';
 export const dynamic = 'force-dynamic';
 
 import { notFound } from 'next/navigation';
-import Section from '../../../../components/Section';
-import ReservationForm from '../../../../components/ReservationForm';
-import { getTenantRestaurantContext } from '../tenant-route';
+import Section from '../../../../../components/Section';
+import ReservationForm from '../../../../../components/ReservationForm';
+import { getTenantRestaurantContext } from '../../tenant-route';
 
 export const metadata = {
   title: 'Reservations | Restaurant',

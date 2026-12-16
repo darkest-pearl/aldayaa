@@ -152,7 +152,6 @@ async function buildScopedLineCreateData(tx, lines, restaurantId) {
     }
 
     return {
-      restaurantId,
       inventoryItemId,
       description: line.description.trim(),
       quantity: line.quantity,

@@ -1,10 +1,10 @@
 export const dynamic = 'force-dynamic';
 
 import Link from 'next/link';
-import { FEATURE_KEYS, isFeatureEnabled } from '../../../lib/features';
-import Section from '../../../components/Section';
-import { prisma } from '../../../lib/prisma';
-import { getTenantContentWhere, getTenantRestaurantContext } from './tenant-route';
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../../lib/features';
+import Section from '../../../../components/Section';
+import { prisma } from '../../../../lib/prisma';
+import { getTenantContentWhere, getTenantRestaurantContext } from '../tenant-route';
 
 async function getTenantHomeSummary(context) {
   const [recommendedDishes, galleryPhotosCount] = await Promise.all([

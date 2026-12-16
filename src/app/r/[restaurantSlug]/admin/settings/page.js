@@ -27,7 +27,7 @@ export default async function TenantSettingsAdminPage({ params: pendingParams })
             state, billing, domains, staff management, and feature activation are not editable here.
           </p>
         </div>
-        <TenantSettingsClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantSettingsClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

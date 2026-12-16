@@ -47,8 +47,8 @@ function formatDate(value) {
   return date.toLocaleString();
 }
 
-export default function TenantTablesClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantTablesClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [tables, setTables] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState('');
@@ -267,7 +267,7 @@ export default function TenantTablesClient({ restaurantSlug, staffRole }) {
                       </span>
                     </div>
                     <div className="mt-2 grid gap-1 text-sm text-neutral-600 md:grid-cols-2">
-                      <p>Slug: <span className="font-mono text-xs text-neutral-700">{table.slug}</span></p>
+                      <p>Restaurant table slug <span className="font-mono text-xs text-neutral-700">{table.slug}</span></p>
                       <p>Seats: {table.seats || '-'}</p>
                       <p>Zone: {table.zone || '-'}</p>
                       <p>Updated: {formatDate(table.updatedAt)}</p>

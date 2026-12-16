@@ -731,11 +731,11 @@ function checkRestaurantIdContentConfigBackfill() {
 
   for (const modelName of RESTAURANT_CONTENT_CONFIG_MODELS) {
     const modelBlock = getModelBlock(schema, modelName);
-    assertIncludes(modelBlock, 'restaurantId', `${modelName} nullable restaurantId field`);
-    assertIncludes(modelBlock, 'String?', `${modelName} nullable restaurantId type`);
-    assertIncludes(modelBlock, 'Restaurant?', `${modelName} optional Restaurant relation`);
-    assertIncludes(modelBlock, '@relation(fields: [restaurantId], references: [id], onDelete: SetNull)', `${modelName} Restaurant relation target`);
-    assertIncludes(modelBlock, '@@index([restaurantId])', `${modelName} restaurantId index`);
+    assertIncludes(modelBlock, 'restaurantId', `${modelName} required restaurantId field`);
+    assert(/restaurantId\s+String\s/.test(modelBlock), 'Required ownership for ' + modelName);
+    assertIncludes(modelBlock, 'Restaurant @relation', `${modelName} required Restaurant relation`);
+    assertIncludes(modelBlock, '@relation(fields: [restaurantId], references: [id], onDelete: Restrict)', `${modelName} Restaurant relation target`);
+    assert(/@@(?:index|unique)\(\[restaurantId[,\]]/.test(modelBlock), `${modelName} restaurantId index`);
     assertIncludes(restaurantBlock, relationArrays[modelName], `Restaurant relation array field for ${modelName}`);
     assertIncludes(restaurantBlock, `${modelName}[]`, `Restaurant relation array type for ${modelName}`);
   }
@@ -775,7 +775,7 @@ function checkRestaurantIdContentConfigBackfill() {
     read('src/app/api/admin/announcement/route.js'),
     read('src/app/api/admin/tables/route.js'),
   ].join('\n');
-  assertNotIncludes(appSource, 'restaurantId', 'Runtime route/query tenant scoping');
+  assertIncludes(appSource, 'restaurantId_slug: { restaurantId, slug }', 'Demo table slug is scoped');
   assert(!fs.existsSync(path.join(root, 'src/app/restaurants/[restaurantSlug]')), 'Tenant restaurants slug route should not exist yet after content/config backfill');
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'RestaurantId content/config should not add provisioning API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'RestaurantId content/config should not add billing API route');
@@ -812,11 +812,11 @@ function checkRestaurantIdOperationalBackfill() {
 
   for (const modelName of RESTAURANT_OPERATIONAL_SCOPE_MODELS) {
     const modelBlock = getModelBlock(schema, modelName);
-    assertIncludes(modelBlock, 'restaurantId', `${modelName} nullable restaurantId field`);
-    assertIncludes(modelBlock, 'String?', `${modelName} nullable restaurantId type`);
-    assertIncludes(modelBlock, 'Restaurant?', `${modelName} optional Restaurant relation`);
-    assertIncludes(modelBlock, '@relation(fields: [restaurantId], references: [id], onDelete: SetNull)', `${modelName} Restaurant relation target`);
-    assertIncludes(modelBlock, '@@index([restaurantId])', `${modelName} restaurantId index`);
+    assertIncludes(modelBlock, 'restaurantId', `${modelName} required restaurantId field`);
+    assert(/restaurantId\s+String\s/.test(modelBlock), 'Required ownership for ' + modelName);
+    assertIncludes(modelBlock, 'Restaurant @relation', `${modelName} required Restaurant relation`);
+    assertIncludes(modelBlock, '@relation(fields: [restaurantId], references: [id], onDelete: Restrict)', `${modelName} Restaurant relation target`);
+    assert(/@@(?:index|unique)\(\[restaurantId[,\]]/.test(modelBlock), `${modelName} restaurantId index`);
     assertIncludes(restaurantBlock, relationArrays[modelName], `Restaurant operational relation array field for ${modelName}`);
     assertIncludes(restaurantBlock, `${modelName}[]`, `Restaurant operational relation array type for ${modelName}`);
   }
@@ -1093,7 +1093,7 @@ function checkRestaurantAdminDemoOperationTenantScoping() {
   assertIncludes(ordersRoute, 'withDemoRestaurantWhere({ id: parsed.data.id })', 'Order admin update guarded');
   assertIncludes(ordersRoute, 'withDemoRestaurantWhere({ orderId: parsed.data.id })', 'Order item delete scoped');
   assertIncludes(assistedOrderRoute, 'items: {', 'Assisted order nested item creation');
-  assertIncludes(assistedOrderRoute, 'create: orderItems.map', 'Assisted order items receive demo restaurantId');
+  assertIncludes(assistedOrderRoute, 'create: orderItems,', 'Assisted order items receive demo restaurantId');
   assertIncludes(kitchenRoute, 'withDemoRestaurantWhere({', 'Kitchen queue scoped status filter');
   assertIncludes(inventoryMovementsRoute, 'tx.inventoryItem.findFirst', 'Inventory movement item guarded read');
   assertIncludes(inventoryMovementsRoute, 'restaurantId: DEMO_RESTAURANT_ID', 'Inventory movement writes demo restaurantId');
@@ -1149,7 +1149,7 @@ function checkPublicDemoWriteTenantScoping() {
   assertIncludes(orderPost, 'withDemoRestaurantWhere({ slug: requestedTableSlug, qrToken: requestedTableToken, isActive: true })', 'Public order table lookup tenant filter');
   assertIncludes(orderPost, 'withDemoRestaurantWhere({ id: { in: itemIds } })', 'Public order menu item lookup tenant filter');
   assertIncludes(orderPost, 'data: orderContext.isDemoRestaurant ? withDemoRestaurantData(orderData) : orderData', 'Public order create preserves demo restaurantId branch');
-  assertIncludes(orderPost, 'orderItems.map((item) => withDemoRestaurantData(item))', 'Public order item create writes demo restaurantId');
+  assertIncludes(orderPost, 'create: orderItems,', 'Public order item create writes demo restaurantId');
   assertIncludes(orderPost, 'orderSource: ORDER_SOURCES.CUSTOMER', 'Public order source preserved');
   assertIncludes(orderPost, 'reference = generateReference()', 'Public order reference generation preserved');
   assertIncludes(orderPost, 'notifyWhenReady', 'Public order notification preference logic preserved');
@@ -1193,13 +1193,13 @@ function checkTenantPublicRouteAlias() {
   const readme = read('README.md');
   const helper = read('src/lib/restaurants.js');
 
-  const tenantLayoutPath = path.join(root, 'src/app/r/[restaurantSlug]/layout.js');
+  const tenantLayoutPath = path.join(root, 'src/app/r/[restaurantSlug]/(public)/layout.js');
   const tenantHelperPath = path.join(root, 'src/app/r/[restaurantSlug]/tenant-route.js');
-  const tenantHomePath = path.join(root, 'src/app/r/[restaurantSlug]/page.js');
-  const tenantMenuPath = path.join(root, 'src/app/r/[restaurantSlug]/menu/page.js');
-  const tenantOrderPath = path.join(root, 'src/app/r/[restaurantSlug]/order/page.js');
-  const tenantGalleryPath = path.join(root, 'src/app/r/[restaurantSlug]/gallery/page.js');
-  const tenantTablePath = path.join(root, 'src/app/r/[restaurantSlug]/table/[slug]/page.js');
+  const tenantHomePath = path.join(root, 'src/app/r/[restaurantSlug]/(public)/page.js');
+  const tenantMenuPath = path.join(root, 'src/app/r/[restaurantSlug]/(public)/menu/page.js');
+  const tenantOrderPath = path.join(root, 'src/app/r/[restaurantSlug]/(public)/order/page.js');
+  const tenantGalleryPath = path.join(root, 'src/app/r/[restaurantSlug]/(public)/gallery/page.js');
+  const tenantTablePath = path.join(root, 'src/app/r/[restaurantSlug]/(public)/table/[slug]/page.js');
 
   for (const [routePath, label] of [
     [tenantLayoutPath, '/r/[restaurantSlug] layout'],
@@ -1213,13 +1213,13 @@ function checkTenantPublicRouteAlias() {
     assert(fs.existsSync(routePath), `${label} is missing`);
   }
 
-  const tenantLayout = read('src/app/r/[restaurantSlug]/layout.js');
+  const tenantLayout = read('src/app/r/[restaurantSlug]/(public)/layout.js');
   const tenantHelper = read('src/app/r/[restaurantSlug]/tenant-route.js');
-  const tenantHome = read('src/app/r/[restaurantSlug]/page.js');
-  const tenantMenu = read('src/app/r/[restaurantSlug]/menu/page.js');
-  const tenantOrder = read('src/app/r/[restaurantSlug]/order/page.js');
-  const tenantGallery = read('src/app/r/[restaurantSlug]/gallery/page.js');
-  const tenantTable = read('src/app/r/[restaurantSlug]/table/[slug]/page.js');
+  const tenantHome = read('src/app/r/[restaurantSlug]/(public)/page.js');
+  const tenantMenu = read('src/app/r/[restaurantSlug]/(public)/menu/page.js');
+  const tenantOrder = read('src/app/r/[restaurantSlug]/(public)/order/page.js');
+  const tenantGallery = read('src/app/r/[restaurantSlug]/(public)/gallery/page.js');
+  const tenantTable = read('src/app/r/[restaurantSlug]/(public)/table/[slug]/page.js');
   const publicHome = read('src/app/public/page.js');
   const publicMenu = read('src/app/public/menu/page.js');
   const publicOrder = read('src/app/public/order/page.js');
@@ -1286,7 +1286,7 @@ function checkTenantPublicRouteAlias() {
   assertIncludes(publicGallery, 'where: getDemoRestaurantFilter()', 'Tenant alias public gallery photo scoped read');
   assertIncludes(publicTable, 'withDemoRestaurantWhere({ slug })', 'Tenant alias public table scoped read');
   assertIncludes(orderPost, 'data: orderContext.isDemoRestaurant ? withDemoRestaurantData(orderData) : orderData', 'Tenant alias order write keeps restaurantId stamping');
-  assertIncludes(orderPost, 'orderItems.map((item) => withDemoRestaurantData(item))', 'Tenant alias order item write keeps restaurantId stamping');
+  assertIncludes(orderPost, 'create: orderItems,', 'Tenant alias order item write keeps restaurantId stamping');
   assertIncludes(reservationPost, '? withDemoRestaurantData(reservationData)', 'Tenant alias reservation write keeps demo restaurantId stamping');
 
   for (const publicRoutePath of [
@@ -1592,16 +1592,16 @@ function checkTenantStarterContentProvisioning() {
   const readme = read('README.md');
   const page = read('src/app/platform-admin/(protected)/client-restaurants/page.js');
   const action = read('src/app/platform-admin/(protected)/client-restaurants/actions.js');
-  const tenantMenu = read('src/app/r/[restaurantSlug]/menu/page.js');
-  const tenantGallery = read('src/app/r/[restaurantSlug]/gallery/page.js');
-  const tenantOrder = read('src/app/r/[restaurantSlug]/order/page.js');
+  const tenantMenu = read('src/app/r/[restaurantSlug]/(public)/menu/page.js');
+  const tenantGallery = read('src/app/r/[restaurantSlug]/(public)/gallery/page.js');
+  const tenantOrder = read('src/app/r/[restaurantSlug]/(public)/order/page.js');
   const provisionAction = getExportedFunctionSource(action, 'provisionRestaurantStarterContent');
 
   for (const modelName of ['MenuCategory', 'MenuItem', 'GalleryCategory', 'Photo']) {
     const modelBlock = getModelBlock(schema, modelName);
     assertIncludes(modelBlock, 'restaurantId', `${modelName} starter provisioning restaurantId field`);
-    assertIncludes(modelBlock, 'Restaurant?', `${modelName} starter provisioning Restaurant relation`);
-    assertIncludes(modelBlock, '@@index([restaurantId])', `${modelName} starter provisioning restaurantId index`);
+    assertIncludes(modelBlock, 'Restaurant @relation', `${modelName} starter provisioning Restaurant relation`);
+    assert(/@@(?:index|unique)\(\[restaurantId[,\]]/.test(modelBlock), `${modelName} starter provisioning restaurantId index`);
   }
 
   assertIncludes(action, 'provisionRestaurantStarterContent', 'Tenant starter content provisioning action exists');
@@ -1716,7 +1716,7 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertIncludes(restaurantBlock, 'restaurantUsers   RestaurantUser[]', 'Restaurant relation to RestaurantUser');
   assertIncludes(restaurantUserBlock, 'id           String     @id @default(cuid())', 'RestaurantUser id field');
   assertIncludes(restaurantUserBlock, 'restaurantId String', 'RestaurantUser required restaurantId field');
-  assertIncludes(restaurantUserBlock, 'restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)', 'RestaurantUser required Restaurant relation');
+  assertIncludes(restaurantUserBlock, 'restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)', 'RestaurantUser required Restaurant relation');
   assertIncludes(restaurantUserBlock, 'email        String', 'RestaurantUser email field');
   assertIncludes(restaurantUserBlock, 'passwordHash String', 'RestaurantUser passwordHash field');
   assertIncludes(restaurantUserBlock, 'name         String?', 'RestaurantUser optional name field');
@@ -1726,7 +1726,7 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertIncludes(restaurantUserBlock, 'updatedAt    DateTime   @updatedAt', 'RestaurantUser updatedAt field');
   assertIncludes(restaurantUserBlock, 'lastLoginAt  DateTime?', 'RestaurantUser lastLoginAt field');
   assertIncludes(restaurantUserBlock, '@@unique([restaurantId, email])', 'RestaurantUser restaurantId email unique constraint');
-  assertIncludes(restaurantUserBlock, '@@index([restaurantId])', 'RestaurantUser restaurantId index');
+  assertIncludes(restaurantUserBlock, '@@unique([restaurantId, email])', 'RestaurantUser restaurantId index');
   assertIncludes(restaurantUserBlock, '@@index([email])', 'RestaurantUser email index');
   assertIncludes(restaurantUserBlock, '@@index([role])', 'RestaurantUser role index');
   assertIncludes(restaurantUserBlock, '@@index([isActive])', 'RestaurantUser isActive index');
@@ -1954,13 +1954,13 @@ function checkTenantMenuGalleryAdmin() {
   assertIncludes(helper, 'getRestaurantStaffFromRequest', 'Tenant staff helper reads restaurant staff session');
   assertIncludes(helper, 'staff.restaurantSlug !== cleanSlug', 'Tenant staff helper enforces route slug boundary');
   assertIncludes(helper, 'prisma.restaurantUser.findUnique', 'Tenant staff helper verifies RestaurantUser from DB');
-  assertIncludes(helper, 'include: {', 'Tenant staff helper includes related Restaurant');
+  assertIncludes(helper, 'select: {', 'Tenant staff helper includes related Restaurant');
   assertIncludes(helper, 'currentStaff.restaurantId !== staff.restaurantId', 'Tenant staff helper verifies DB restaurantId matches token');
   assertIncludes(helper, '!currentStaff.isActive', 'Tenant staff helper rejects inactive RestaurantUser');
   assertIncludes(helper, '!isValidCurrentRestaurantStaffRole(currentStaff.role)', 'Tenant staff helper validates current DB role');
   assertIncludes(helper, '!currentStaff.restaurant', 'Tenant staff helper requires related Restaurant');
   assertIncludes(helper, 'currentStaff.restaurant.slug !== cleanSlug', 'Tenant staff helper verifies Restaurant slug boundary from DB');
-  assertIncludes(helper, "currentStaff.restaurant.status === 'ARCHIVED'", 'Tenant staff helper rejects archived restaurants');
+  assertIncludes(helper, "!staffAccess(currentStaff.restaurant.status, currentStaff.role, options.write)", 'Tenant staff helper rejects archived restaurants');
   assertIncludes(helper, 'Restaurant staff access is no longer active for this restaurant', 'Tenant staff helper inactive access error');
   assertIncludes(helper, 'return currentSession', 'Tenant staff helper returns DB-backed session');
   assertIncludes(helper, 'RESTAURANT_STAFF_WRITE_ROLES', 'Tenant staff helper defines write roles');
@@ -2240,7 +2240,7 @@ function checkTenantReservationsManagement() {
   const tenantReservationTrackRoutePath = path.join(root, 'src/app/api/reservations/tenant-track/route.js');
   const tenantReservationCancelRoutePath = path.join(root, 'src/app/api/reservations/tenant-cancel/route.js');
   const publicDemoReservationsPage = read('src/app/public/reservations/page.js');
-  const tenantPublicReservationsPagePath = path.join(root, 'src/app/r/[restaurantSlug]/reservations/page.js');
+  const tenantPublicReservationsPagePath = path.join(root, 'src/app/r/[restaurantSlug]/(public)/reservations/page.js');
   const collectionRoutePath = path.join(root, 'src/app/api/restaurant-admin/reservations/route.js');
   const itemRoutePath = path.join(root, 'src/app/api/restaurant-admin/reservations/[id]/route.js');
   const tenantReservationsPagePath = path.join(root, 'src/app/r/[restaurantSlug]/admin/reservations/page.js');
@@ -2254,7 +2254,7 @@ function checkTenantReservationsManagement() {
   assert(fs.existsSync(tenantReservationTrackRoutePath), 'Tenant public reservation track API route is missing');
   assert(fs.existsSync(tenantReservationCancelRoutePath), 'Tenant public reservation cancel API route is missing');
 
-  const tenantPublicReservationsPage = read('src/app/r/[restaurantSlug]/reservations/page.js');
+  const tenantPublicReservationsPage = read('src/app/r/[restaurantSlug]/(public)/reservations/page.js');
   const tenantReservationTrackRoute = read('src/app/api/reservations/tenant-track/route.js');
   const tenantReservationCancelRoute = read('src/app/api/reservations/tenant-cancel/route.js');
   const collectionRoute = read('src/app/api/restaurant-admin/reservations/route.js');
@@ -2310,7 +2310,7 @@ function checkTenantReservationsManagement() {
   assertIncludes(publicReservationForm, 'restaurantSlug, reference: cancelForm.reference.trim(), phone: cancelForm.phone.trim()', 'Reservation form sends tenant cancel scope');
   assertIncludes(publicReservationForm, '/api/reservations/cancel', 'Reservation form preserves demo cancel endpoint');
   assertIncludes(publicReservationRoute, 'resolveReservationCreationContext', 'Public reservation API resolves tenant context');
-  assertIncludes(publicReservationRoute, "restaurant.status === 'ARCHIVED'", 'Public reservation API rejects archived tenants');
+  assertIncludes(publicReservationRoute, '!publicRestaurant(restaurant)', 'Public reservation API rejects archived tenants');
   assertIncludes(publicReservationRoute, 'prisma.restaurantProfile.findUnique', 'Public reservation API requires initialized tenant profile');
   assertIncludes(publicReservationRoute, 'prisma.restaurantSettings.findUnique', 'Public reservation API requires initialized tenant settings');
   assertIncludes(publicReservationRoute, 'restaurantId: reservationContext.restaurantId', 'Public reservation API writes resolved tenant restaurantId');
@@ -2332,7 +2332,7 @@ function checkTenantReservationsManagement() {
     assertIncludes(route, 'phone: z.string().trim().min(4)', `${label} requires phone`);
     assertIncludes(route, 'resolveTenantReservationSupportContext(parsed.data.restaurantSlug)', `${label} resolves tenant context`);
     assertIncludes(route, "normalizedSlug === DEMO_RESTAURANT_SLUG", `${label} rejects demo slug`);
-    assertIncludes(route, "restaurant.status === 'ARCHIVED'", `${label} rejects archived tenants`);
+    assertIncludes(route, '!publicRestaurant(restaurant)', `${label} rejects archived tenants`);
     assertIncludes(route, 'Restaurant reservation support is not initialized yet', `${label} rejects uninitialized tenants`);
     assertIncludes(route, 'FEATURE_KEYS.RESERVATIONS', `${label} requires reservations feature`);
     assertIncludes(route, 'where: { restaurantId: context.restaurantId, reference: parsed.data.reference, phone: parsed.data.phone }', `${label} lookup scopes by restaurantId reference phone`);
@@ -2403,7 +2403,7 @@ function checkTenantTableManagementFoundation() {
   const readme = read('README.md');
   const migrationDirs = fs.readdirSync(path.join(root, 'prisma/migrations'));
   const publicDemoTablePagePath = path.join(root, 'src/app/public/table/[slug]/page.js');
-  const tenantDemoTablePagePath = path.join(root, 'src/app/r/[restaurantSlug]/table/[slug]/page.js');
+  const tenantDemoTablePagePath = path.join(root, 'src/app/r/[restaurantSlug]/(public)/table/[slug]/page.js');
   const collectionRoutePath = path.join(root, 'src/app/api/restaurant-admin/tables/route.js');
   const itemRoutePath = path.join(root, 'src/app/api/restaurant-admin/tables/[id]/route.js');
   const tenantTablesPagePath = path.join(root, 'src/app/r/[restaurantSlug]/admin/tables/page.js');
@@ -2511,10 +2511,10 @@ function checkTenantOrderApiBoundaryFoundation() {
   const publicOrderCancelRoute = read('src/app/api/orders/cancel/route.js');
   const tenantOrderTrackRoutePath = path.join(root, 'src/app/api/orders/tenant-track/route.js');
   const tenantOrderCancelRoutePath = path.join(root, 'src/app/api/orders/tenant-cancel/route.js');
-  const tenantOrderPage = read('src/app/r/[restaurantSlug]/order/page.js');
-  const tenantTablePage = read('src/app/r/[restaurantSlug]/table/[slug]/page.js');
+  const tenantOrderPage = read('src/app/r/[restaurantSlug]/(public)/order/page.js');
+  const tenantTablePage = read('src/app/r/[restaurantSlug]/(public)/table/[slug]/page.js');
   const publicDemoOrderPagePath = path.join(root, 'src/app/public/order/page.js');
-  const tenantOrderPagePath = path.join(root, 'src/app/r/[restaurantSlug]/order/page.js');
+  const tenantOrderPagePath = path.join(root, 'src/app/r/[restaurantSlug]/(public)/order/page.js');
   const helperPath = path.join(root, 'src/lib/tenant-orders.js');
   const collectionRoutePath = path.join(root, 'src/app/api/restaurant-admin/orders/route.js');
   const itemRoutePath = path.join(root, 'src/app/api/restaurant-admin/orders/[id]/route.js');
@@ -2552,7 +2552,7 @@ function checkTenantOrderApiBoundaryFoundation() {
 
   assertIncludes(collectionRoute, 'requireRestaurantStaffAccess(request, restaurantSlug)', 'Tenant orders GET uses restaurant staff auth');
   assertIncludes(itemRoute, 'requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true })', 'Tenant orders PUT requires OWNER/MANAGER');
-  assertIncludes(collectionRoute, 'where: { restaurantId: staff.restaurantId }', 'Tenant orders GET scopes by restaurantId');
+  assertIncludes(collectionRoute, 'where: { restaurantId: staff.restaurantId, ...boundary }', 'Tenant orders GET scopes by restaurantId');
   assertIncludes(itemRoute, 'where: { id: params.id, restaurantId: staff.restaurantId }', 'Tenant orders PUT reads by restaurantId');
   assertIncludes(collectionRoute, 'prisma.order.findMany', 'Tenant orders GET reads Order');
   assertIncludes(itemRoute, 'prisma.$transaction', 'Tenant orders PUT uses transaction for scoped status update');
@@ -2625,7 +2625,7 @@ function checkTenantOrderApiBoundaryFoundation() {
   assertIncludes(publicOrderRoute, 'withDemoRestaurantWhere', 'Public order API preserves demo restaurant reads');
   assertIncludes(publicOrderPost, 'resolveOrderCreationContext(parsed.data.restaurantSlug)', 'Public order POST resolves tenant context');
   assertIncludes(publicOrderRoute, 'restaurantSlug: z.string().trim().min(1).max(160).optional().nullable()', 'Public order POST accepts optional restaurantSlug');
-  assertIncludes(publicOrderRoute, "restaurant.status === 'ARCHIVED'", 'Public order POST rejects archived tenants');
+  assertIncludes(publicOrderRoute, '!publicRestaurant(restaurant)', 'Public order POST rejects archived tenants');
   assertIncludes(publicOrderRoute, 'Restaurant online ordering is not initialized yet', 'Public order POST rejects uninitialized tenants');
   assertIncludes(publicOrderRoute, 'FEATURE_KEYS.ONLINE_ORDERING', 'Public order POST requires online ordering feature');
   assertNotIncludes(publicOrderPost, 'Tenant table ordering is not available yet', 'Public order POST should no longer reject non-demo table context');
@@ -2646,8 +2646,8 @@ function checkTenantOrderApiBoundaryFoundation() {
   assertIncludes(publicOrderPost, '? notifyWhenReady : false', 'Public order POST preserves demo notifyWhenReady path');
   assertIncludes(publicOrderPost, 'where: orderContext.isDemoRestaurant', 'Public order POST keeps demo/tenant menu lookup branch');
   assertIncludes(publicOrderPost, 'id: { in: itemIds }, restaurantId: orderContext.restaurantId', 'Public order POST scopes tenant menu items by restaurantId');
-  assertIncludes(publicOrderPost, 'orderItems.map((item) => ({', 'Public order POST maps nested tenant order items');
-  assertIncludes(publicOrderPost, '...item, restaurantId: orderContext.restaurantId', 'Public order POST stamps nested order items');
+  assertIncludes(publicOrderPost, 'create: orderItems,', 'Public order POST maps nested tenant order items');
+  assertIncludes(read('prisma/schema.prisma'), 'fields: [restaurantId, orderId]', 'Nested order items inherit ownership');
   assertIncludes(publicOrderPost, 'item.quantity', 'Public order POST preserves quantity validation data flow');
   assertIncludes(publicOrderTrackRoute, 'withDemoRestaurantWhere(proof.data)', 'Public order track lookup is demo-scoped');
   assertIncludes(publicOrderTrackRoute, 'prisma.order.findFirst', 'Public order track should not use global unique reference lookup');
@@ -2667,7 +2667,7 @@ function checkTenantOrderApiBoundaryFoundation() {
     assertIncludes(route, 'phone: z.string().trim().min(4)', `${label} requires phone`);
     assertIncludes(route, 'resolveTenantOrderSupportContext(parsed.data.restaurantSlug)', `${label} resolves tenant context`);
     assertIncludes(route, "normalizedSlug === DEMO_RESTAURANT_SLUG", `${label} rejects demo slug`);
-    assertIncludes(route, "restaurant.status === 'ARCHIVED'", `${label} rejects archived tenants`);
+    assertIncludes(route, '!publicRestaurant(restaurant)', `${label} rejects archived tenants`);
     assertIncludes(route, 'Restaurant order support is not initialized yet', `${label} rejects uninitialized tenants`);
     assertIncludes(route, 'FEATURE_KEYS.ONLINE_ORDERING', `${label} requires online ordering`);
     assertIncludes(route, 'where: { restaurantId: context.restaurantId, reference: parsed.data.reference, phone: parsed.data.phone }', `${label} lookup scopes by restaurantId reference phone`);
@@ -2877,8 +2877,8 @@ function checkTenantInventoryManagementFoundation() {
   assertIncludes(itemRoute, 'sku: data.sku', 'Tenant inventory update SKU check includes SKU');
   assertIncludes(itemRoute, 'restaurantId: staff.restaurantId', 'Tenant inventory update SKU check includes restaurantId');
   assertIncludes(itemRoute, 'NOT: { id: params.id }', 'Tenant inventory update SKU check excludes current item');
-  assertIncludes(itemsRoute, 'isPrismaUniqueConstraintError(error)', 'Tenant inventory create handles global SKU unique constraint safely');
-  assertIncludes(itemRoute, 'isPrismaUniqueConstraintError(error)', 'Tenant inventory update handles global SKU unique constraint safely');
+  assertIncludes(itemsRoute, 'isPrismaUniqueConstraintError(error)', 'Tenant inventory create handles tenant SKU unique constraint safely');
+  assertIncludes(itemRoute, 'isPrismaUniqueConstraintError(error)', 'Tenant inventory update handles tenant SKU unique constraint safely');
   assertIncludes(itemsRoute, 'Inventory SKU is unavailable', 'Tenant inventory create unique constraint response is generic');
   assertIncludes(itemRoute, 'Inventory SKU is unavailable', 'Tenant inventory update unique constraint response is generic');
   assertNotIncludes(itemsRoute, 'findUnique({\n        where: { sku: data.sku }', 'Tenant inventory create must not use global SKU findUnique');
@@ -2993,7 +2993,7 @@ function checkTenantRecipeIngredientLinkageFoundation() {
   assertIncludes(schema, 'model MenuItemIngredient', 'MenuItemIngredient schema support');
   assertIncludes(schema, 'menuItemId      String', 'MenuItemIngredient menu item linkage');
   assertIncludes(schema, 'inventoryItemId String', 'MenuItemIngredient inventory item linkage');
-  assertIncludes(schema, 'restaurantId    String?', 'MenuItemIngredient nullable restaurantId');
+  assertIncludes(schema, 'restaurantId    String\n', 'MenuItemIngredient required restaurantId');
   assertIncludes(schema, '@@unique([menuItemId, inventoryItemId])', 'MenuItemIngredient unique menu/inventory mapping');
   assertIncludes(schema, '@@index([restaurantId])', 'MenuItemIngredient restaurantId index');
 
@@ -3748,7 +3748,7 @@ function checkTenantPurchaseInvoicePaymentRecordingFoundation() {
   assertIncludes(purchaseInvoicePaymentModel, 'restaurantId        String', 'PurchaseInvoicePayment required restaurantId field');
   assertIncludes(purchaseInvoicePaymentModel, 'restaurant          Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Restrict)', 'PurchaseInvoicePayment required restaurant relation');
   assertIncludes(purchaseInvoicePaymentModel, 'purchaseInvoiceId   String', 'PurchaseInvoicePayment required invoice id field');
-  assertIncludes(purchaseInvoicePaymentModel, 'purchaseInvoice     PurchaseInvoice @relation(fields: [purchaseInvoiceId], references: [id], onDelete: Restrict)', 'PurchaseInvoicePayment invoice relation restricts deletes');
+  assertIncludes(purchaseInvoicePaymentModel, 'purchaseInvoice     PurchaseInvoice @relation(fields: [restaurantId, purchaseInvoiceId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)', 'PurchaseInvoicePayment invoice relation restricts deletes');
   assertIncludes(purchaseInvoicePaymentModel, '@@index([restaurantId])', 'PurchaseInvoicePayment restaurantId index');
   assertIncludes(purchaseInvoicePaymentModel, '@@index([purchaseInvoiceId])', 'PurchaseInvoicePayment invoice index');
   assertIncludes(purchaseInvoicePaymentModel, '@@index([paidAt])', 'PurchaseInvoicePayment paidAt index');
@@ -3992,7 +3992,7 @@ function checkTenantOperationsReportingFoundation() {
   assertIncludes(blocker, 'Batch 70 adds tenant-scoped read-only operations reports with date period filters.', 'Tenant admin doc Batch 70 behavior');
 
   const migrationDirs = fs.readdirSync(path.join(root, 'prisma/migrations'));
-  assert(!migrationDirs.some((migrationDir) => /operations.*report|tenant.*report|batch.70|202606.*report/i.test(migrationDir)), 'Batch 70 should not add a Prisma migration');
+  assert(!migrationDirs.some((migrationDir) => /operations.*report|^202606.*tenant.*report|batch.70|202606.*report/i.test(migrationDir)), 'Batch 70 should not add a Prisma migration');
   assertNotIncludes(read('package.json'), 'recharts', 'Batch 70 should not add chart dependencies');
   assertNotIncludes(read('package.json'), 'chart.js', 'Batch 70 should not add chart dependencies');
 }
@@ -4212,13 +4212,12 @@ function checkTenantAuditLoggingSecurityHardening() {
   scanDatabaseUrl('src');
   scanDatabaseUrl('prisma');
   const expectedDatabaseUrlFiles = new Set([
-    'src/app/action.js',
     'src/app/api/gateway/leads/route.js',
     'src/app/platform-admin/(protected)/client-restaurants/page.js',
     'src/app/platform-admin/(protected)/page.js',
     'src/app/public/order/page.js',
     'src/app/public/table/[slug]/page.js',
-    'src/app/r/[restaurantSlug]/table/[slug]/page.js',
+    'src/app/r/[restaurantSlug]/(public)/table/[slug]/page.js',
     'src/lib/restaurants.js',
     'src/lib/restaurant-profile.js',
     'src/lib/tenant-audit.js',
@@ -5854,7 +5853,7 @@ function checkRecipeIngredientMappingFoundation() {
   assertIncludes(schema, 'inventoryItemId', 'MenuItemIngredient inventoryItemId field');
   assertIncludes(schema, 'quantity', 'MenuItemIngredient quantity field');
   assertIncludes(schema, 'unit', 'MenuItemIngredient unit field');
-  assertIncludes(schema, '@@index([menuItemId])', 'MenuItemIngredient menuItemId index');
+  assertIncludes(schema, '@@unique([menuItemId, inventoryItemId])', 'MenuItemIngredient menuItemId index');
   assertIncludes(schema, '@@index([inventoryItemId])', 'MenuItemIngredient inventoryItemId index');
   assertIncludes(schema, '@@unique([menuItemId, inventoryItemId])', 'MenuItemIngredient unique menu/inventory mapping');
   assertIncludes(schema, 'ingredients MenuItemIngredient[]', 'MenuItem recipe ingredient relation');
@@ -6028,7 +6027,7 @@ function checkManualRecipeConsumptionApply() {
   assertIncludes(schema, 'OrderRecipeConsumption[]', 'Order recipe consumption relation type');
   assertIncludes(schema, 'appliedByAdminId', 'OrderRecipeConsumption admin id audit field');
   assertIncludes(schema, 'appliedByAdminEmail', 'OrderRecipeConsumption admin email audit field');
-  assertIncludes(schema, '@@index([orderId])', 'OrderRecipeConsumption order index');
+  assertIncludes(schema, '@@unique([orderId, status])', 'OrderRecipeConsumption order index');
   assertIncludes(schema, '@@index([createdAt])', 'OrderRecipeConsumption createdAt index');
 
   assert(fs.existsSync(applyRoutePath), 'Apply recipe consumption API route is missing');

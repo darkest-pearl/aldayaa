@@ -165,8 +165,8 @@ function toPaymentPayload(restaurantSlug, form) {
   };
 }
 
-export default function TenantPurchaseInvoicesClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantPurchaseInvoicesClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [purchaseInvoices, setPurchaseInvoices] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [purchaseRequests, setPurchaseRequests] = useState([]);

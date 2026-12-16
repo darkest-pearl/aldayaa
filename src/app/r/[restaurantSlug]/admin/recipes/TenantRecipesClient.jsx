@@ -61,8 +61,8 @@ function getIngredientPayload(restaurantSlug, form, ingredientId = '') {
   };
 }
 
-export default function TenantRecipesClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantRecipesClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [recipes, setRecipes] = useState([]);
   const [inventoryItems, setInventoryItems] = useState([]);
   const [selectedRecipeId, setSelectedRecipeId] = useState('');

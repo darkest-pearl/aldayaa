@@ -29,7 +29,7 @@ export default async function TenantPaymentSettingsPage({ params: pendingParams 
             hosting provider or approved secret manager, not in the database.
           </p>
         </div>
-        <TenantPaymentSettingsClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantPaymentSettingsClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

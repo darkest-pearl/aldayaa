@@ -1,3 +1,4 @@
+import { publicRestaurant } from './tenant-policy.js';
 import { prisma } from './prisma';
 
 export const DEMO_RESTAURANT_SLUG = 'demo-restaurant';
@@ -103,7 +104,7 @@ export function normalizeRestaurant(restaurant = {}) {
     id: cleanString(restaurant.id, DEFAULT_DEMO_RESTAURANT.id),
     name: cleanString(restaurant.name, DEFAULT_DEMO_RESTAURANT.name),
     slug: cleanString(restaurant.slug, DEFAULT_DEMO_RESTAURANT.slug),
-    status: isValidRestaurantStatus(status) ? status : DEFAULT_DEMO_RESTAURANT.status,
+    status: isValidRestaurantStatus(status) ? status : 'ARCHIVED',
     type: cleanString(restaurant.type, DEFAULT_DEMO_RESTAURANT.type).toUpperCase(),
     notes: cleanString(restaurant.notes, DEFAULT_DEMO_RESTAURANT.notes) || null,
     createdAt: restaurant.createdAt?.toISOString?.() || restaurant.createdAt || null,
@@ -152,6 +153,13 @@ export async function getRestaurantBySlug(slug, { fallbackOnError = true } = {})
     console.error('Failed to load restaurant tenant by slug');
     return restaurantSlug === DEMO_RESTAURANT_SLUG ? getDemoRestaurantIdentity() : null;
   }
+}
+
+export async function demoAcceptsPublicRequests() {
+  const restaurant = await prisma.restaurant.findUnique({
+    where: getDemoRestaurantWhere(), select: { id: true, status: true, slug: true },
+  });
+  return publicRestaurant(restaurant);
 }
 
 export function getDemoRestaurantFilter() {

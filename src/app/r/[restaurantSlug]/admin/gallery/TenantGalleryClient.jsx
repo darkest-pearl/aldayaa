@@ -21,8 +21,8 @@ function canWrite(role) {
 
 const inputClass = 'rounded-md border border-neutral-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-700';
 
-export default function TenantGalleryClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantGalleryClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [categories, setCategories] = useState([]);
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);

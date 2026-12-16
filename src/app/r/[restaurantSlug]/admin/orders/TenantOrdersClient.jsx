@@ -54,8 +54,9 @@ function formatDate(value) {
   return date.toLocaleString();
 }
 
-export default function TenantOrdersClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantOrdersClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
+  const [next, setNext] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState('');
@@ -71,7 +72,24 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole }) {
     setError('');
     try {
       const data = await apiRequest(`/api/restaurant-admin/orders?restaurantSlug=${encodeURIComponent(restaurantSlug)}`);
+      setNext(data.next);
       setOrders(data.orders || []);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadOlder() {
+    if (!next || loading) return;
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ restaurantSlug, before: next });
+      const data = await apiRequest('/api/restaurant-admin/orders?' + params);
+      setOrders(current => [...current, ...data.orders]);
+      setNext(data.next);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -162,9 +180,10 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole }) {
         This is status management only: public tenant ordering creates orders only when ONLINE_ORDERING is enabled, and no inventory, recipe, payment, email, or WhatsApp workflow is triggered.
       </div>
 
+      <p className="text-sm">Counts and filters apply to loaded orders. {next && <button type="button" className="rounded border px-3 py-2 text-sm font-semibold" disabled={loading} onClick={loadOlder}>Load older orders</button>}</p>
       <section className="grid gap-3 md:grid-cols-5">
         <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-neutral-500">Total</p>
+          <p className="text-xs font-semibold uppercase tracking-normal text-neutral-500">Loaded</p>
           <p className="mt-1 text-2xl font-semibold">{orders.length}</p>
         </div>
         {orderStatusOptions.map((status) => (

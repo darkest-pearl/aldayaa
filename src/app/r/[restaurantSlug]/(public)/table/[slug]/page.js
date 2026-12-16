@@ -1,12 +1,12 @@
 export const dynamic = 'force-dynamic';
 
 import Link from 'next/link';
-import PublicTablePage from '../../../../public/table/[slug]/page';
-import Section from '../../../../../components/Section';
-import { FEATURE_KEYS, isFeatureEnabled } from '../../../../../lib/features';
-import { prisma } from '../../../../../lib/prisma';
-import { normalizeTable } from '../../../../../lib/tables';
-import { getTenantRestaurantContext } from '../../tenant-route';
+import PublicTablePage from '../../../../../public/table/[slug]/page';
+import Section from '../../../../../../components/Section';
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../../../../lib/features';
+import { prisma } from '../../../../../../lib/prisma';
+import { normalizeTable } from '../../../../../../lib/tables';
+import { getTenantRestaurantContext } from '../../../tenant-route';
 
 export const metadata = {
   title: 'Table Ordering | Restaurant',

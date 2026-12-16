@@ -1,3 +1,4 @@
+import { staffAccess } from './tenant-policy.js';
 import { getRestaurantStaffFromRequest, RESTAURANT_STAFF_ROLES } from './restaurant-staff-auth';
 import { prisma } from './prisma';
 
@@ -32,7 +33,8 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
 
   const currentStaff = await prisma.restaurantUser.findUnique({
     where: { id: staff.id },
-    include: {
+    select: {
+      id: true, email: true, role: true, restaurantId: true, isActive: true, sessionVersion: true,
       restaurant: {
         select: {
           id: true,
@@ -54,7 +56,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
     !currentStaff.restaurant ||
     currentStaff.restaurant.id !== staff.restaurantId ||
     currentStaff.restaurant.slug !== cleanSlug ||
-    currentStaff.restaurant.status === 'ARCHIVED'
+    !staffAccess(currentStaff.restaurant.status, currentStaff.role, options.write)
   ) {
     const error = new Error('Restaurant staff access is no longer active for this restaurant');
     error.code = 'FORBIDDEN';
@@ -67,6 +69,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
     restaurantSlug: currentStaff.restaurant.slug,
     email: currentStaff.email,
     role: currentStaff.role,
+    readOnly: currentStaff.restaurant.status === 'PAUSED',
   };
 
   if (options.write && !isRestaurantStaffWriteRole(currentSession.role)) {
@@ -79,7 +82,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
 }
 
 export async function requireRestaurantStaffOwnerAccess(request, restaurantSlug) {
-  const staff = await requireRestaurantStaffAccess(request, restaurantSlug);
+  const staff = await requireRestaurantStaffAccess(request, restaurantSlug, { write: true });
 
   if (!isRestaurantStaffOwnerRole(staff.role)) {
     const error = new Error('OWNER access is required');

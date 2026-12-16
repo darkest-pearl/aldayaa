@@ -53,8 +53,8 @@ function formatDate(value) {
   return date.toLocaleString();
 }
 
-export default function TenantSuppliersClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantSuppliersClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [suppliers, setSuppliers] = useState([]);
   const [form, setForm] = useState(emptySupplierForm);
   const [editingId, setEditingId] = useState('');

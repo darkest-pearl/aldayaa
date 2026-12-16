@@ -1,3 +1,5 @@
+import { demoAcceptsPublicRequests } from '../../../lib/restaurants';
+import { publicRestaurant } from '../../../lib/tenant-policy';
 import { checkOrigin, readBody } from '../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -61,6 +63,7 @@ async function resolveOrderCreationContext(restaurantSlug) {
   const normalizedSlug = normalizeOrderRestaurantSlug(restaurantSlug);
 
   if (!normalizedSlug || normalizedSlug === DEMO_RESTAURANT_SLUG) {
+    if (!await demoAcceptsPublicRequests()) return { error: failure('Restaurant unavailable', 404) };
     return {
       isDemoRestaurant: true,
       restaurantId: DEMO_RESTAURANT_SLUG,
@@ -73,7 +76,7 @@ async function resolveOrderCreationContext(restaurantSlug) {
     select: { id: true, slug: true, status: true },
   });
 
-  if (!restaurant || restaurant.status === 'ARCHIVED') {
+  if (!publicRestaurant(restaurant)) {
     return {
       error: failure('Restaurant online ordering is not available', 404),
     };
@@ -253,9 +256,7 @@ export async function POST(request) {
       orderContext: tableContext ? ORDER_CONTEXTS.TABLE : ORDER_CONTEXTS.STANDARD,
       orderSource: ORDER_SOURCES.CUSTOMER,
       items: {
-        create: orderContext.isDemoRestaurant
-          ? orderItems.map((item) => withDemoRestaurantData(item))
-          : orderItems.map((item) => ({ ...item, restaurantId: orderContext.restaurantId })),
+        create: orderItems,
       },
     };
 
@@ -357,8 +358,10 @@ export async function DELETE(request) {
     });
     if (!existingOrder) return failure('Order not found', 404);
 
-    await prisma.orderItem.deleteMany({ where: withDemoRestaurantWhere({ orderId: parsed.data.id }) });
-    await prisma.order.deleteMany({ where: withDemoRestaurantWhere({ id: parsed.data.id }) });
+    await prisma.$transaction([
+      prisma.orderItem.deleteMany({ where: withDemoRestaurantWhere({ orderId: parsed.data.id }) }),
+      prisma.order.deleteMany({ where: withDemoRestaurantWhere({ id: parsed.data.id }) }),
+    ]);
 
     return success({});
   } catch (error) {
