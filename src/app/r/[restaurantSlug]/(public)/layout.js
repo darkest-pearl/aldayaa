@@ -1,8 +1,8 @@
-import Header from '../../../components/Header';
-import Footer from '../../../components/Footer';
-import AnnouncementBanner from '../../../components/AnnouncementBanner';
-import { getActiveAnnouncement } from '../../../lib/announcement';
-import { getTenantRestaurantContext } from './tenant-route';
+import Header from '../../../../components/Header';
+import Footer from '../../../../components/Footer';
+import AnnouncementBanner from '../../../../components/AnnouncementBanner';
+import { getActiveAnnouncement } from '../../../../lib/announcement';
+import { getTenantRestaurantContext } from '../tenant-route';
 
 export const dynamic = 'force-dynamic';
 

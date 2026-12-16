@@ -42,8 +42,8 @@ async function apiRequest(url, options = {}) {
   return payload.data;
 }
 
-export default function TenantStaffClient({ restaurantSlug, staffRole }) {
-  const writable = canManageStaff(staffRole);
+export default function TenantStaffClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canManageStaff(staffRole);
   const [staffUsers, setStaffUsers] = useState([]);
   const [currentStaffId, setCurrentStaffId] = useState('');
   const [activeOwnerCount, setActiveOwnerCount] = useState(0);

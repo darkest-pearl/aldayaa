@@ -42,6 +42,7 @@ export default function TenantAdminNav({ restaurantSlug, active = 'overview', st
             </p>
           ) : null}
         </div>
+        {staff?.readOnly && <p role="status" className="text-sm text-amber-200">Restaurant paused. Owner access is read-only.</p>}
         <nav className="flex flex-wrap gap-2">
           {links.map((link) => (
             <Link

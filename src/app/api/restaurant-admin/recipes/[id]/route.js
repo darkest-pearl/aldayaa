@@ -1,3 +1,4 @@
+import { lockTenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -131,6 +132,7 @@ export async function PUT(request, { params: pendingParams }) {
 
     try {
       await prisma.$transaction(async (tx) => {
+        await lockTenantWrite(tx, staff);
         await tx.menuItemIngredient.deleteMany({
           where: { menuItemId: params.id, restaurantId: staff.restaurantId },
         });

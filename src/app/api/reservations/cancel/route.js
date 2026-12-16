@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { prisma } from '../../../../lib/prisma';
 import { success, failure } from '../../../../lib/api-response';
-import { withDemoRestaurantWhere } from '../../../../lib/restaurants';
+import { demoAcceptsPublicRequests, withDemoRestaurantWhere } from '../../../../lib/restaurants';
 
 const cancelSchema = z.object({
   reference: z.string().trim().min(3).max(100),
@@ -60,6 +60,7 @@ export async function POST(request) {
 
     const { reference, phone } = parsed.data;
 
+    if (!await demoAcceptsPublicRequests()) return failure('Reservation not found', 404);
     const reservation = await prisma.reservation.findFirst({
       where: withDemoRestaurantWhere({ reference }),
     });

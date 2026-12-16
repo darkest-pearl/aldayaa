@@ -30,7 +30,7 @@ export default async function TenantPurchaseRequestsPage({ params: pendingParams
             inventory movements; it does not send requests to suppliers, create invoices, or process payments.
           </p>
         </div>
-        <TenantPurchaseRequestsClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantPurchaseRequestsClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

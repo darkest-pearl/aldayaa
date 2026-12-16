@@ -40,12 +40,12 @@ function normalizeTenantTable(table, restaurantSlug) {
   };
 }
 
-async function generateUniqueSlug(label) {
+async function generateUniqueSlug(label, restaurantId) {
   const baseSlug = generateTableSlug(label);
   let slug = baseSlug;
   let suffix = 2;
 
-  while (await prisma.restaurantTable.findUnique({ where: { slug }, select: { id: true } })) {
+  while (await prisma.restaurantTable.findUnique({ where: { restaurantId_slug: { restaurantId, slug } }, select: { id: true } })) {
     if (suffix > 20) throw new Error('Table slug collision limit reached');
     slug = `${baseSlug}-${suffix}`;
     suffix += 1;
@@ -107,7 +107,7 @@ export async function POST(request) {
       data: {
         restaurantId: staff.restaurantId,
         label: parsed.data.label,
-        slug: await generateUniqueSlug(parsed.data.label),
+        slug: await generateUniqueSlug(parsed.data.label, staff.restaurantId),
         qrToken: await generateUniqueQrToken(),
         seats: parsed.data.seats ?? null,
         zone: normalizeOptionalText(parsed.data.zone),

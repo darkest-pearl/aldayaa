@@ -1,3 +1,4 @@
+import { testTenantIntegrity } from './tenant-integrity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -21,8 +22,7 @@ test('isolated production build', async (t) => {
     INSERT INTO "MenuCategory" (id,name,"restaurantId","updatedAt")
       VALUES ('c','Alpha menu','a',now()),('other','Beta private','b',now());
     INSERT INTO "MenuItem" (id,name,price,"categoryId","restaurantId","updatedAt")
-      VALUES ('i','Alpha item',15,'c','a',now()),('j','Beta item',45,'other','b',now()),
-      ('orphan','Unowned',12,'other',null,now());`);
+      VALUES ('i','Alpha item',15,'c','a',now()),('j','Beta item',45,'other','b',now());`);
   await db.query(`INSERT INTO "AdminUser" (id,email,"passwordHash")
     VALUES ('admin',$1,$2),('browser','browser@example.invalid',$2)`, [admin.email, passwordHash]);
   await db.query(`INSERT INTO "RestaurantUser" (id,email,"passwordHash","restaurantId","updatedAt",role)
@@ -112,6 +112,8 @@ test('isolated production build', async (t) => {
   });
 
   await t.test('legacy demo orders require matching phone, customer source and demo ownership', async () => {
+    // Simulate the pre-enforcement schema in this isolated fixture only.
+    await db.query(`ALTER TABLE "Order" ALTER COLUMN "restaurantId" DROP NOT NULL`);
     await db.query(`INSERT INTO "Restaurant" (id,slug,name,"updatedAt")
       VALUES ('demo-restaurant','demo-restaurant','Demo',now()) ON CONFLICT DO NOTHING;
       INSERT INTO "Order" (id,reference,phone,"restaurantId","orderSource",name,"deliveryType","totalPrice")
@@ -147,6 +149,11 @@ test('isolated production build', async (t) => {
       assert.equal(response.status, 200);
     }
   });
+
+  await db.query(`DELETE FROM "Order" WHERE id='ORD-1005';
+    ALTER TABLE "Order" ALTER COLUMN "restaurantId" SET NOT NULL`);
+
+  await testTenantIntegrity(t, { db, request, login, staff });
 
   await t.test('platform ACL, demo isolation, CSRF, role rollback, reset, deactivation and deletion', async () => {
     const users = (cookie) => request('admin/users', { cookie });
@@ -215,7 +222,9 @@ test('isolated production build', async (t) => {
 
   await t.test('foreign category on a corrupt item fails closed', async () => {
     const cookie = await login(staff);
-    await db.query(`UPDATE "MenuItem" SET "categoryId"='other' WHERE id='i'`);
+    // Only the fixture connection bypasses the FK for this corruption test.
+    await db.query(`BEGIN; SET LOCAL session_replication_role=replica;
+      UPDATE "MenuItem" SET "categoryId"='other' WHERE id='i'; COMMIT`);
     try {
       const response = await request('restaurant-admin/menu/items?restaurantSlug=alpha', { cookie });
       assert.equal(response.status, 500);
@@ -286,7 +295,7 @@ test('isolated production build', async (t) => {
     }
   });
 
-  await t.test('mobile Chromium staff login and deactivation on tenant menu', async () => {
+  await t.test('mobile Chromium paused owner history, logout and active tenant deactivation', async () => {
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage({
@@ -301,10 +310,26 @@ test('isolated production build', async (t) => {
       const signIn = async () => {
         await page.locator('input[name=email]').fill(staff.email);
         await page.locator('input[name=password]').fill(password);
+        const signedIn = page.waitForResponse(origin + '/api/restaurant-admin/login', { timeout: 10000 });
         await page.getByRole('button', { name: 'Sign in' }).click();
+        assert.equal((await signedIn).status(), 200);
         await page.waitForURL(home, { timeout: 10000 });
       };
-      await signIn();
+      // A previous revocation test demotes this account to MANAGER.
+      await db.query(`UPDATE "RestaurantUser" SET role='OWNER' WHERE id='owner'`);
+      try {
+        await db.query(`UPDATE "Restaurant" SET status='PAUSED' WHERE id='a'`);
+        await signIn();
+        await page.goto(home + '/orders');
+        await page.getByText('Restaurant paused. Owner access is read-only.').waitFor({ timeout: 10000 });
+        await page.getByRole('button', { name: 'Load older orders' }).click({ timeout: 10000 });
+        await page.getByText('1 x Historic item', { exact: true }).waitFor({ timeout: 10000 });
+        const controls = page.locator('label:text-is("Status") + select');
+        assert.equal(await controls.count(), 55);
+        assert.equal(await page.locator('label:text-is("Status") + select:enabled').count(), 0);
+      } finally {
+        await db.query(`UPDATE "Restaurant" SET status='ACTIVE' WHERE id='a'`);
+      }
       page.once('dialog', dialog => dialog.accept());
       await page.getByRole('button', { name: 'Logout on all devices' }).click();
       await page.waitForURL(home + '/login', { timeout: 10000 });

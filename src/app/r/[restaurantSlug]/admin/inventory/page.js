@@ -29,7 +29,7 @@ export default async function TenantInventoryAdminPage({ params: pendingParams }
             Automatic recipe depletion, order consumption, supplier ordering, invoices, payments, and messaging are not connected here.
           </p>
         </div>
-        <TenantInventoryClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantInventoryClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

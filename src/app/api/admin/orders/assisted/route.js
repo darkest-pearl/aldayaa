@@ -119,7 +119,7 @@ export async function POST(request) {
         createdByAdminId: admin.id,
         createdByAdminEmail: admin.email,
         items: {
-          create: orderItems.map((item) => withDemoRestaurantData(item)),
+          create: orderItems,
         },
       }),
       include: { items: true, table: true },

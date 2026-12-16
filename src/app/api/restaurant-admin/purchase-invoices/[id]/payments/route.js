@@ -1,3 +1,5 @@
+import { minor, legacyAmount } from '../../../../../../lib/money';
+import { lockTenantWrite } from '../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +22,7 @@ import { TENANT_AUDIT_ACTIONS, createTenantAuditLog } from '../../../../../../li
 
 const createPurchaseInvoicePaymentSchema = z.object({
   restaurantSlug: z.string().trim().min(1),
-  amount: z.coerce.number().positive(),
+  amount: z.union([z.number(), z.string().max(24)]),
   currency: z.string().trim().max(6).optional().nullable(),
   method: z.string().trim().min(1).max(80),
   reference: z.string().trim().max(120).optional().nullable(),
@@ -59,12 +61,10 @@ function cleanPaidAt(value) {
   return date;
 }
 
-function roundMoney(value) {
-  return Math.round(Number(value || 0) * 100) / 100;
-}
 
 function isTransactionConflictError(error) {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error?.code === 'P2034';
+  // A conflict at transaction commit can come directly from the pg adapter.
+  return error?.code === 'P2034' || error?.cause?.kind === 'TransactionWriteConflict';
 }
 
 function assertInvoiceCanAcceptPayment(invoice) {
@@ -113,8 +113,13 @@ export async function POST(request, { params: pendingParams }) {
     const staff = await requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true });
     const result = await prisma.$transaction(
       async (tx) => {
-        const invoice = await tx.purchaseInvoice.findFirst({
+        await lockTenantWrite(tx, staff);
+        // Compete on the same invoice row before reading the balance. Concurrent
+        // inserts alone would otherwise conflict only at serializable commit.
+        // Failed validation rolls this timestamp update back with the payment.
+        const invoice = await tx.purchaseInvoice.update({
           where: { id: params.id, restaurantId: staff.restaurantId },
+          data: { updatedAt: new Date() },
           select: {
             id: true,
             status: true,
@@ -123,7 +128,6 @@ export async function POST(request, { params: pendingParams }) {
           },
         });
 
-        if (!invoice) throw new TenantPurchaseInvoicePaymentError('Purchase invoice not found', 404);
         assertInvoiceCanAcceptPayment(invoice);
 
         const currency = cleanCurrency(parsed.data.currency, invoice.currency);
@@ -131,19 +135,21 @@ export async function POST(request, { params: pendingParams }) {
           throw new TenantPurchaseInvoicePaymentError('Payment currency must match invoice currency', 400);
         }
 
-        const existingPayments = await tx.purchaseInvoicePayment.aggregate({
-          _sum: { amount: true },
+        const existingPayments = await tx.purchaseInvoicePayment.findMany({
+          select: { amount: true, currency: true },
           where: {
             purchaseInvoiceId: invoice.id,
             restaurantId: staff.restaurantId,
             status: PURCHASE_INVOICE_PAYMENT_STATUSES.RECORDED,
           },
         });
-        const paidAmount = roundMoney(existingPayments._sum.amount || 0);
-        const paymentAmount = roundMoney(parsed.data.amount);
-        const balanceDue = roundMoney(invoice.totalAmount - paidAmount);
-
-        if (paymentAmount > balanceDue) {
+        const paid = existingPayments.reduce((sum, payment) => {
+          if (payment.currency !== currency) throw new TenantPurchaseInvoicePaymentError('Review payment currency', 409);
+          return sum + minor(payment.amount, currency, true);
+        }, 0n);
+        const units = minor(parsed.data.amount, currency, true);
+        const paymentAmount = legacyAmount(units, currency);
+        if (units + paid > minor(invoice.totalAmount, currency)) {
           throw new TenantPurchaseInvoicePaymentError('Payment amount exceeds invoice balance', 400);
         }
 

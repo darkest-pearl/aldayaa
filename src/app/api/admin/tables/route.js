@@ -12,7 +12,7 @@ import {
   generateTableSlug,
   normalizeTable,
 } from '../../../../lib/tables';
-import { withDemoRestaurantData, withDemoRestaurantWhere } from '../../../../lib/restaurants';
+import { getDemoRestaurantId, withDemoRestaurantData, withDemoRestaurantWhere } from '../../../../lib/restaurants';
 
 const tableSchema = z.object({
   label: z.string().trim().min(1).max(80),
@@ -26,12 +26,12 @@ function cleanOptionalString(value) {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
-async function generateUniqueSlug(label) {
+async function generateUniqueSlug(label, restaurantId) {
   const baseSlug = generateTableSlug(label);
   let slug = baseSlug;
   let suffix = 2;
 
-  while (await prisma.restaurantTable.findUnique({ where: { slug }, select: { id: true } })) {
+  while (await prisma.restaurantTable.findUnique({ where: { restaurantId_slug: { restaurantId, slug } }, select: { id: true } })) {
     if (suffix > 20) throw new Error('Table slug collision limit reached');
     slug = `${baseSlug}-${suffix}`;
     suffix += 1;
@@ -97,7 +97,7 @@ export async function POST(request) {
       return failure('Invalid table payload', 400, { details: parsed.error.flatten() });
     }
 
-    const slug = await generateUniqueSlug(parsed.data.label);
+    const slug = await generateUniqueSlug(parsed.data.label, getDemoRestaurantId());
     const qrToken = await generateUniqueQrToken();
     const table = await prisma.restaurantTable.create({
       data: withDemoRestaurantData({

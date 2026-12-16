@@ -115,7 +115,7 @@ export async function POST(request) {
         where: { sku: data.sku, restaurantId: staff.restaurantId },
         select: { id: true },
       });
-      if (existingSku) return failure('Inventory SKU is already in use', 409);
+      if (existingSku) return failure('Inventory SKU is already in use in this restaurant', 409);
     }
 
     let item;
@@ -128,7 +128,7 @@ export async function POST(request) {
       });
     } catch (error) {
       if (isPrismaUniqueConstraintError(error)) {
-        return failure('Inventory SKU is unavailable', 409);
+        return failure('Inventory SKU is unavailable in this restaurant', 409);
       }
       throw error;
     }

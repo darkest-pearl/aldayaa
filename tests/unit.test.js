@@ -1,3 +1,5 @@
+import { publicRestaurant, staffAccess } from '../src/lib/tenant-policy.js';
+import { auditConnection } from '../scripts/tenant-integrity.js';
 import { validNewPassword } from '../src/lib/password-policy.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -72,4 +74,37 @@ test('new passwords count Unicode code points and reject bcrypt truncation', () 
   for (const value of ['a'.repeat(12), 'a'.repeat(72), '\u00e9'.repeat(36), '\u{1f642}'.repeat(18)]) {
     assert.equal(validNewPassword(value), true);
   }
+});
+
+test('unknown and inactive tenants fail closed, paused owners retain only history', () => {
+  assert.equal(publicRestaurant({ id: 'a', slug: 'alpha', status: 'ACTIVE' }), true);
+  assert.equal(publicRestaurant({ id: 'demo-restaurant', slug: 'demo-restaurant', status: 'DEMO' }), true);
+  for (const status of ['ARCHIVED', 'PAUSED', 'DEMO', 'UNKNOWN']) {
+    assert.equal(publicRestaurant({ id: 'a', slug: 'alpha', status }), false);
+    for (const role of ['OWNER', 'MANAGER', 'SUPPORT']) {
+      assert.equal(staffAccess(status, role, true), false);
+      assert.equal(staffAccess(status, role), status === 'PAUSED' && role === 'OWNER');
+    }
+  }
+  assert.equal(staffAccess('ACTIVE', 'SUPPORT', true), false);
+  assert.equal(staffAccess('ACTIVE', 'MANAGER', true), true);
+});
+
+test('audit requires an explicit isolated loopback test URL without overrides', () => {
+  const url = 'postgresql://tester@127.0.0.1:5432/db_test';
+  assert.equal(auditConnection(url).connectionString, url);
+  for (const input of [undefined, url.replace('127.0.0.1', 'example.invalid'),
+    url.replace('db_test', 'live'), url + '?host=example.invalid']) {
+    assert.throws(() => auditConnection(input));
+  }
+});
+
+test('currency units reject unsupported scales, overflow and fractional line totals', async () => {
+  const { minor, lineMinor } = await import('../src/lib/money.js');
+  assert.equal(minor('1.005', 'KWD'), 1005n);
+  assert.equal(minor('1', 'JPY'), 1n);
+  assert.throws(() => minor('1.1', 'JPY'));
+  assert.throws(() => minor('2', 'ZZZ'));
+  assert.throws(() => lineMinor('0.5', '0.01', 'AED'));
+  assert.equal(lineMinor('0.5', '2.02', 'AED'), 101n);
 });

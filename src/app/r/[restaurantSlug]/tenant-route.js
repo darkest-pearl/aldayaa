@@ -1,3 +1,4 @@
+import { publicRestaurant } from '../../../lib/tenant-policy';
 import { notFound } from 'next/navigation';
 import { prisma } from '../../../lib/prisma';
 import { getRestaurantProfile, toPublicRestaurantProfile } from '../../../lib/restaurant-profile';
@@ -60,7 +61,7 @@ export async function getTenantRestaurantContext(params = {}) {
   const restaurantSlug = typeof params?.restaurantSlug === 'string' ? params.restaurantSlug : '';
   const restaurant = await getRestaurantBySlug(restaurantSlug, { fallbackOnError: false });
 
-  if (!restaurant || restaurant.status === 'ARCHIVED') {
+  if (!publicRestaurant(restaurant)) {
     notFound();
   }
 

@@ -1,3 +1,5 @@
+import { demoAcceptsPublicRequests } from '../../../lib/restaurants';
+import { publicRestaurant } from '../../../lib/tenant-policy';
 import { FEATURE_KEYS, isFeatureEnabled } from '../../../lib/features';
 import { getRestaurantProfile } from '../../../lib/restaurant-profile';
 import { checkOrigin, readBody } from '../../../lib/request-policy';
@@ -82,6 +84,7 @@ async function resolveReservationCreationContext(restaurantSlug) {
   const normalizedSlug = normalizeReservationRestaurantSlug(restaurantSlug);
 
   if (!normalizedSlug || normalizedSlug === DEMO_RESTAURANT_SLUG) {
+    if (!await demoAcceptsPublicRequests()) return { error: failure('Restaurant unavailable', 404) };
     return {
       isDemoRestaurant: true,
       restaurantId: DEMO_RESTAURANT_SLUG,
@@ -95,7 +98,7 @@ async function resolveReservationCreationContext(restaurantSlug) {
     select: { id: true, slug: true, status: true },
   });
 
-  if (!restaurant || restaurant.status === 'ARCHIVED') {
+  if (!publicRestaurant(restaurant)) {
     return {
       error: failure('Restaurant is not available for reservations', 404),
     };

@@ -1,3 +1,4 @@
+import { staffAccess } from './tenant-policy.js';
 import { validNewPassword, PASSWORD_GUIDANCE } from './password-policy.js';
 import { STAFF_COOKIE_NAME, STAFF_TYPE, setCookie, signSession, verifySession } from './session.js';
 
@@ -105,7 +106,7 @@ export async function authenticateRestaurantStaff(restaurantSlug, email, passwor
     },
   });
 
-  if (!staffUser || !staffUser.isActive || !isValidRestaurantStaffRole(staffUser.role)) {
+  if (!staffUser || !staffUser.isActive || !isValidRestaurantStaffRole(staffUser.role) || !staffAccess(restaurant.status, staffUser.role)) {
     return null;
   }
 

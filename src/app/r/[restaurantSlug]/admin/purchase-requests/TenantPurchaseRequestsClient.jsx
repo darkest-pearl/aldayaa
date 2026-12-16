@@ -91,8 +91,8 @@ function toUpdatePayload(restaurantSlug, form) {
   };
 }
 
-export default function TenantPurchaseRequestsClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantPurchaseRequestsClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [purchaseRequests, setPurchaseRequests] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [inventoryItems, setInventoryItems] = useState([]);

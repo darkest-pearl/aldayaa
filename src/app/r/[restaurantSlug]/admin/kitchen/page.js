@@ -29,7 +29,7 @@ export default async function TenantKitchenAdminPage({ params: pendingParams }) 
             No payment, messaging, inventory, or recipe workflow is triggered.
           </p>
         </div>
-        <TenantKitchenClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantKitchenClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

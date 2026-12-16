@@ -64,12 +64,14 @@ export async function DELETE(request, { params: pendingParams }) {
     });
     if (!existing) return failure('Category not found', 404);
 
-    await prisma.menuItem.deleteMany({
-      where: { categoryId: params.id, restaurantId: staff.restaurantId },
-    });
-    await prisma.menuCategory.deleteMany({
-      where: { id: params.id, restaurantId: staff.restaurantId },
-    });
+    await prisma.$transaction([
+      prisma.menuItem.deleteMany({
+        where: { categoryId: params.id, restaurantId: staff.restaurantId },
+      }),
+      prisma.menuCategory.deleteMany({
+        where: { id: params.id, restaurantId: staff.restaurantId },
+      }),
+    ]);
     return success({ deleted: true });
   } catch (error) {
     return handleApiError(error);

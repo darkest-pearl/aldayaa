@@ -38,6 +38,7 @@ export async function GET(request) {
       include: { category: true },
       orderBy: { createdAt: 'asc' },
     });
+    if (items.some(row => !row.category)) return failure('Related category unavailable', 500);
     return success({ items, staffRole: staff.role });
   } catch (error) {
     return handleApiError(error);

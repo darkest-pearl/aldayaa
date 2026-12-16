@@ -60,8 +60,8 @@ function settingsDefaults() {
   };
 }
 
-export default function TenantSettingsClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantSettingsClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [profile, setProfile] = useState(profileDefaults);
   const [settings, setSettings] = useState(settingsDefaults);
   const [loading, setLoading] = useState(true);

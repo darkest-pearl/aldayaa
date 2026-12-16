@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ORDER_CONTEXTS,
   ORDER_SOURCES,
@@ -54,8 +54,9 @@ function formatDate(value) {
   return date.toLocaleString();
 }
 
-export default function TenantOrdersClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantOrdersClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
+  const [next, setNext] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState('');
@@ -66,23 +67,50 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole }) {
   const [contextFilter, setContextFilter] = useState('ALL');
   const [dateFilter, setDateFilter] = useState('ALL');
 
+  const requestId = useRef(0);
+  const scope = new URLSearchParams({ restaurantSlug, status: statusFilter, context: contextFilter }).toString();
+
   async function load(showLoading = true) {
+    const id = ++requestId.current;
     if (showLoading) setLoading(true);
     setError('');
     try {
-      const data = await apiRequest(`/api/restaurant-admin/orders?restaurantSlug=${encodeURIComponent(restaurantSlug)}`);
+      const data = await apiRequest('/api/restaurant-admin/orders?' + scope);
+      if (id !== requestId.current) return;
+      setNext(data.next);
       setOrders(data.orders || []);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
+    }
+  }
+
+  async function loadOlder() {
+    if (!next || loading) return;
+    const id = ++requestId.current;
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams(scope);
+      params.set('before', next);
+      const data = await apiRequest('/api/restaurant-admin/orders?' + params);
+      if (id !== requestId.current) return;
+      setOrders(current => [...current, ...data.orders]);
+      setNext(data.next);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      if (id === requestId.current) setLoading(false);
     }
   }
 
   useEffect(() => {
+    setOrders([]);
+    setNext(null);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurantSlug]);
+  }, [scope]);
 
   async function updateStatus(order, status) {
     if (!writable || order.status === status) return;
@@ -162,9 +190,10 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole }) {
         This is status management only: public tenant ordering creates orders only when ONLINE_ORDERING is enabled, and no inventory, recipe, payment, email, or WhatsApp workflow is triggered.
       </div>
 
+      <p className="text-sm">Status and context filter all pages. Counts, text search and date apply to loaded orders only. {next && <button type="button" className="rounded border px-3 py-2 text-sm font-semibold" disabled={loading} onClick={loadOlder}>Load older orders</button>}</p>
       <section className="grid gap-3 md:grid-cols-5">
         <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-neutral-500">Total</p>
+          <p className="text-xs font-semibold uppercase tracking-normal text-neutral-500">Loaded</p>
           <p className="mt-1 text-2xl font-semibold">{orders.length}</p>
         </div>
         {orderStatusOptions.map((status) => (
@@ -179,7 +208,7 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole }) {
         <div className="grid gap-3 md:grid-cols-4">
           <input
             className={inputClass}
-            placeholder="Search customer, phone, reference, table, item"
+            placeholder="Search loaded orders"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />

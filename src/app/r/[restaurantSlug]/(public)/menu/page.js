@@ -1,15 +1,15 @@
-import { FEATURE_KEYS, isFeatureEnabled } from '../../../../lib/features';
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../../../lib/features';
 import { notFound } from 'next/navigation';
 export const dynamic = 'force-dynamic';
 
-import Section from '../../../../components/Section';
-import MenuClient from '../../../../components/MenuClient';
-import { prisma } from '../../../../lib/prisma';
+import Section from '../../../../../components/Section';
+import MenuClient from '../../../../../components/MenuClient';
+import { prisma } from '../../../../../lib/prisma';
 import {
   getTenantContentWhere,
   getTenantRelationWhere,
   getTenantRestaurantContext,
-} from '../tenant-route';
+} from '../../tenant-route';
 
 export const metadata = {
   title: 'Menu | Restaurant',

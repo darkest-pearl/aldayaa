@@ -1,3 +1,4 @@
+import { publicRestaurant } from '../../../../lib/tenant-policy';
 import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ async function resolveTenantOrderSupportContext(restaurantSlug) {
     select: { id: true, status: true },
   });
 
-  if (!restaurant || restaurant.status === 'ARCHIVED') {
+  if (!publicRestaurant(restaurant)) {
     return {
       error: failure('Order support is not available for this restaurant', 404),
     };
