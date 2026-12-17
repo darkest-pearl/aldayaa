@@ -1,3 +1,4 @@
+import { graph } from '../../../../lib/module-policy';
 import { estimate } from '../../../../lib/commercial';
 import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
@@ -39,10 +40,8 @@ function normalizeEmail(value) {
 async function normalizeInterestedModules(tx, modules = []) {
   const requestedModules = [...new Set(modules)];
   if (requestedModules.length) {
-    const available = await tx.commercialModule.count({
-      where: { key: { in: requestedModules }, availability: 'AVAILABLE' },
-    });
-    if (available !== requestedModules.length) throw Object.assign(new Error('Module unavailable'), { status: 400 });
+    const available = graph(await tx.commercialModule.findMany());
+    if (!requestedModules.every(key => available.has(key))) throw Object.assign(new Error('Module unavailable'), { status: 400 });
   }
   return { requestedModules };
 }

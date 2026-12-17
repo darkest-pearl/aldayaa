@@ -1,3 +1,4 @@
+import { orderAmount } from '../../../lib/money';
 import { demoWrite } from '../../../lib/demo-write';
 import { demoDenied } from '../../../lib/entitlements';
 import { renderModules, publicWrite } from '../../../lib/entitlements';
@@ -88,7 +89,7 @@ async function resolveOrderCreationContext(restaurantSlug) {
   const [profile, settings] = await Promise.all([
     prisma.restaurantProfile.findUnique({
       where: { restaurantId: restaurant.id },
-      select: { id: true, enabledFeatures: true },
+      select: { id: true, currency: true, enabledFeatures: true },
     }),
     prisma.restaurantSettings.findUnique({
       where: { restaurantId: restaurant.id },
@@ -230,10 +231,8 @@ export async function POST(request) {
       };
     });
 
-    const totalPrice = orderItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
+    const currency = orderContext.profile.currency;
+    const totalPrice = orderAmount(orderItems, currency);
 
     // generate UNIQUE reference
     const reference = generateReference();
@@ -254,7 +253,7 @@ export async function POST(request) {
       notes: parsed.data.notes || null,
       paidOnline,
       notifyWhenReady: orderNotifyWhenReady,
-      totalPrice,
+      currency, totalPrice,
       tableId: tableContext?.id || null,
       tableLabel: tableContext?.label || null,
       tableSlug: tableContext?.slug || null,

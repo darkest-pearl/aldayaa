@@ -48,6 +48,7 @@ export async function estimate(tx, versionId, extras) {
     WHERE v.id=${versionId} AND NOT p.archived AND v.available AND v.published FOR SHARE OF p`;
   if (!row) invalid('Package changed. Refresh the catalog.');
   const catalog = graph(await tx.commercialModule.findMany());
+  packageData(present(row), catalog);
   const selected = [...row.included, ...extras];
   validateSet(catalog, selected);
   const totals = Object.fromEntries(fees.map(fee => [fee, row[fee]]));

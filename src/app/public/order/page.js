@@ -83,7 +83,7 @@ export default async function OrderPage({ searchParams: pendingSearchParams = {}
         </div>
       )}
 
-      <OrderClient categories={categories} table={table} />
+      <OrderClient currency={profile.currency} categories={categories} table={table} />
     </Section>
   );
 }

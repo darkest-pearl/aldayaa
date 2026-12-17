@@ -1,3 +1,4 @@
+import { orderAmount } from '../../../../../lib/money';
 import { demoWrite } from '../../../../../lib/demo-write';
 import { demoDenied } from '../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
@@ -101,7 +102,8 @@ export async function POST(request) {
       };
     });
 
-    const totalPrice = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const currency = profile.currency;
+    const totalPrice = orderAmount(orderItems, currency);
     const reference = generateReference();
 
     const order = await demoWrite(request, 'WAITER_ASSISTED_ORDERING', (prisma) => prisma.order.create({
@@ -114,7 +116,7 @@ export async function POST(request) {
         notes: cleanOptionalString(parsed.data.notes),
         paidOnline: false,
         notifyWhenReady: false,
-        totalPrice,
+        currency, totalPrice,
         tableId: tableContext?.id || null,
         tableLabel: tableContext?.label || null,
         tableSlug: tableContext?.slug || null,

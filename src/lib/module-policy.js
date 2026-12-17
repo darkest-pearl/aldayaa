@@ -29,23 +29,21 @@ export function invalid(message) {
 export function graph(rows, demo = false) {
   const catalog = new Map(rows.filter(row => FEATURE_KEY_VALUES.includes(row.key) &&
     (row.availability === 'AVAILABLE' || (demo && row.availability === 'DEMO_ONLY'))).map(row => [row.key, row]));
-  const visiting = new Set();
-  const done = new Set();
+  // A broken edge invalidates only the branch that reaches it.
+  const valid = new Map();
   function visit(key) {
-    if (visiting.has(key)) invalid('Circular module dependency');
-    if (done.has(key)) return;
+    if (valid.has(key)) return valid.get(key);
     const entry = catalog.get(key);
-    if (!entry) invalid('Module or prerequisite unavailable');
-    visiting.add(key);
-    entry.dependencies.forEach(visit);
-    visiting.delete(key);
-    done.add(key);
+    valid.set(key, false); // revisiting this path detects a cycle
+    if (!Array.isArray(entry?.dependencies) || !entry.dependencies.every(visit)) return false;
+    valid.set(key, true);
+    return true;
   }
-  catalog.forEach(entry => visit(entry.key));
-  return catalog;
+  return new Map([...catalog].filter(([key]) => visit(key)));
 }
 
 export function validateSet(catalog, keys) {
+  if (!catalog.has('WEBSITE') || !keys.includes('WEBSITE')) invalid('Required module missing');
   const selected = new Set(keys);
   if (selected.size !== keys.length) invalid('Duplicate modules');
   for (const entry of catalog.values()) {

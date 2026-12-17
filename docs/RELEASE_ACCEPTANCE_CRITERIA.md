@@ -43,7 +43,7 @@ The table above records the Batch 76 baseline. Batch 77 adds three migrations an
 
 ## Batch 78 evidence and gates
 
-The isolated production build exercises 30 migrations, 8 unit tests, 26 integration cases including four Chromium journeys (27 passes counting the parent), 67 smoke groups and the [route matrix](ROUTE_INVENTORY.md) against the build manifest. The matrix lists 58 pages, 88 API paths and 144 handlers. Tests cover role and tenant denial, trial expiry, queued writes during suspension, revocation, immutable prices, browser price tampering, invalid dependencies, unavailable modules, archival and index plans with revoked history. The test fixtures simulate different module sets without creating purchases.
+The isolated production build exercises 31 migrations, 8 unit tests, 27 integration cases including five Chromium journeys (28 passes counting the parent), 67 smoke groups and the [route matrix](ROUTE_INVENTORY.md) against the build manifest. The matrix lists 58 pages, 88 API paths and 144 handlers. Tests cover role and tenant denial, trial expiry, queued writes during suspension, revocation, immutable prices, browser price tampering, invalid dependencies, unavailable modules, archival and index plans with revoked history. The test fixtures simulate different module sets without creating purchases.
 
 - Require a green head on the draft PR stacked on Batch 77. Keep both branch-specific deployment rules in place.
 - Rehearse [migration 30 and the existing tenant transition](COMMERCIAL_ACCESS.md) with explicit grants, a zero-grant account and no production credentials. Verify permissions, price preservation, expiry and recovery under hosted concurrency.

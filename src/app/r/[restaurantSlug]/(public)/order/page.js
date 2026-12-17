@@ -96,12 +96,12 @@ export default async function TenantOrderPage({ params: pendingParams, searchPar
             {tableLinkUnavailable
               ? 'Table ordering link is unavailable for this restaurant.'
               : menuItemCount > 0
-                ? 'Online ordering must be enabled for this tenant before checkout can accept orders.'
-                : 'Menu content has not been added yet, so checkout is disabled for this tenant.'}
+                ? 'Online ordering is unavailable.'
+                : 'There are no dishes available to order right now.'}
           </p>
         </div>
       ) : (
-        <OrderClient
+        <OrderClient currency={context.profile.currency}
           categories={categories}
           table={table}
           restaurantSlug={context.restaurant.slug}

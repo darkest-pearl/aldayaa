@@ -115,8 +115,14 @@ test('unknown operations, cycles and disconnected dependencies fail closed', asy
   assert.equal(routeOperation('/api/restaurant-admin/orders', 'DELETE'), null);
   const website = { key: 'WEBSITE', availability: 'AVAILABLE', dependencies: [] };
   const menu = { key: 'MENU', availability: 'AVAILABLE', dependencies: ['WEBSITE'] };
-  assert.throws(() => graph([{ ...website, dependencies: ['MENU'] }, menu]));
-  assert.throws(() => graph([menu]));
+  assert.equal(graph([{ ...website, dependencies: ['MENU'] }, menu]).size, 0);
+  const gallery = { ...menu, key: 'GALLERY' };
+  const order = { ...menu, key: 'ONLINE_ORDERING', dependencies: ['MENU'] };
+  for (const broken of [{ ...menu, availability: 'RETIRED' }, { ...menu, dependencies: ['UNKNOWN'] },
+    { ...menu, dependencies: ['ONLINE_ORDERING'] }]) {
+    assert.deepEqual([...graph([website, broken, order, gallery]).keys()], ['WEBSITE', 'GALLERY']);
+  }
+  assert.equal(graph([menu]).size, 0);
   const granted = new Set(['WEBSITE', 'MENU']);
   const enabled = usable(graph([website, menu]), granted, new Set(['MENU']));
   assert.equal(enabled.size, 0);

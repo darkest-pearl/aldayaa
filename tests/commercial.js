@@ -93,6 +93,11 @@ export async function testCommercial(t, { db, request, login, admin, passwordHas
   });
 
   await t.test('version history, server pricing, withdrawal and immutable application scope', async () => {
+    await db.query(`UPDATE "CommercialModule" SET availability='RETIRED' WHERE key='GALLERY'`);
+    assert.equal((await request('gateway/estimate', { body: { versionId: version.id, extras: [] } })).status, 400);
+    assert.equal((await post(packageBody)).status, 400);
+    assert.equal((await post({ ...packageBody, options: {}, published: false })).status, 200);
+    await db.query(`UPDATE "CommercialModule" SET availability='AVAILABLE' WHERE key='GALLERY'`);
     const revised = await data(await post({ ...packageBody, monthly: '30', packageId: version.packageId, revision: 1 }));
     assert.equal(revised.number, 2);
     const old = await db.query('SELECT "requestedModules", "indicativePricing" FROM "GatewayLead" WHERE "packageVersionId"=$1', [version.id]);
@@ -115,6 +120,33 @@ export async function testCommercial(t, { db, request, login, admin, passwordHas
   const { rows: [clock] } = await db.query('SELECT statement_timestamp() AS instant');
   const grant = { action: 'grant', keys: ['INVENTORY'], reason: 'Fixture access', source: 'TRIAL', restaurantId: 'b',
     expiresAt: new Date(clock.instant.getTime() + 3600000).toISOString() };
+  await t.test('Chromium shows only entitled public links and reports separate supplier currencies', async () => {
+    await db.query(`INSERT INTO "PurchaseInvoice" (id,"invoiceNumber","invoiceDate","restaurantId","updatedAt",currency,"totalAmount")
+      VALUES ('kw','kw',now(),'a',now(),'KWD',2.005), ('jp','jp',now(),'a',now(),'JPY',301);
+      INSERT INTO "PurchaseInvoicePayment" (id,"restaurantId","purchaseInvoiceId",currency,amount,method,"paidAt","updatedAt")
+      VALUES ('kwp','a','kw','KWD',2.005,'CASH',now(),now()), ('jpp','a','jp','JPY',301,'CASH',now(),now());
+      UPDATE "ModuleGrant" SET state='SUSPENDED' WHERE "restaurantId"='b' AND "moduleKey"<>'WEBSITE'`);
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await page.goto(origin + '/r/beta');
+      assert.equal(await page.locator('a[href$="/menu"],a[href$="/gallery"],a[href$="/order"]').count(), 0);
+      await db.query(`UPDATE "ModuleGrant" SET state='ACTIVE' WHERE "restaurantId"='b'`);
+      await page.reload();
+      assert.ok(await page.locator('a[href="/r/beta/menu"]').count());
+      assert.equal(await page.locator('a[href="/r/beta/gallery"]').count(), 0);
+      const owner = await login({ email: 'owner@example.invalid', password: admin.password, restaurantSlug: 'alpha' }, '192.0.2.152');
+      const report = await data(await request('restaurant-admin/reports/summary?restaurantSlug=alpha&period=WEEK', { cookie: owner }));
+      const rows = report.report.paymentSummary.recordedPaymentsByCurrency;
+      assert.deepEqual(rows.map(r => [r.currency,r.amount]), [['JPY','301'],['KWD','2.005']]);
+      const [name, value] = owner.split('=');
+      await page.context().addCookies([{ name, value, url: origin }]);
+      await page.goto(origin + '/r/alpha/admin');
+      const text = await page.locator('body').innerText();
+      assert.match(text, /KWD 2\.005/);
+      assert.match(text, /JPY 301/);
+    } finally { await browser.close(); }
+  });
   await t.test('roles, scope, trial expiry and revocation are enforced by the API', async () => {
     assert.equal((await read()).status, 403);
     assert.equal((await add('Denied')).status, 403);

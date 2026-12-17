@@ -225,7 +225,7 @@ function checkGatewayLeadFormUxPolish() {
   assertIncludes(leadApi, 'leadSchema.safeParse', 'Gateway lead API Zod validation retained');
   assertIncludes(leadApi, 'failure(', 'Gateway lead API consistent failure response');
 
-  assertIncludes(rootPage, 'Demo Restaurant is the live demo', 'Gateway page live demo clarity');
+  assertIncludes(rootPage, 'demoOpen &&', 'Gateway page live demo clarity');
   assertIncludes(rootPage, 'Package comparison', 'Gateway page example package clarity');
   assertIncludes(rootPage, 'separate quotation', 'Gateway page placeholder pricing clarity');
   assertIncludes(rootPage, 'Tell us what to customize', 'Gateway page customization request clarity');
@@ -272,7 +272,7 @@ function checkGatewayPackagePricingPolish() {
   assertIncludes(leadApi, 'estimate(tx, data.versionId', 'Reprice selection before storage');
   assertIncludes(leadApi, 'requestedModules', 'Persist requested module identifiers');
   assertIncludes(leadApi, 'versionId', 'Gateway package version');
-  assertIncludes(leadApi, "availability: 'AVAILABLE'", 'Custom inquiries reject unavailable modules');
+  assertIncludes(leadApi, "available.has(key)", 'Custom inquiries reject unavailable modules');
   assertIncludes(leadApi, 'selection.requestedModules', 'Gateway lead stores stable identifiers');
 
   assertNotIncludes(packageJson, '"stripe"', 'Gateway package pricing Stripe dependency');
@@ -632,7 +632,7 @@ function checkRestaurantTenantAnchorModel() {
 
   const clientRestaurantsPage = read('src/app/platform-admin/(protected)/client-restaurants/page.js');
   assertIncludes(clientRestaurantsPage, 'Demo Restaurant tenant anchor', 'Platform client restaurants tenant anchor copy');
-  assertIncludes(clientRestaurantsPage, 'Create is limited to Restaurant tenant anchor records', 'Platform client restaurants limited create copy');
+  assertIncludes(clientRestaurantsPage, 'review grants under Packages', 'Platform client restaurants limited create copy');
 
   assert(!fs.existsSync(path.join(root, 'src/app/restaurants/[restaurantSlug]')), 'Tenant restaurants slug route should not exist yet');
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'Restaurant tenant anchor should not add provisioning API route');
@@ -1203,9 +1203,9 @@ function checkTenantPublicRouteAlias() {
     assertIncludes(source, 'getTenantRestaurantContext(params', `${label} loads tenant context`);
   }
 
-  assertIncludes(tenantHome, 'Menu content has not been added yet.', 'Tenant home menu empty state');
+  assertIncludes(tenantHome, 'See the menu for available dishes.', 'Tenant home menu empty state');
   assertIncludes(tenantHome, 'Gallery content has not been added yet.', 'Tenant home gallery empty state');
-  assertIncludes(tenantHome, 'context.isDemoRestaurant', 'Tenant home preserves demo rendering branch');
+  assertIncludes(tenantHome, "enabled.has('MENU')", 'Tenant home requires menu access');
   assertIncludes(tenantMenu, 'getTenantContentWhere(context)', 'Tenant menu uses tenant category filter');
   assertIncludes(tenantMenu, 'getTenantRelationWhere(context)', 'Tenant menu uses tenant item filter');
   assertIncludes(tenantMenu, 'Menu content has not been added yet.', 'Tenant menu empty state');
@@ -1289,7 +1289,7 @@ function checkPlatformClientRestaurantRegistry() {
   assertIncludes(page, 'href={`/r/${restaurant.slug}/order`}', 'Client restaurant registry tenant order link');
   assertIncludes(page, 'href="/platform-admin/demo-restaurant"', 'Client restaurant registry demo reset link');
   assertIncludes(page, 'Demo Restaurant tenant anchor is missing.', 'Client restaurant registry empty state');
-  assertIncludes(page, 'Use future provisioning controls later.', 'Client restaurant registry future provisioning empty copy');
+  assertIncludes(page, 'No restaurants on this page.', 'Client restaurant registry future provisioning empty copy');
   assertNotIncludes(page, 'prisma.restaurant.update', 'Client restaurant registry update mutation');
   assertNotIncludes(page, 'prisma.restaurant.delete', 'Client restaurant registry delete mutation');
 
@@ -1368,8 +1368,8 @@ function checkPlatformClientRestaurantCreate() {
   assertNotIncludes(createAction, 'adminUser', 'Client restaurant create should not create AdminUser');
   assertNotIncludes(createAction, 'gatewayLead', 'Client restaurant create should not touch GatewayLead');
 
-  assertIncludes(page, 'Tenant public route activates after profile/settings initialization.', 'Client restaurant non-demo route pre-init copy');
-  assertIncludes(page, 'Tenant public reads are active; menu/gallery/order content still require later provisioning.', 'Client restaurant initialized tenant route active copy');
+  assertIncludes(page, 'Public access requires an active site, profile, settings and a website grant.', 'Client restaurant non-demo route pre-init copy');
+  assertIncludes(page, 'Access depends on the current grants and settings.', 'Client restaurant initialized tenant route active copy');
   assertIncludes(page, 'restaurant.slug === DEMO_RESTAURANT_SLUG', 'Client restaurant non-demo link guard');
   assertIncludes(page, 'href={`/r/${restaurant.slug}`}', 'Client restaurant demo tenant home link retained');
   assertIncludes(page, 'href={`/r/${restaurant.slug}/menu`}', 'Client restaurant demo tenant menu link retained');
@@ -1501,7 +1501,7 @@ function checkTenantSafeProfileSettingsSchema() {
     assertNotIncludes(initAction, forbidden, `Client restaurant init should not touch ${forbidden}`);
   }
 
-  assertIncludes(page, 'Tenant public reads are active; menu/gallery/order content still require later provisioning.', 'Client restaurant init keeps provisioning boundary copy');
+  assertIncludes(page, 'Access depends on the current grants and settings.', 'Client restaurant init keeps provisioning boundary copy');
   const adminUserBlock = getModelBlock(schema, 'AdminUser');
   const gatewayLeadBlock = getModelBlock(schema, 'GatewayLead');
   assertNotIncludes(adminUserBlock, 'restaurantId', 'Blocked init AdminUser scoping');
@@ -1595,7 +1595,7 @@ function checkTenantStarterContentProvisioning() {
   assertIncludes(tenantGallery, 'getTenantContentWhere(context)', 'Tenant starter content public gallery tenant category read');
   assertIncludes(tenantGallery, 'getTenantRelationWhere(context)', 'Tenant starter content public gallery tenant photo read');
   assertIncludes(tenantOrder, 'ordering is not available yet', 'Tenant starter content non-demo order has unavailable state');
-  assertIncludes(tenantOrder, 'Online ordering must be enabled for this tenant before checkout can accept orders.', 'Tenant starter content non-demo order feature-gated copy');
+  assertIncludes(tenantOrder, 'Online ordering is unavailable.', 'Tenant starter content non-demo order feature-gated copy');
 
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'Tenant starter content should not add provisioning API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Tenant starter content should not add billing API route');
@@ -1754,8 +1754,8 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertIncludes(tenantAdmin, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant admin page verifies DB-backed staff session');
   assertIncludes(tenantAdmin, "redirect(`/r/${params.restaurantSlug}/admin/login`)", 'Tenant admin page redirects unauthenticated staff');
   assertIncludes(tenantAdminLayout, 'bg-neutral-950', 'Tenant admin layout minimal shell styling');
-  assertIncludes(tenantAdmin, 'Restaurant staff access is active', 'Tenant admin minimal dashboard copy');
-  assertIncludes(tenantAdmin, 'Tenant-scoped menu, gallery, profile, settings, staff management, reservations, tables, order status management, kitchen queue operations, inventory management, recipe linkage, supplier records, manual purchase requests, purchase invoice recording, manual purchase invoice payment records, payment settings, payment provider event tracking, read-only operations reports, and tenant audit logs are available now.', 'Tenant admin current modules copy');
+  assertIncludes(tenantAdmin, 'Restaurant overview', 'Tenant admin minimal dashboard copy');
+  assertIncludes(tenantAdmin, "staff.modules.has('GALLERY')", 'Entitled dashboard gallery only');
   assertIncludes(tenantAdminLogin, '/api/restaurant-admin/login', 'Tenant admin login posts to staff login API');
   assertIncludes(tenantAdminLogin, 'restaurantSlug', 'Tenant admin login sends route slug');
   assertNotIncludes(tenantAdmin, 'MenuClient', 'Tenant admin dashboard should not expose menu tools');
@@ -1920,7 +1920,7 @@ function checkTenantMenuGalleryAdmin() {
   assertIncludes(tenantAdmin, 'Open menu', 'Tenant admin dashboard links to menu');
   assertIncludes(tenantAdmin, 'Open gallery', 'Tenant admin dashboard links to gallery');
   assertIncludes(tenantAdmin, 'Open settings', 'Tenant admin dashboard links to settings');
-  assertIncludes(tenantAdmin, 'Assisted ordering, automatic vendor sending, payment reconciliation, external logging/SIEM, alerting, compliance exports, advanced analytics, forecasting, BI exports, scheduled reports, advanced kitchen automation, automatic inventory consumption, advanced staff workflows, billing, domains, email, and WhatsApp automation remain future tenant admin work.', 'Tenant admin dashboard future module boundary');
+  assertNotIncludes(tenantAdmin, "are available now", 'No blanket dashboard claim');
   assertIncludes(tenantMenuPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant menu page verifies staff session');
   assertIncludes(tenantMenuPage, 'staff.restaurantSlug !== params.restaurantSlug', 'Tenant menu page enforces slug boundary');
   assertIncludes(tenantGalleryPage, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant gallery page verifies staff session');
@@ -2159,7 +2159,7 @@ function checkTenantStaffManagementFoundation() {
   assertIncludes(tenantNav, "label: 'Staff'", 'Tenant admin navigation includes Staff');
   assertIncludes(tenantNav, "href: `/r/${restaurantSlug}/admin/staff`", 'Tenant admin navigation staff route');
   assertIncludes(tenantAdmin, 'Open staff', 'Tenant admin dashboard links to staff');
-  assertIncludes(tenantAdmin, 'advanced staff workflows', 'Tenant admin dashboard keeps advanced staff workflows future');
+  assertIncludes(tenantAdmin, "staff.readOnly", 'Dashboard shows read-only status');
   assertNotIncludes(tenantAdmin, 'staff management, billing', 'Tenant admin dashboard should not keep staff management as future work');
 
   assertIncludes(readme, 'Tenant staff management foundation added.', 'README Batch 53 note');
@@ -3881,10 +3881,11 @@ function checkTenantOperationsReportingFoundation() {
     assertIncludes(reportsClient, token, `Tenant reports UI renders ${token}`);
   }
   assertIncludes(helper, "const [statusRows, totalsByCurrency] = await Promise.all", 'Tenant reports helper groups purchase invoice totals separately from status counts');
-  assert(/prisma\.purchaseInvoice\.groupBy\(\{\s*by: \['currency'\]/.test(helper), 'Tenant reports helper groups purchase invoice totals by currency');
+  assertIncludes(helper, 'sum(subtotal::text::numeric)', 'Exact invoice totals');
   assertIncludes(helper, 'totalsByCurrency: totalsByCurrency.map', 'Tenant reports helper returns purchase invoice totals by currency');
   assertIncludes(helper, 'invoiceCount: getCount(row)', 'Tenant reports helper returns invoice counts per currency');
-  assert(/prisma\.purchaseInvoicePayment\.groupBy\(\{\s*by: \['currency'\]/.test(helper), 'Tenant reports helper groups recorded payment amounts by currency');
+  assertIncludes(helper, 'sum(amount::text::numeric)', 'Exact supplier payment totals');
+  assert((helper.match(/GROUP BY currency/g) || []).length >= 3, 'Separate order, payment and invoice currency groups');
   assertIncludes(helper, 'recordedPaymentsByCurrency: normalizedRecordedPaymentsByCurrency', 'Tenant reports helper returns recorded payment totals by currency');
   assertIncludes(helper, 'paymentCount: getCount(row)', 'Tenant reports helper returns payment counts per currency');
   assertIncludes(reportsClient, 'totalsByCurrency', 'Tenant reports UI renders purchase invoice totals by currency');
@@ -5048,11 +5049,8 @@ function checkAdminSeparationAndDemoBranding() {
 
   assertIncludes(publicDemoSource, 'Demo Restaurant', 'Public demo neutral default name');
   assertNotIncludes(publicDemoSource, 'Al Dayaa Al Shamiah Restaurant', 'Public demo Al Dayaa default name');
-  assertIncludes(rootPage, '`/` is the platform/business gateway', 'Gateway architecture copy root');
-  assertIncludes(rootPage, '`/public` is the demo restaurant website', 'Gateway architecture copy public');
-  assertIncludes(rootPage, '`/admin` is the demo restaurant admin', 'Gateway architecture copy admin');
-  assertIncludes(rootPage, '`/platform-admin` is the platform owner admin', 'Gateway architecture copy platform admin');
-  assertIncludes(rootPage, 'Demo Restaurant is the live demo', 'Gateway neutral live demo copy');
+  assertNotIncludes(rootPage, 'platform/business gateway', 'Public copy omits internal routing instructions');
+  assertIncludes(rootPage, 'demoOpen &&', 'Gateway neutral live demo copy');
   assertIncludes(rootPage, 'Package comparison', 'Gateway package placeholder copy retained');
   assertIncludes(rootPage, 'separate quotation', 'Gateway pricing placeholder copy retained');
 

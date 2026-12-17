@@ -1,3 +1,4 @@
+import { demoModules } from '../lib/entitlements';
 import { publishedCatalog } from '../lib/commercial';
 export const dynamic = 'force-dynamic';
 import Link from 'next/link';
@@ -18,12 +19,12 @@ const faqs = [
   {
     question: 'Can we see the live restaurant experience?',
     answer:
-      'Yes. Demo Restaurant is the live demo at /public, with menu, ordering, reservations, gallery, and contact flows available for review.',
+      'Use the demo link when available or ask us for a guided tour.',
   },
   {
     question: 'Does this include subscriptions or payments?',
     answer:
-      'No. Payments, subscription billing, and automatic restaurant provisioning are intentionally outside this batch.',
+      'No. Requesting a proposal does not start a subscription or authorize a charge.',
   },
   {
     question: 'Can modules be customized for a restaurant?',
@@ -74,6 +75,7 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
   const searchParams = await pendingSearchParams;
   const { packages, modules } = await publishedCatalog();
   const initialPackageInterest = packages.find(item => item.id === searchParams.package)?.id || '';
+  const demoOpen = (await demoModules()).has('WEBSITE');
   const labels = Object.fromEntries(modules.map(m => [m.key, m.label]));
 
   return (
@@ -98,23 +100,17 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
               staff-assisted orders, kitchen visibility, inventory, and recipe stock control.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <a
+              {demoOpen && <a
                 href="/public"
                 className="rounded-full bg-[#2f7d5b] px-6 py-3 text-sm font-semibold text-white shadow-lifted transition hover:bg-[#255f48]"
               >
-                View Demo Restaurant live demo
-              </a>
+                Explore the demo restaurant
+              </a>}
               <a
                 href="#request-demo"
                 className="rounded-full border border-white/40 bg-white/12 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white hover:text-secondary"
               >
                 Request customization
-              </a>
-              <a
-                href="#request-demo"
-                className="rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10"
-              >
-                Discuss customization
               </a>
               <a
                 href="#modules"
@@ -144,9 +140,8 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
             {[
               ['Current pressure', 'Manual order taking, changing menus, stock surprises, and weak operational visibility.'],
               ['Product answer', 'A modular restaurant automation system that can start small and expand carefully.'],
-              ['Live proof', 'Demo Restaurant is the live demo, so owners can inspect the real customer flow before discussing customization.'],
-              ['Architecture', '`/` is the platform/business gateway. `/public` is the demo restaurant website. `/admin` is the demo restaurant admin. `/platform-admin` is the platform owner admin.'],
-              ['Next step', 'Capture requirements before adding billing, provisioning, or tenant automation.'],
+              ['Your proposal', 'Compare setup and recurring prices before requesting a quote.'],
+              ['Next step', 'Tell us which services you need and how your restaurant works.'],
             ].map(([title, description]) => (
               <article key={title} className="rounded-lg border border-neutral-200 bg-white p-6 shadow-soft">
                 <h3 className="text-lg font-semibold text-secondary">{title}</h3>
@@ -201,12 +196,12 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
             <p className="mt-5 text-base leading-8 text-white/75">
               Tell us about your restaurant and the services you need. We will review your application before preparing a quote. No account or subscription is created.
             </p>
-            <a
+            {demoOpen && <a
               href="/public"
               className="mt-8 inline-flex rounded-full border border-white/30 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white hover:text-secondary"
             >
-              View Demo Restaurant live demo
-            </a>
+              Explore the demo restaurant
+            </a>}
           </div>
           <GatewayLeadForm key={initialPackageInterest} packages={packages} modules={modules} initialPackageInterest={initialPackageInterest} />
         </div>
@@ -233,12 +228,12 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
         <div className="site-container flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-base font-semibold text-secondary">RestaurantOps Gateway</p>
-            <p className="mt-1 text-sm text-neutral-600">Business gateway foundation for restaurant automation.</p>
+            <p className="mt-1 text-sm text-neutral-600">Menus, orders and restaurant operations in one place.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <a href="/public" className="rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold">
-              Demo Restaurant live demo
-            </a>
+            {demoOpen && <a href="/public" className="rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold">
+              Demo restaurant
+            </a>}
             <a href="#request-demo" className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-white">
               Request customization
             </a>

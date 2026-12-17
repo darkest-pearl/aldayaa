@@ -133,6 +133,7 @@ model Order {
   address             String?
   notes               String?
   totalPrice          Float
+  currency            String?
   status              String                   @default("NEW")
   createdAt           DateTime                 @default(now())
   notifyWhenReady     Boolean                  @default(false)

@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Button from "./Button";
 import MenuItemImage from "./MenuItemImage";
 
-export default function OrderClient({
+import { formatAmount } from '../lib/money';
+
+export default function OrderClient({ currency,
   categories,
   table = null,
   restaurantSlug = null,
@@ -279,7 +281,7 @@ export default function OrderClient({
 
                         <div className="flex items-end justify-between gap-3 sm:flex-col sm:items-end">
                           <p className="font-semibold text-secondary">
-                            AED {item.price.toFixed(2)}
+                            {formatAmount(item.price, currency)}
                           </p>
 
                           <Button
@@ -359,7 +361,7 @@ export default function OrderClient({
                       </div>
 
                       <p className="font-semibold text-secondary">
-                        AED {(item.price * item.quantity).toFixed(2)}
+                        {formatAmount((item.price * item.quantity), currency)}
                       </p>
                     </div>
                   </div>
@@ -367,7 +369,7 @@ export default function OrderClient({
 
                <div className="flex justify-between font-semibold text-lg text-secondary">
                 <span>Total</span>
-                <span>AED {total.toFixed(2)}</span>
+                <span>{formatAmount(total, currency)}</span>
               </div>
               </div>
             )}
@@ -539,7 +541,7 @@ export default function OrderClient({
               <div>
                 <p className="text-sm font-semibold text-secondary">Cart total</p>
                 <p className="text-base font-bold text-secondary">
-                  AED {total.toFixed(2)}
+                  {formatAmount(total, currency)}
                 </p>
               </div>
             </div>
@@ -752,7 +754,7 @@ export default function OrderClient({
               <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/90 p-3 space-y-2 text-sm text-emerald-900 shadow-sm">
                 <p className="font-semibold">Order cancelled successfully.</p>
                 {cancelResult?.fee && (
-                  <p className="text-emerald-800">Cancellation fee: AED {cancelResult.fee}</p>
+                  <p className="text-emerald-800">Cancellation fee: {formatAmount(cancelResult.fee, currency)}</p>
                 )}
               </div>
             )}

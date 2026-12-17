@@ -1,3 +1,4 @@
+import { paymentTotals } from '../../../../lib/money';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { INVENTORY_STOCK_STATUSES, getInventoryStockStatus } from '../../../../lib/inventory';
@@ -104,14 +105,14 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
       where: { restaurantId: staff.restaurantId },
       select: {
         status: true,
-        totalAmount: true,
+        currency: true, totalAmount: true,
         payments: {
           where: {
             restaurantId: staff.restaurantId,
             status: PURCHASE_INVOICE_PAYMENT_STATUSES.RECORDED,
           },
           select: {
-            amount: true,
+            currency: true, amount: true,
             status: true,
           },
         },
@@ -188,10 +189,7 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
     unpaidInvoices: purchaseInvoicePaymentSummaries.filter((summary) => summary.paymentStatus === 'UNPAID').length,
     partiallyPaidInvoices: purchaseInvoicePaymentSummaries.filter((summary) => summary.paymentStatus === 'PARTIALLY_PAID').length,
     paidInvoices: purchaseInvoicePaymentSummaries.filter((summary) => summary.paymentStatus === 'PAID').length,
-    totalRecordedPaymentAmount: purchaseInvoices.reduce(
-      (sum, invoice) => sum + invoice.payments.reduce((paymentSum, payment) => paymentSum + Number(payment.amount || 0), 0),
-      0,
-    ),
+    totalRecordedPaymentAmount: paymentTotals(purchaseInvoices),
   };
   const normalizedPaymentSettings = normalizePaymentSettings(tenantPaymentSettings?.paymentSettings);
   const paymentSettingsSummary = {
@@ -209,10 +207,9 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
       <TenantAdminNav restaurantSlug={params.restaurantSlug} active="overview" staff={staff} />
       <section className="mx-auto grid max-w-6xl gap-4 px-4 py-6 md:grid-cols-2">
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-5 text-sm leading-6 text-emerald-950 md:col-span-2">
-          <span className="font-semibold">Restaurant staff access is active.</span> Tenant-scoped menu, gallery, profile, settings, staff management, reservations, tables, order status management, kitchen queue operations, inventory management, recipe linkage, supplier records, manual purchase requests, purchase invoice recording, manual purchase invoice payment records, payment settings, payment provider event tracking, read-only operations reports, and tenant audit logs are available now.
+          {staff.readOnly ? 'Read-only access while service is paused.' : 'Restaurant overview'}
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Menu management</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Manage categories, dishes, pricing, availability, recommendations, signature items, and image URLs for this tenant only.
@@ -224,8 +221,8 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
             Open menu
           </a>
         </div>
+        {staff.modules.has('GALLERY') && (
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Gallery management</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Manage gallery categories and photo metadata for this tenant. Upload storage remains a future enhancement.
@@ -237,8 +234,8 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
             Open gallery
           </a>
         </div>
+        )}
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Profile and settings</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Manage public profile metadata, contact links, brand colors, display hours, and cancellation settings for this tenant only.
@@ -251,7 +248,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Staff management</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             OWNER users can create, update, deactivate, and manually reset passwords for RestaurantUser records in this tenant only.
@@ -264,7 +260,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Reservations</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             View bookings and update reservation status for this tenant only. No messaging, ordering, or payment workflow is triggered.
@@ -277,7 +272,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Tables</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Create and manage table labels, zones, seats, active state, QR token references, and tenant QR order links for this tenant only.
@@ -290,7 +284,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Orders</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             View tenant orders and update order status for this restaurant. This is a read/status management foundation; public tenant ordering creates orders only when ONLINE_ORDERING is enabled.
@@ -303,7 +296,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Kitchen queue</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Monitor the active prep queue and update kitchen order status for this tenant only. Completed and cancelled orders are excluded.
@@ -334,7 +326,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Inventory</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Manage inventory items and low-stock visibility for this tenant only. Manual inventory movements are tracked without order or recipe automation.
@@ -361,7 +352,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Recipes</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Link menu items to tenant inventory ingredients for recipe visibility and estimated cost. No automatic stock depletion or order consumption is triggered.
@@ -388,7 +378,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Suppliers</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Manage vendor contact records for this tenant. Supplier records are internal references only; nothing is sent automatically.
@@ -405,7 +394,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Purchase requests</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Review low-stock inventory, create manual purchase request drafts, and receive full requests. Manual receiving increases stock and creates movement history.
@@ -432,7 +420,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Purchase invoices</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Record supplier invoice details, manual line totals, and manual payment records for this tenant. Invoice payment records do not process real payments.
@@ -468,7 +455,7 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
             </div>
             <div className="rounded-md bg-neutral-50 px-3 py-2">
               <span className="block text-xs font-semibold uppercase tracking-normal text-neutral-500">Recorded payments</span>
-              <span className="text-lg font-semibold">AED {paymentCounters.totalRecordedPaymentAmount.toFixed(2)}</span>
+              <span className="text-lg font-semibold">{paymentCounters.totalRecordedPaymentAmount.join(' / ') || 'No recorded payments'}</span>
             </div>
           </div>
           <a
@@ -479,7 +466,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </a>
         </div>
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm md:col-span-2">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Payment settings</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             Configure planned provider readiness for this tenant only. No real payment processing is enabled. No provider secrets are stored in the database.
@@ -507,8 +493,7 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
         </div>
         {canViewPaymentEvents ? (
           <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm md:col-span-2">
-            <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
-            <h2 className="mt-2 text-xl font-semibold">Payment events</h2>
+              <h2 className="mt-2 text-xl font-semibold">Payment events</h2>
             <p className="mt-2 text-sm leading-6 text-neutral-600">
               View sanitized provider event idempotency records scoped to this tenant. No webhook endpoint is active.
               No real payment processing occurs.
@@ -526,7 +511,6 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
           </div>
         ) : null}
         <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm md:col-span-2">
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
           <h2 className="mt-2 text-xl font-semibold">Reports</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">
             View read-only period summaries for orders, reservations, kitchen, inventory, recipes, purchase requests,
@@ -541,8 +525,7 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
         </div>
         {canViewAuditLogs ? (
           <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm md:col-span-2">
-            <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Available now</p>
-            <h2 className="mt-2 text-xl font-semibold">Audit logs</h2>
+              <h2 className="mt-2 text-xl font-semibold">Audit logs</h2>
             <p className="mt-2 text-sm leading-6 text-neutral-600">
               Review tenant-scoped staff admin activity for important writes. Audit logs are read-only and do not connect
               to external logging, SIEM, alerting, email, or WhatsApp workflows.
@@ -559,9 +542,7 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
             </a>
           </div>
         ) : null}
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950 md:col-span-2">
-          Assisted ordering, automatic vendor sending, payment reconciliation, external logging/SIEM, alerting, compliance exports, advanced analytics, forecasting, BI exports, scheduled reports, advanced kitchen automation, automatic inventory consumption, advanced staff workflows, billing, domains, email, and WhatsApp automation remain future tenant admin work.
-        </div>
+
       </section>
     </main>
   );

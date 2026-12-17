@@ -50,12 +50,12 @@ export default async function TenantMenuPage({ params: pendingParams }) {
       </div>
 
       {hasItems ? (
-        <MenuClient categories={categories} />
+        <MenuClient currency={context.profile.currency} categories={categories} />
       ) : (
         <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50 p-8 text-center">
           <p className="text-lg font-semibold text-amber-950">Menu content has not been added yet.</p>
           <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-amber-900">
-            This tenant has initialized profile/settings, but menu provisioning is still a later platform step.
+            Please check back for our latest dishes.
           </p>
         </div>
       )}
