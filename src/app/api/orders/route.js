@@ -1,3 +1,7 @@
+import { orderAmount } from '../../../lib/money';
+import { demoWrite } from '../../../lib/demo-write';
+import { demoDenied } from '../../../lib/entitlements';
+import { renderModules, publicWrite } from '../../../lib/entitlements';
 import { demoAcceptsPublicRequests } from '../../../lib/restaurants';
 import { publicRestaurant } from '../../../lib/tenant-policy';
 import { checkOrigin, readBody } from '../../../lib/request-policy';
@@ -63,7 +67,7 @@ async function resolveOrderCreationContext(restaurantSlug) {
   const normalizedSlug = normalizeOrderRestaurantSlug(restaurantSlug);
 
   if (!normalizedSlug || normalizedSlug === DEMO_RESTAURANT_SLUG) {
-    if (!await demoAcceptsPublicRequests()) return { error: failure('Restaurant unavailable', 404) };
+    if (!await demoAcceptsPublicRequests('ONLINE_ORDERING')) return { error: failure('Restaurant unavailable', 404) };
     return {
       isDemoRestaurant: true,
       restaurantId: DEMO_RESTAURANT_SLUG,
@@ -76,7 +80,7 @@ async function resolveOrderCreationContext(restaurantSlug) {
     select: { id: true, slug: true, status: true },
   });
 
-  if (!publicRestaurant(restaurant)) {
+  if (!publicRestaurant(restaurant) || !(await renderModules(restaurant.id)).has('ONLINE_ORDERING')) {
     return {
       error: failure('Restaurant online ordering is not available', 404),
     };
@@ -85,7 +89,7 @@ async function resolveOrderCreationContext(restaurantSlug) {
   const [profile, settings] = await Promise.all([
     prisma.restaurantProfile.findUnique({
       where: { restaurantId: restaurant.id },
-      select: { id: true, enabledFeatures: true },
+      select: { id: true, currency: true, enabledFeatures: true },
     }),
     prisma.restaurantSettings.findUnique({
       where: { restaurantId: restaurant.id },
@@ -114,6 +118,8 @@ async function resolveOrderCreationContext(restaurantSlug) {
 
 /* ----------------------------- GET (Admin Only) ----------------------------- */
 export async function GET(request) {
+  const unavailable = await demoDenied('ONLINE_ORDERING');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const orders = await prisma.order.findMany({
@@ -225,10 +231,8 @@ export async function POST(request) {
       };
     });
 
-    const totalPrice = orderItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
+    const currency = orderContext.profile.currency;
+    const totalPrice = orderAmount(orderItems, currency);
 
     // generate UNIQUE reference
     const reference = generateReference();
@@ -249,7 +253,7 @@ export async function POST(request) {
       notes: parsed.data.notes || null,
       paidOnline,
       notifyWhenReady: orderNotifyWhenReady,
-      totalPrice,
+      currency, totalPrice,
       tableId: tableContext?.id || null,
       tableLabel: tableContext?.label || null,
       tableSlug: tableContext?.slug || null,
@@ -261,16 +265,17 @@ export async function POST(request) {
     };
 
     // create order
-    const order = await prisma.order.create({
+    const order = await publicWrite(orderContext.restaurantId, tableContext ? 'TABLE_QR_ORDERING' : 'ONLINE_ORDERING', (prisma) => prisma.order.create({
       data: orderContext.isDemoRestaurant ? withDemoRestaurantData(orderData) : orderData,
       include: { items: true },
-    });
+    }));
 
     return success({
       order,
       reference, // send to client for display
     });
   } catch (error) {
+    if (error?.code === 'FORBIDDEN') return failure('Restaurant unavailable', 403);
     console.error("Order POST error:");
     return failure("Unable to place order", 500);
   }
@@ -278,6 +283,8 @@ export async function POST(request) {
 
 /* ----------------------------- PUT (Admin Only) ----------------------------- */
 export async function PUT(request) {
+  const unavailable = await demoDenied('ONLINE_ORDERING');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -307,17 +314,17 @@ export async function PUT(request) {
       );
     }
 
-    const order = await prisma.order.update({
+    const order = await demoWrite(request, 'ONLINE_ORDERING', (prisma) => prisma.order.update({
       where: { id: parsed.data.id, status: existingOrder.status, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({ status: parsed.data.status }),
-    });
+    }));
 
     if (
       existingOrder.status !== ORDER_STATUSES.COMPLETED &&
       order.status === ORDER_STATUSES.COMPLETED &&
       order.deliveryType === "PICKUP" &&
       order.notifyWhenReady === true &&
-      order.phone
+      order.phone && !await demoDenied('CONTACT_WHATSAPP')
     ) {
       try {
         await sendWhatsAppMessage(
@@ -341,6 +348,8 @@ export async function PUT(request) {
 
 /* ----------------------------- DELETE (Admin Only) ----------------------------- */
 export async function DELETE(request) {
+  const unavailable = await demoDenied('ONLINE_ORDERING');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -358,10 +367,10 @@ export async function DELETE(request) {
     });
     if (!existingOrder) return failure('Order not found', 404);
 
-    await prisma.$transaction([
-      prisma.orderItem.deleteMany({ where: withDemoRestaurantWhere({ orderId: parsed.data.id }) }),
-      prisma.order.deleteMany({ where: withDemoRestaurantWhere({ id: parsed.data.id }) }),
-    ]);
+    await demoWrite(request, 'ONLINE_ORDERING', async (prisma) => {
+      await prisma.orderItem.deleteMany({ where: withDemoRestaurantWhere({ orderId: parsed.data.id }) });
+      await prisma.order.deleteMany({ where: withDemoRestaurantWhere({ id: parsed.data.id }) });
+    });
 
     return success({});
   } catch (error) {

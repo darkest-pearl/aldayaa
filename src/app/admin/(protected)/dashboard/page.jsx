@@ -1,3 +1,4 @@
+import { demoModules } from '../../../../lib/entitlements';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getAdminFromRequest } from '../../../../lib/auth';
@@ -37,7 +38,7 @@ function getDubaiDayRange() {
 }
 
 
-async function getStats() {
+async function getStats(showGallery) {
   const { startUtc, endUtc } = getDubaiDayRange();
 
   const [reservationsToday, ordersToday, menuCount, photoCount] = await Promise.all([
@@ -59,7 +60,7 @@ async function getStats() {
     }),
 
     prisma.menuItem.count({ where: withDemoRestaurantWhere() }),
-    prisma.photo.count({ where: withDemoRestaurantWhere() }),
+    showGallery ? prisma.photo.count({ where: withDemoRestaurantWhere() }) : null,
   ]);
 
   const latestReservations = await prisma.reservation.findMany({
@@ -103,8 +104,10 @@ async function getStats() {
 }
 
 export default async function DashboardPage() {
+  const modules = await demoModules();
+  if (!modules.has('INSIGHTS')) return <p>Demo reports are unavailable.</p>;
   const admin = await getAdminFromRequest(await cookies());
   if (!admin) redirect('/admin/login');
-  const stats = await getStats();
+  const stats = await getStats(modules.has('GALLERY'));
   return <DashboardClient stats={stats} />;
 }

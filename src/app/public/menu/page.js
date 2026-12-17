@@ -1,3 +1,4 @@
+import { getRestaurantProfile } from '../../../lib/restaurant-profile';
 export const dynamic = "force-dynamic";
 
 import Section from '../../../components/Section';
@@ -23,6 +24,7 @@ async function getMenu() {
 }
 
 export default async function MenuPage() {
+  const profile = await getRestaurantProfile();
   const categories = await getMenu();
 
   return (
@@ -39,7 +41,7 @@ export default async function MenuPage() {
         </p>
       </div>
 
-      <MenuClient categories={categories} />
+      <MenuClient currency={profile.currency} categories={categories} />
     </Section>
   );
 }

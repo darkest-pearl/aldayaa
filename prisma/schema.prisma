@@ -7,6 +7,8 @@ datasource db {
 }
 
 model Restaurant {
+  grants ModuleGrant[]
+  commercialEvents CommercialAudit[]
   id                String               @id @default(cuid())
   name              String
   slug              String               @unique
@@ -131,6 +133,7 @@ model Order {
   address             String?
   notes               String?
   totalPrice          Float
+  currency            String?
   status              String                   @default("NEW")
   createdAt           DateTime                 @default(now())
   notifyWhenReady     Boolean                  @default(false)
@@ -563,6 +566,11 @@ model Announcement {
 }
 
 model GatewayLead {
+  packageVersionId String?
+  packageVersion PackageVersion? @relation(fields: [packageVersionId], references: [id], onDelete: Restrict)
+  requestedModules String[] @default([])
+  indicativePricing Json?
+  @@index([packageVersionId])
   id                String    @id @default(cuid())
   restaurantName    String
   contactName       String
@@ -587,4 +595,79 @@ model RequestLimit {
   expiresAt DateTime @db.Timestamptz(3)
 
   @@index([expiresAt])
+}
+
+
+model CommercialModule {
+  key String @id
+  label String
+  description String
+  availability String
+  required Boolean @default(false)
+  dependencies String[]
+  grants ModuleGrant[]
+}
+
+model CommercialPackage {
+  id String @id @default(cuid())
+  revision Int
+  archived Boolean @default(false)
+  versions PackageVersion[]
+  updatedAt DateTime @updatedAt
+  @@index([archived, updatedAt])
+}
+
+model PackageVersion {
+  id String @id @default(cuid())
+  packageId String
+  package CommercialPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  number Int
+  name String
+  description String
+  included String[]
+  options Json
+  currency String
+  setup BigInt
+  monthly BigInt
+  annual BigInt
+  available Boolean
+  published Boolean
+  createdAt DateTime @default(now())
+  applications GatewayLead[]
+  grants ModuleGrant[]
+  @@unique([packageId, number])
+}
+
+model ModuleGrant {
+  id String @id @default(cuid())
+  restaurantId String
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  moduleKey String
+  module CommercialModule @relation(fields: [moduleKey], references: [key], onDelete: Restrict)
+  source String
+  reason String
+  actorId String
+  versionId String?
+  version PackageVersion? @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  startsAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime? @db.Timestamptz(3)
+  state String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([restaurantId, state, moduleKey, startsAt])
+  @@index([restaurantId, createdAt, id])
+  @@index([moduleKey])
+  @@index([versionId])
+}
+
+model CommercialAudit {
+  id String @id @default(cuid())
+  restaurantId String?
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  actorId String
+  action String
+  subject String
+  detail Json
+  createdAt DateTime @default(now())
+  @@index([restaurantId, createdAt, id])
 }

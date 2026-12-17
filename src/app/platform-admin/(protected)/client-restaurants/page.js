@@ -1,3 +1,4 @@
+import { publicModules } from '../../../../lib/entitlements';
 import NewPasswordInput from '../../../../components/NewPasswordInput';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -18,13 +19,14 @@ import {
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Client Restaurants | Platform Admin' };
 
-async function getClientRestaurants() {
+async function getClientRestaurants(page) {
   if (!process.env.DATABASE_URL) {
     return [];
   }
 
   try {
     const restaurants = await prisma.restaurant.findMany({
+      skip: page * 20, take: 21,
       include: {
         _count: {
           select: {
@@ -43,7 +45,7 @@ async function getClientRestaurants() {
       },
       orderBy: [
         { createdAt: 'asc' },
-        { name: 'asc' },
+        { name: 'asc' }, { id: 'asc' },
       ],
     });
 
@@ -92,14 +94,15 @@ function SetupPill({ ready, children }) {
   );
 }
 
-function TenantActionLinks({ restaurant }) {
+async function TenantActionLinks({ restaurant }) {
+  const modules = await publicModules(restaurant.id);
   const tenantHref = `/r/${restaurant.slug}`;
   const fullyInitialized = restaurant.hasProfile && restaurant.hasSettings;
 
-  if (restaurant.slug !== DEMO_RESTAURANT_SLUG && !fullyInitialized) {
+  if (!fullyInitialized || !modules.has('WEBSITE')) {
     return (
       <div className="max-w-xs rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-        Tenant public route activates after profile/settings initialization.
+        Public access requires an active site, profile, settings and a website grant.
       </div>
     );
   }
@@ -112,19 +115,19 @@ function TenantActionLinks({ restaurant }) {
       >
         Public site
       </Link>
-      <Link
+      {modules.has('MENU') && <Link
         href={`/r/${restaurant.slug}/menu`}
         className="rounded-md border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-800 transition hover:border-emerald-800 hover:text-emerald-800"
       >
         Menu
-      </Link>
-      <Link
+      </Link>}
+      {modules.has('GALLERY') && <Link
         href={`/r/${restaurant.slug}/gallery`}
         className="rounded-md border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-800 transition hover:border-emerald-800 hover:text-emerald-800"
       >
         Gallery
-      </Link>
-      {restaurant.slug === DEMO_RESTAURANT_SLUG ? (
+      </Link>}
+      {modules.has('ONLINE_ORDERING') ? (
         <Link
           href={`/r/${restaurant.slug}/order`}
           className="rounded-md border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-800 transition hover:border-emerald-800 hover:text-emerald-800"
@@ -160,7 +163,7 @@ function InitializationControls({ restaurant }) {
   if (fullyInitialized) {
     return (
       <p className="text-sm font-semibold text-emerald-800">
-        Profile/settings initialized. Tenant public reads are active; menu/gallery/order content still require later provisioning.
+        Profile/settings initialized. Access depends on the current grants and settings.
       </p>
     );
   }
@@ -183,7 +186,7 @@ function InitializationControls({ restaurant }) {
   );
 }
 
-function StarterContentControls({ restaurant }) {
+async function StarterContentControls({ restaurant }) {
   const isDemoRestaurant = restaurant.slug === DEMO_RESTAURANT_SLUG;
   const fullyInitialized = restaurant.hasProfile && restaurant.hasSettings;
   const starterContentReady = restaurant.hasStarterMenu && restaurant.hasStarterGallery;
@@ -204,10 +207,17 @@ function StarterContentControls({ restaurant }) {
     );
   }
 
+  if (restaurant.slug !== DEMO_RESTAURANT_SLUG) {
+    const modules = await publicModules(restaurant.id);
+    if (!modules.has('MENU') || !modules.has('GALLERY')) {
+      return <p>Starter content requires both menu and gallery access.</p>;
+    }
+  }
+
   if (starterContentReady) {
     return (
       <p className="text-sm font-semibold text-emerald-800">
-        Starter menu/gallery content is provisioned. Ordering remains disabled for non-demo tenants.
+        Starter menu/gallery content is provisioned. Ordering requires separate access.
       </p>
     );
   }
@@ -268,7 +278,7 @@ function TenantAdminAccessStatus({ restaurant }) {
   return (
     <div className="space-y-3">
       <p className="text-sm font-semibold text-amber-900">
-        Schema boundary added; tenant admin creation is ready for first OWNER access.
+        Ready for first owner setup.
       </p>
       <p className="max-w-3xl text-sm leading-6 text-neutral-600">
         Creates restaurant-scoped admin access only. Does not send email, enable billing, or create ordering setup.
@@ -513,9 +523,7 @@ function EmptyState() {
     <section className="rounded-lg border border-dashed border-amber-300 bg-amber-50 p-8 text-center shadow-sm">
       <p className="text-lg font-semibold text-amber-950">Demo Restaurant tenant anchor is missing.</p>
       <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-amber-900">
-        The registry is backed by the Restaurant table, but no restaurants were returned.{' '}
-        {'Use future provisioning controls later.'} This page is read-only for now and will not create tenants
-        automatically.
+        No restaurants on this page. Check the page number or create a restaurant.
       </p>
     </section>
   );
@@ -526,7 +534,8 @@ export default async function ClientRestaurantsRegistryPage({ searchParams: pend
   if (!admin) redirect('/admin/login');
   if (admin.role !== 'ADMIN') redirect('/admin/dashboard');
   const searchParams = await pendingSearchParams;
-  const restaurants = await getClientRestaurants();
+  const page = Math.min(500, Math.max(0, parseInt(searchParams.page, 10) || 0));
+  const restaurants = await getClientRestaurants(page);
   const error = typeof searchParams.error === 'string' ? searchParams.error : null;
   const created = typeof searchParams.created === 'string' ? searchParams.created : null;
   const initialized = typeof searchParams.initialized === 'string' ? searchParams.initialized : null;
@@ -539,12 +548,10 @@ export default async function ClientRestaurantsRegistryPage({ searchParams: pend
         <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Platform restaurant registry</p>
         <h1 className="mt-2 text-3xl font-semibold text-neutral-950">Client Restaurants</h1>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-neutral-600">
-          This registry shows restaurant tenant anchors from the Restaurant table. The Demo Restaurant tenant anchor is
-          expected here first, with links to its tenant-style public routes.
+          Review restaurant setup, owner access and enabled public pages.
         </p>
         <p className="mt-4 max-w-3xl rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm leading-6 text-neutral-700">
-          Create is limited to Restaurant tenant anchor records. Edit/delete/provisioning, custom domains, billing, and
-          subscription management remain future platform work.
+          Initialize the restaurant profile and settings, then review grants under Packages before adding starter content.
         </p>
       </section>
 
@@ -570,10 +577,14 @@ export default async function ClientRestaurantsRegistryPage({ searchParams: pend
 
       <section className="space-y-4">
         {restaurants.length ? (
-          restaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} />)
+          restaurants.slice(0, 20).map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} />)
         ) : (
           <EmptyState />
         )}
+        <div className="flex gap-5">
+          {page > 0 && <Link href={'?page=' + (page - 1)}>Previous restaurants</Link>}
+          {restaurants.length > 20 && <Link href={'?page=' + (page + 1)}>Next restaurants</Link>}
+        </div>
       </section>
     </div>
   );

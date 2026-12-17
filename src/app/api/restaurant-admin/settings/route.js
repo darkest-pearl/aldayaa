@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -133,7 +134,7 @@ export async function PUT(request) {
         }
       : fallbackDisplayHours;
 
-    const settings = await prisma.restaurantSettings.update({
+    const settings = await tenantWrite(staff, (prisma) => prisma.restaurantSettings.update({
       where: { restaurantId: staff.restaurantId },
       data: {
         openingTime: parsed.data.openingTime,
@@ -144,7 +145,7 @@ export async function PUT(request) {
         workingHoursByDay: JSON.stringify(normalizedWorkingHours),
         displayHours: JSON.stringify(nextDisplayHours),
       },
-    });
+    }));
 
     await createTenantAuditLog({
       staff,

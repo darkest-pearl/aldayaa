@@ -40,3 +40,30 @@ export function lineMinor(quantity, cost, currency) {
   if (product % 1000000n) invalid();
   return bounded(product / 1000000n);
 }
+
+export function formatAmount(value, code) {
+  const digits = precision(code);
+  if (digits === null) return (code || 'Currency unknown') + ' ' + String(value);
+  return code + ' ' + new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function paymentTotals(invoices) {
+  const totals = new Map();
+  for (const invoice of invoices) {
+    for (const payment of invoice.payments) {
+      if (payment.status !== 'RECORDED') continue;
+      const code = payment.currency;
+      if (totals.get(code) === null) continue;
+      try { totals.set(code, (totals.get(code) ?? 0n) + minor(payment.amount, code)); }
+      catch { totals.set(code, null); }
+    }
+  }
+  return [...totals].map(([code, value]) => value === null
+    ? (code || 'Unknown currency') + ' requires review' : code + ' ' + displayMinor(value, code));
+}
+
+export function orderAmount(items, currency) {
+  return legacyAmount(items.reduce((sum, item) => sum + lineMinor(item.quantity, item.price, currency), 0n), currency);
+}

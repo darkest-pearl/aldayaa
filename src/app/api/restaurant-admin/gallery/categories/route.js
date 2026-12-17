@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -46,12 +47,12 @@ export async function POST(request) {
     }
 
     const staff = await requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true });
-    const category = await prisma.galleryCategory.create({
+    const category = await tenantWrite(staff, (prisma) => prisma.galleryCategory.create({
       data: {
         restaurantId: staff.restaurantId,
         name: parsed.data.name,
       },
-    });
+    }));
     return success({ category });
   } catch (error) {
     return handleApiError(error);

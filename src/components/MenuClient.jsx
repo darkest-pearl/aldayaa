@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import MenuItemImage from './MenuItemImage';
 
-export default function MenuClient({ categories }) {
+import { formatAmount } from '../lib/money';
+
+export default function MenuClient({ currency, categories }) {
   const [active, setActive] = useState('all');
   const items =
     active === 'all'
@@ -56,7 +58,7 @@ export default function MenuClient({ categories }) {
                   <p className="text-sm text-neutral-700 leading-relaxed">{item.description}</p>
                 </div>
                 <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-secondary">
-                  AED {item.price.toFixed(2)}
+                  {formatAmount(item.price, currency)}
                 </span>
               </div>
               <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">{item.category}</p>

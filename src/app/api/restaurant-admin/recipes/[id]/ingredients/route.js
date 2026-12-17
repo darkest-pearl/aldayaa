@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -136,14 +137,14 @@ export async function POST(request, { params: pendingParams }) {
 
     let ingredient;
     try {
-      ingredient = await prisma.menuItemIngredient.create({
+      ingredient = await tenantWrite(staff, (prisma) => prisma.menuItemIngredient.create({
         data: {
           ...toIngredientData(parsed.data),
           menuItemId: params.id,
           restaurantId: staff.restaurantId,
         },
         include: { inventoryItem: true },
-      });
+      }));
     } catch (error) {
       if (isPrismaUniqueConstraintError(error)) {
         return failure('This inventory item is already mapped to the selected menu item', 409);
@@ -198,7 +199,7 @@ export async function PUT(request, { params: pendingParams }) {
       if (duplicate) return failure('This inventory item is already mapped to the selected menu item', 409);
     }
 
-    const updateResult = await prisma.menuItemIngredient.updateMany({
+    const updateResult = await tenantWrite(staff, (prisma) => prisma.menuItemIngredient.updateMany({
       where: {
         id: parsed.data.ingredientId,
         menuItemId: params.id,
@@ -210,7 +211,7 @@ export async function PUT(request, { params: pendingParams }) {
         ...(parsed.data.unit !== undefined ? { unit: normalizeRecipeIngredientUnit(parsed.data.unit) } : {}),
         ...(parsed.data.notes !== undefined ? { notes: normalizeOptionalText(parsed.data.notes) } : {}),
       },
-    });
+    }));
 
     if (updateResult.count !== 1) return failure('Recipe ingredient mapping not found', 404);
 
@@ -240,13 +241,13 @@ export async function DELETE(request, { params: pendingParams }) {
     const existing = await findTenantIngredient(parsed.data.ingredientId, params.id, staff.restaurantId);
     if (!existing) return failure('Recipe ingredient mapping not found', 404);
 
-    const deleted = await prisma.menuItemIngredient.deleteMany({
+    const deleted = await tenantWrite(staff, (prisma) => prisma.menuItemIngredient.deleteMany({
       where: {
         id: parsed.data.ingredientId,
         menuItemId: params.id,
         restaurantId: staff.restaurantId,
       },
-    });
+    }));
     if (deleted.count !== 1) return failure('Recipe ingredient mapping not found', 404);
 
     return success({ ingredient: normalizeMenuItemIngredient(existing) });

@@ -1,3 +1,4 @@
+import { demoDenied } from '../../../../../../lib/entitlements';
 export const dynamic = "force-dynamic";
 import { requireAdmin } from '../../../../../../lib/auth';
 import { failure, handleApiError, success } from '../../../../../../lib/api-response';
@@ -9,6 +10,8 @@ import { calculateRecipeConsumptionForOrder } from '../../../../../../lib/recipe
 import { getDemoRestaurantFilter, withDemoRestaurantWhere } from '../../../../../../lib/restaurants';
 
 export async function GET(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('RECIPE_CONSUMPTION');
+  if (unavailable) return unavailable;
   const params = await pendingParams;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);

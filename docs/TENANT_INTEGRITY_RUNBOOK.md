@@ -83,7 +83,7 @@ The [route inventory](ROUTE_INVENTORY.md) covers public, demo, platform and tena
 - Nine composite parent indexes support the new references. Existing child ID indexes can narrow lookups by globally unique parent ID. Added category and order-line indexes cover joins. Removed redundant prefixes. Compare query plans, lock waits, index size and write latency on representative data.
 - Orders and inventory movements use 50-row pages with descending creation time and ID, a single lookahead row and tenant-first indexes. The cursor is a sort boundary. Order status and context are server-side. Search, date and summary controls operate on loaded orders. Stock history supports itemId at the API. Kitchen, reservations, inventory catalog, procurement, registry and reports still need bounded server queries and load tests.
 - Keep conditional stock updates, receiving, payment recording and recipe application in their existing transactions. Payment recording updates the tenant-scoped invoice timestamp inside the serializable transaction before summing payments. Overlapping attempts contend on that row and validation failures roll back the timestamp. Verify one successful application under concurrent calls and compare resulting stock and balances. Regression tests cover selected races and foreign links. They do not establish capacity or exhaustive coverage.
-- Batch 78 should centralize an action-to-role policy with mandatory tenant context for pages, API handlers, server actions and jobs. Revalidate state inside critical writes, add transition and stale-session tests, narrow sensitive reads, align navigation and enforce an explicit entitlement ledger only after the commercial grant model is approved. Continue to prohibit Git preview builds with shared live credentials.
+- Batch 78 adds explicit grants and transaction checks. Follow the [lock protocol](COMMERCIAL_ACCESS.md#concurrency-and-performance) for status, grant and operational changes. Continue to prohibit Git preview builds with shared live credentials.
 
 ## Final correction gates
 
@@ -92,3 +92,18 @@ Migration 29 revokes diagnostic view grants from PUBLIC and all non-owner grante
 Critical staff transactions acquire shared restaurant then account locks and recheck lifecycle, role, activation and session version before writing. Status changes must lock the restaurant first. PAUSED owners retain business reads. Reserve a separate billing recovery path for them. Customer tracking during pause remains denied pending approval.
 
 New supplier invoice and payment inputs must use supported currencies and whole minor units. See src/lib/money.js for the currency list, 15-digit minor-unit cap and exact line extension rule. Currency is fixed after invoice creation. Historical Float columns are unchanged. Reconcile incompatible legacy balances separately. Invalid units fail before payment insertion.
+
+## Batch 78 ownership additions
+
+Migration 30 extends the 28-model baseline to 33. See [commercial compatibility and recovery](COMMERCIAL_ACCESS.md#additive-migration-and-compatibility). Keep the Batch 77 preflight and catalog checks. Verify the following additional boundaries after migration.
+
+| Model | Scope and references |
+| --- | --- |
+| CommercialModule | Global stable key. Configuration preferences alone confer no rights |
+| CommercialPackage | Global current revision and archive state |
+| PackageVersion | Global package FK with RESTRICT, unique package and revision. Immutable rows |
+| ModuleGrant | Mandatory restaurant and module, optional package version. All three FKs restrict deletion. Historical actor ID is evidence only |
+| CommercialAudit | Restaurant FK with RESTRICT for tenant grants. Global package actions use null. Actor and subject are historical identifiers. Immutable rows |
+| GatewayLead (existing) | Optional version FK with RESTRICT. Application selections and indicative price retain the submitted context. No inferred owner |
+
+The grant service locks the restaurant exclusively and writes its parent tuple. Business writers share-lock and recheck current authority before mutations. Restrict direct data changes that could bypass this protocol. There is no data migration from enabledFeatures.

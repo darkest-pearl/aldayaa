@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -93,12 +94,12 @@ export async function PUT(request) {
       notes: parsed.data.notes === undefined ? previousPaymentSettings.notes : parsed.data.notes,
     });
 
-    const updated = await prisma.restaurantSettings.updateMany({
+    const updated = await tenantWrite(staff, (prisma) => prisma.restaurantSettings.updateMany({
       where: { restaurantId: staff.restaurantId },
       data: {
         paymentSettings: serializePaymentSettings(nextPaymentSettings),
       },
-    });
+    }));
 
     if (updated.count !== 1) {
       return failure('Restaurant settings are not initialized for this tenant', 404);

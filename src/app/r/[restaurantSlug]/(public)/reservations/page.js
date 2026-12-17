@@ -12,7 +12,7 @@ export const metadata = {
 
 export default async function TenantReservationsPage({ params: pendingParams }) {
   const params = await pendingParams;
-  const context = await getTenantRestaurantContext(params);
+  const context = await getTenantRestaurantContext(params, 'RESERVATIONS');
   if (!isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.RESERVATIONS)) notFound();
 
   if (context.restaurant.status === 'ARCHIVED') {

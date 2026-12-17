@@ -12,7 +12,7 @@ export async function POST(request) {
   if (!proof.success) return failure('Order not found', 404);
 
   try {
-    if (!await demoAcceptsPublicRequests()) return failure('Order not found', 404);
+    if (!await demoAcceptsPublicRequests('ONLINE_ORDERING')) return failure('Order not found', 404);
     const order = await prisma.order.findFirst({
       where: withDemoRestaurantWhere(proof.data),
       select: { reference: true, status: true, createdAt: true, deliveryType: true },

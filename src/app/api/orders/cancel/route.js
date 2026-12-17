@@ -1,3 +1,4 @@
+import { publicWrite } from '../../../../lib/entitlements';
 import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { demoOrderProof } from '../../../../lib/demo-order-support';
@@ -13,7 +14,7 @@ export async function POST(request) {
     const proof = demoOrderProof.safeParse(body);
     if (!proof.success) return failure('Order not found', 404);
 
-    if (!await demoAcceptsPublicRequests()) return failure('Order not found', 404);
+    if (!await demoAcceptsPublicRequests('ONLINE_ORDERING')) return failure('Order not found', 404);
     const order = await prisma.order.findFirst({
       where: withDemoRestaurantWhere(proof.data),
       select: { id: true, createdAt: true, status: true, paidOnline: true },
@@ -32,10 +33,10 @@ export async function POST(request) {
       return failure('Order already in progress', 400);
     if (minutesSincePlaced > 30) return failure('Orders can only be canceled within 30 minutes', 400);
 
-    const updated = await prisma.order.updateMany({
+    const updated = await publicWrite('demo-restaurant', 'ONLINE_ORDERING', (prisma) => prisma.order.updateMany({
       where: withDemoRestaurantWhere({ ...proof.data, id: order.id, status: order.status, paidOnline: order.paidOnline }),
       data: { status: 'CANCELLED' },
-    });
+    }));
 
     if (updated.count !== 1) return failure('Order not found', 404);
 
@@ -46,6 +47,7 @@ export async function POST(request) {
 
     return success(data);
   } catch (error) {
+    if (error?.code === 'FORBIDDEN') return failure('Restaurant unavailable', 403);
     console.error('Order cancellation error:');
     return failure('Unable to cancel order', 500);
   }

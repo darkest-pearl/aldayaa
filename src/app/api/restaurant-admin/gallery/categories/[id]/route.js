@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -33,10 +34,10 @@ export async function PUT(request, { params: pendingParams }) {
     });
     if (!existing) return failure('Gallery category not found', 404);
 
-    const category = await prisma.galleryCategory.update({
+    const category = await tenantWrite(staff, (prisma) => prisma.galleryCategory.update({
       where: { id: params.id, restaurantId: staff.restaurantId },
       data: parsed.data.name !== undefined ? { name: parsed.data.name } : {},
-    });
+    }));
     return success({ category });
   } catch (error) {
     return handleApiError(error);
@@ -56,14 +57,14 @@ export async function DELETE(request, { params: pendingParams }) {
     });
     if (!existing) return failure('Gallery category not found', 404);
 
-    await prisma.$transaction([
-      prisma.photo.deleteMany({
+    await tenantWrite(staff, async (prisma) => {
+      await prisma.photo.deleteMany({
         where: { categoryId: params.id, restaurantId: staff.restaurantId },
-      }),
-      prisma.galleryCategory.deleteMany({
+      });
+      await prisma.galleryCategory.deleteMany({
         where: { id: params.id, restaurantId: staff.restaurantId },
-      }),
-    ]);
+      });
+    });
     return success({ deleted: true });
   } catch (error) {
     return handleApiError(error);

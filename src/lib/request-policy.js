@@ -2,7 +2,7 @@ import { isIP } from 'node:net';
 import { createHmac } from 'node:crypto';
 
 const budgets = {
-  platformLogin: 10, staffLogin: 10, leads: 5, contact: 5,
+  platformLogin: 10, staffLogin: 10, leads: 5, estimates: 90, contact: 5,
   orders: 30, reservations: 15, tracking: 60, cancellation: 15,
 };
 

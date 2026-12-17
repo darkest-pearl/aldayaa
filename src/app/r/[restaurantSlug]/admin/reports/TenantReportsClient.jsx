@@ -29,9 +29,7 @@ function formatNumber(value) {
   return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(value || 0));
 }
 
-function formatMoney(value, currency = 'AED') {
-  return `${currency} ${formatNumber(value)}`;
-}
+import { formatAmount as formatMoney } from '../../../../../lib/money';
 
 const purchaseInvoiceCurrencyColumns = [
   { key: 'invoiceCount', label: 'Invoices', render: (row) => formatNumber(row.invoiceCount) },
@@ -236,8 +234,9 @@ export default function TenantReportsClient({ restaurantSlug, staffRole }) {
             <SectionHeader title="Orders" description="Order volume, context, status, value, and item quantity for the selected period." />
             <div className="grid gap-3 md:grid-cols-4">
               <MetricCard label="Orders" value={formatNumber(orderSummary.totalOrders)} tone="emerald" />
-              <MetricCard label="Revenue" value={formatMoney(orderSummary.totalValue)} />
-              <MetricCard label="Avg. order" value={formatMoney(orderSummary.averageOrderValue)} />
+              {orderSummary.totalsByCurrency.map(row => <MetricCard key={row.currency} label={'Order value / average (' + row.currency + ')'}
+                value={formatMoney(row.totalValue, row.currency) + ' / ' + formatMoney(row.averageOrderValue, row.currency)} />)}
+              {orderSummary.unknownCurrencyCount > 0 && <MetricCard label="Orders excluded from values (currency unknown)" value={orderSummary.unknownCurrencyCount} />}
               <MetricCard label="Item qty" value={formatNumber(orderSummary.itemQuantityCount)} />
             </div>
             <div className="grid gap-3 lg:grid-cols-2">

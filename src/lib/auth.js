@@ -38,11 +38,11 @@ export function clearSessionCookie(response) {
   setCookie(response, COOKIE_NAME);
 }
 
-export async function getAdminFromRequest(request) {
+export async function getAdminFromRequest(request, db = prisma) {
   const jar = request?.cookies ?? request;
   const session = verifySession(jar?.get(COOKIE_NAME)?.value, ADMIN_TYPE);
   if (!session) return null;
-  return prisma.adminUser.findFirst({
+  return db.adminUser.findFirst({
     where: {
       id: session.id, email: session.email, role: session.role,
       isActive: true, sessionVersion: session.sessionVersion,

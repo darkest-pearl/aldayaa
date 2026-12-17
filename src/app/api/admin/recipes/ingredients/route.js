@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -33,6 +35,8 @@ async function requireRecipeFeature(request, roles) {
 }
 
 export async function GET(request) {
+  const unavailable = await demoDenied('RECIPE_CONSUMPTION');
+  if (unavailable) return unavailable;
   try {
     await requireRecipeFeature(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const menuItemId = request.nextUrl?.searchParams?.get('menuItemId')?.trim();
@@ -54,6 +58,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const unavailable = await demoDenied('RECIPE_CONSUMPTION');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -87,7 +93,7 @@ export async function POST(request) {
     if (!inventoryItem) return failure('Inventory item is not available', 404);
     if (existing) return failure('This inventory item is already mapped to the selected menu item', 409);
 
-    const ingredient = await prisma.menuItemIngredient.create({
+    const ingredient = await demoWrite(request, 'RECIPE_CONSUMPTION', (prisma) => prisma.menuItemIngredient.create({
       data: withDemoRestaurantData({
         menuItemId: parsed.data.menuItemId,
         inventoryItemId: parsed.data.inventoryItemId,
@@ -96,7 +102,7 @@ export async function POST(request) {
         notes: cleanOptionalString(parsed.data.notes),
       }),
       include: { inventoryItem: true },
-    });
+    }));
 
     return success({ ingredient: normalizeMenuItemIngredient(ingredient) });
   } catch (error) {

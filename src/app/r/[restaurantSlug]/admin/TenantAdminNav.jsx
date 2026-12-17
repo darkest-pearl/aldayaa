@@ -1,3 +1,4 @@
+import { operationAllowed } from '../../../../lib/module-policy';
 import StaffLogout from './StaffLogout';
 import Link from 'next/link';
 import { isRestaurantStaffWriteRole } from '../../../../lib/restaurant-staff-access';
@@ -44,7 +45,7 @@ export default function TenantAdminNav({ restaurantSlug, active = 'overview', st
         </div>
         {staff?.readOnly && <p role="status" className="text-sm text-amber-200">Restaurant paused. Owner access is read-only.</p>}
         <nav className="flex flex-wrap gap-2">
-          {links.map((link) => (
+          {links.filter(link => operationAllowed(link.key, staff.modules, staff.role, false)).map((link) => (
             <Link
               key={link.key}
               href={link.href}

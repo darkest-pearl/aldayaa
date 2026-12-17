@@ -13,7 +13,7 @@ const navLinks = [
   { path: '/order', label: 'Order Online', featureKey: FEATURE_KEYS.ONLINE_ORDERING },
   { path: '/gallery', label: 'Gallery', featureKey: FEATURE_KEYS.GALLERY },
   { path: '/about', label: 'About' },
-  { path: '/contact', label: 'Contact' },
+  { path: '/contact', label: 'Contact', featureKey: FEATURE_KEYS.CONTACT_WHATSAPP },
 ];
 
 export default function Header({ profile = {}, basePath = '/public' }) {

@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -67,7 +68,7 @@ export async function PUT(request, { params: pendingParams }) {
       return failure('Void purchase invoices cannot void payments', 400);
     }
 
-    const updated = await prisma.purchaseInvoicePayment.updateMany({
+    const updated = await tenantWrite(staff, (prisma) => prisma.purchaseInvoicePayment.updateMany({
       where: {
         id: params.paymentId,
         purchaseInvoiceId: params.id,
@@ -77,7 +78,7 @@ export async function PUT(request, { params: pendingParams }) {
       data: {
         status: PURCHASE_INVOICE_PAYMENT_STATUSES.VOID,
       },
-    });
+    }));
 
     if (updated.count !== 1) {
       return failure('Purchase invoice payment not found', 404);

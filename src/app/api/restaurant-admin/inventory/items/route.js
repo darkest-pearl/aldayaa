@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -120,12 +121,12 @@ export async function POST(request) {
 
     let item;
     try {
-      item = await prisma.inventoryItem.create({
+      item = await tenantWrite(staff, (prisma) => prisma.inventoryItem.create({
         data: {
           ...data,
           restaurantId: staff.restaurantId,
         },
-      });
+      }));
     } catch (error) {
       if (isPrismaUniqueConstraintError(error)) {
         return failure('Inventory SKU is unavailable in this restaurant', 409);

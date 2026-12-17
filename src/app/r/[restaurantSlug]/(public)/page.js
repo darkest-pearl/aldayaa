@@ -1,3 +1,4 @@
+import { formatAmount } from '../../../../lib/money';
 export const dynamic = 'force-dynamic';
 
 import Link from 'next/link';
@@ -30,6 +31,7 @@ export default async function TenantHomePage({ params: pendingParams }) {
   const params = await pendingParams;
   const context = await getTenantRestaurantContext(params);
   const { recommendedDishes, galleryPhotosCount } = await getTenantHomeSummary(context);
+  const enabled = new Set(context.profile.enabledFeatures);
   const hasMenuContent = recommendedDishes.length > 0;
   const hasGalleryContent = galleryPhotosCount > 0;
   const basePath = `/r/${context.restaurant.slug}`;
@@ -39,7 +41,7 @@ export default async function TenantHomePage({ params: pendingParams }) {
       <section className="bg-neutral-950 text-white">
         <Section className="py-12 md:py-16">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
-            {context.isDemoRestaurant ? 'Demo tenant' : 'Initialized tenant'}
+            {context.profile.cuisineType}
           </p>
           <h1 className="mt-3 text-3xl font-semibold leading-tight md:text-5xl">
             {context.profile.restaurantName}
@@ -48,12 +50,12 @@ export default async function TenantHomePage({ params: pendingParams }) {
             {context.profile.tagline}
           </p>
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
-            <Link href={`${basePath}/menu`} className="rounded-full bg-amber-400 px-5 py-3 font-semibold text-neutral-950">
+            {enabled.has('MENU') && <Link href={`${basePath}/menu`} className="rounded-full bg-amber-400 px-5 py-3 font-semibold text-neutral-950">
               View menu
-            </Link>
-            <Link href={`${basePath}/gallery`} className="rounded-full border border-white/25 px-5 py-3 font-semibold text-white">
+            </Link>}
+            {enabled.has('GALLERY') && <Link href={`${basePath}/gallery`} className="rounded-full border border-white/25 px-5 py-3 font-semibold text-white">
               View gallery
-            </Link>
+            </Link>}
           </div>
         </Section>
       </section>
@@ -75,23 +77,23 @@ export default async function TenantHomePage({ params: pendingParams }) {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          {enabled.has('MENU') && <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
             <h2 className="text-xl font-semibold text-secondary">Menu</h2>
             {hasMenuContent ? (
               <ul className="mt-4 space-y-3">
                 {recommendedDishes.map((dish) => (
                   <li key={dish.id} className="flex justify-between gap-4 border-b border-neutral-100 pb-3 text-sm">
                     <span className="font-semibold text-neutral-900">{dish.name}</span>
-                    <span className="text-neutral-600">AED {dish.price.toFixed(2)}</span>
+                    <span className="text-neutral-600">{formatAmount(dish.price, context.profile.currency)}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-sm leading-6 text-neutral-600">Menu content has not been added yet.</p>
+              <p className="mt-3 text-sm leading-6 text-neutral-600">See the menu for available dishes.</p>
             )}
-          </div>
+          </div>}
 
-          <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          {enabled.has('GALLERY') && <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
             <h2 className="text-xl font-semibold text-secondary">Gallery</h2>
             {hasGalleryContent ? (
               <p className="mt-3 text-sm leading-6 text-neutral-600">
@@ -100,7 +102,7 @@ export default async function TenantHomePage({ params: pendingParams }) {
             ) : (
               <p className="mt-3 text-sm leading-6 text-neutral-600">Gallery content has not been added yet.</p>
             )}
-          </div>
+          </div>}
         </div>
       </Section>
     </div>

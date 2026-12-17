@@ -1,3 +1,4 @@
+import { renderModules, publicWrite } from '../../../../lib/entitlements';
 import { publicRestaurant } from '../../../../lib/tenant-policy';
 import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ async function resolveTenantOrderSupportContext(restaurantSlug) {
     select: { id: true, status: true },
   });
 
-  if (!publicRestaurant(restaurant)) {
+  if (!publicRestaurant(restaurant) || !(await renderModules(restaurant.id)).has('ONLINE_ORDERING')) {
     return {
       error: failure('Order support is not available for this restaurant', 404),
     };
@@ -122,10 +123,10 @@ export async function POST(request) {
     }
     if (minutesSincePlaced > 30) return failure('Orders can only be canceled within 30 minutes', 400);
 
-    const updated = await prisma.order.updateMany({
+    const updated = await publicWrite(context.restaurantId, 'ONLINE_ORDERING', (prisma) => prisma.order.updateMany({
       where: { id: order.id, restaurantId: context.restaurantId, status: order.status },
       data: { status: 'CANCELLED' },
-    });
+    }));
 
     if (updated.count !== 1) return failure('Order not found', 404);
 
@@ -151,6 +152,7 @@ export async function POST(request) {
 
     return success(data);
   } catch (error) {
+    if (error?.code === 'FORBIDDEN') return failure('Restaurant unavailable', 403);
     console.error('Tenant order cancellation error:');
     return failure('Unable to cancel order', 500);
   }

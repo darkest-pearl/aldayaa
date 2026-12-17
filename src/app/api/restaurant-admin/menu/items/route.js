@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -63,7 +64,7 @@ export async function POST(request) {
     });
     if (!category) return failure('Category not found', 404);
 
-    const item = await prisma.menuItem.create({
+    const item = await tenantWrite(staff, (prisma) => prisma.menuItem.create({
       data: {
         restaurantId: staff.restaurantId,
         name: parsed.data.name,
@@ -75,7 +76,7 @@ export async function POST(request) {
         isSignature: Boolean(parsed.data.isSignature),
         imageUrl: normalizeOptionalText(parsed.data.imageUrl),
       },
-    });
+    }));
     return success({ item });
   } catch (error) {
     return handleApiError(error);

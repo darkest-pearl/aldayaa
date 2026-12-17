@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -98,7 +99,7 @@ export async function POST(request) {
     }
 
     const passwordHash = await hashRestaurantStaffPassword(parsed.data.password);
-    const staffUser = await prisma.restaurantUser.create({
+    const staffUser = await tenantWrite(staff, (prisma) => prisma.restaurantUser.create({
       data: {
         restaurantId: staff.restaurantId,
         name: normalizeOptionalText(parsed.data.name),
@@ -108,7 +109,7 @@ export async function POST(request) {
         isActive: true,
       },
       select: staffSelect,
-    });
+    }));
 
     await createTenantAuditLog({
       staff,

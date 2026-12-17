@@ -9,7 +9,7 @@ export const metadata = { title: 'Tenant Menu Admin' };
 
 export default async function TenantMenuAdminPage({ params: pendingParams }) {
   const params = await pendingParams;
-  const staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug).catch(() => null);
+  const staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page: 'menu' }).catch(() => null);
 
   if (!staff || staff.restaurantSlug !== params.restaurantSlug) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);

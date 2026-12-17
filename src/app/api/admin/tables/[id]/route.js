@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../lib/entitlements';
 import { getRestaurantProfile } from '../../../../../lib/restaurant-profile';
 import { FEATURE_KEYS } from '../../../../../lib/features';
 import { requireFeatureEnabled } from '../../../../../lib/module-access';
@@ -27,6 +29,8 @@ function getBaseUrl(request) {
 }
 
 export async function PUT(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('TABLE_QR_ORDERING');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -44,7 +48,7 @@ export async function PUT(request, { params: pendingParams }) {
     const existing = await prisma.restaurantTable.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });
     if (!existing) return failure('Table not found', 404);
 
-    const table = await prisma.restaurantTable.update({
+    const table = await demoWrite(request, 'TABLE_QR_ORDERING', (prisma) => prisma.restaurantTable.update({
       where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({
         ...(parsed.data.label !== undefined ? { label: parsed.data.label.trim() } : {}),
@@ -53,7 +57,7 @@ export async function PUT(request, { params: pendingParams }) {
         ...(parsed.data.notes !== undefined ? { notes: cleanOptionalString(parsed.data.notes) } : {}),
         ...(parsed.data.isActive !== undefined ? { isActive: parsed.data.isActive } : {}),
       }),
-    });
+    }));
 
     return success({ table: normalizeTable(table, getBaseUrl(request)) });
   } catch (error) {
@@ -62,6 +66,8 @@ export async function PUT(request, { params: pendingParams }) {
 }
 
 export async function DELETE(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('TABLE_QR_ORDERING');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -71,10 +77,10 @@ export async function DELETE(request, { params: pendingParams }) {
     const existing = await prisma.restaurantTable.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });
     if (!existing) return failure('Table not found', 404);
 
-    const table = await prisma.restaurantTable.update({
+    const table = await demoWrite(request, 'TABLE_QR_ORDERING', (prisma) => prisma.restaurantTable.update({
       where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({ isActive: false }),
-    });
+    }));
 
     return success({ table: normalizeTable(table, getBaseUrl(request)) });
   } catch (error) {

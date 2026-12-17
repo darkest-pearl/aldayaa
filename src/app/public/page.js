@@ -1,3 +1,4 @@
+import { demoModules } from '../../lib/entitlements';
 export const dynamic = "force-dynamic";
 
 import HomeClient from './HomeClient';
@@ -21,11 +22,12 @@ async function getRecommendedDishes() {
 }
 
 export default async function HomePage() {
+  const enabled = await demoModules();
   const [recommendedDishes, profileRecord] = await Promise.all([
-    getRecommendedDishes(),
+    enabled.has('MENU') ? getRecommendedDishes() : [],
     getRestaurantProfile(),
   ]);
-  const profile = toPublicRestaurantProfile(profileRecord);
+  const profile = { ...toPublicRestaurantProfile(profileRecord), enabledFeatures: [...enabled] };
 
   return <HomeClient recommendedDishes={recommendedDishes} profile={profile} />;
 }

@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../lib/demo-write';
+import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -24,6 +26,8 @@ const itemSchema = z.object({
 });
 
 export async function GET(request) {
+  const unavailable = await demoDenied('MENU');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const items = await prisma.menuItem.findMany({
@@ -37,6 +41,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const unavailable = await demoDenied('MENU');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -52,7 +58,7 @@ export async function POST(request) {
     });
     if (!category) return failure('Category not found', 404);
 
-    const item = await prisma.menuItem.create({
+    const item = await demoWrite(request, 'MENU', (prisma) => prisma.menuItem.create({
       data: withDemoRestaurantData({
         name: parsed.data.name,
         description: parsed.data.description || '',
@@ -62,7 +68,7 @@ export async function POST(request) {
         imageUrl: parsed.data.imageUrl || null,
         recommended: Boolean(parsed.data.recommended),
       }),
-    });
+    }));
     return success({ item });
   } catch (error) {
     return handleApiError(error);

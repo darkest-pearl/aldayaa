@@ -66,3 +66,14 @@ The [ownership matrix and recovery procedure](TENANT_INTEGRITY_RUNBOOK.md) cover
 | Suspended access | Separate public and staff layouts. PAUSED closes customer paths and permits current owners read-only access. ARCHIVED closes tenant operations. | Approve owner scope, in-flight work and reactivation rules. Review SUPPORT access. Feature flags do not establish entitlement. |
 | Unbounded histories | Indexed keyset pages for orders and inventory movements. | Benchmark writes, dashboard, reports, kitchen, reservations, registry, inventory and procurement at realistic scale. |
 | Hosting exposure | All Deployments authentication and production-only scopes for formerly shared configuration. | Historic credentials persist on old deployments. Verify bypass grants, rotate under approval, test isolated hosting and prove the IP source before release. |
+
+## Batch 78 commercial controls
+
+The [commercial guide](COMMERCIAL_ACCESS.md) supersedes the earlier feature-only checks. The [matrix](ROUTE_INVENTORY.md) pairs routes with access requirements. This implementation grants no verified paid access.
+
+| Exposure | Implemented control | Residual gate |
+| --- | --- | --- |
+| Stale or forged business permissions | Bind account, session version, restaurant, method, role and operation. Intersect valid grants with configuration and dependency closure. Recheck transaction writes under locks. | Measure contention, review reactivation and require the same lock protocol for future workers. |
+| Privilege escalation through settings | Only live platform ADMIN sessions can issue grants. Separate demo provenance. Validate date coverage, reason and scope. Audit atomically. | Approve per-restaurant mappings and restrict direct database writes. |
+| Price substitution or historical mutation | Calculate indicative prices on the server against a locked package revision. SQL triggers protect version and audit history. | Protect DDL, TRUNCATE and backup access. Implement formal acceptance and verified payments separately. |
+| Accidental hosting exposure | Separate Git suppression entries for Batches 77 and 78. Independent Preview signing and limiter keys. All Deployments protection remains required. | Isolated hosted data, trusted ingress, credential retirement and a separately approved release remain open. |

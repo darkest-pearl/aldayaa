@@ -1,3 +1,5 @@
+import { lockDemoWrite } from '../../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -94,6 +96,8 @@ function getConsumptionLines(consumption) {
 }
 
 export async function POST(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('RECIPE_CONSUMPTION');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -137,6 +141,7 @@ export async function POST(request, { params: pendingParams }) {
     }
 
     const { log, movements, updatedItems } = await prisma.$transaction(async (tx) => {
+      await lockDemoWrite(tx, request, 'RECIPE_CONSUMPTION');
       const existingApplication = await tx.orderRecipeConsumption.findFirst({
         where: withDemoRestaurantWhere({ orderId: order.id, status: 'APPLIED' }),
       });

@@ -15,7 +15,7 @@ export default async function TenantPaymentProviderEventsPage({ params: pendingP
   let staff;
 
   try {
-    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug);
+    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page: 'payment-provider-events' });
   } catch (error) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);
   }
