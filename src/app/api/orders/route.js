@@ -276,6 +276,7 @@ export async function POST(request) {
     });
   } catch (error) {
     if (error?.code === 'FORBIDDEN') return failure('Restaurant unavailable', 403);
+    if (error?.status === 400) return failure('Menu price unavailable for this currency. Contact the restaurant.', 409);
     console.error("Order POST error:");
     return failure("Unable to place order", 500);
   }

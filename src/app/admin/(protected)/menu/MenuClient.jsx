@@ -1,5 +1,7 @@
 'use client';
 
+import { precision } from '../../../../lib/money';
+import { menuPriceLabel } from '../../../../lib/menu-price';
 import { useEffect, useMemo, useState } from 'react';
 import AdminCard from '../../components/AdminCard.jsx';
 import AdminForm from '../../components/AdminForm.jsx';
@@ -31,6 +33,7 @@ async function apiRequest(url, options = {}) {
 
 export default function MenuClient() {
   const [categories, setCategories] = useState([]);
+  const [currency, setCurrency] = useState('');
   const [items, setItems] = useState([]);
 
   const [loading, setLoading] = useState(true);
@@ -65,6 +68,7 @@ export default function MenuClient() {
       ]);
 
       setCategories(catData.categories || []);
+      setCurrency(itemData.currency);
       setItems(itemData.items || []);
     } catch (err) {
       setError(err.message);
@@ -348,11 +352,11 @@ export default function MenuClient() {
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-neutral-800">
-                Price (AED)
+                Price ({currency})
               </label>
               <input
                 type="number"
-                step="0.01"
+                min="0" step={10 ** -(precision(currency) ?? 0)}
                 className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
                 value={itemForm.price}
                 onChange={(e) =>
@@ -432,7 +436,7 @@ export default function MenuClient() {
                 render: (val) =>
                   categories.find((c) => c.id === val)?.name || '—',
               },
-              { key: 'price', header: 'Price (AED)' },
+              { key: 'price', header: 'Price' },
               {
                 key: 'isAvailable',
                 header: 'Available',
@@ -487,7 +491,7 @@ export default function MenuClient() {
             rows={filteredItems.map((i) => ({
               ...i,
               price:
-                typeof i.price === 'number' ? i.price.toFixed(2) : i.price,
+                menuPriceLabel(i.price, currency),
             }))}
             emptyMessage={loading ? 'Loading dishes…' : 'No dishes found'}
           />

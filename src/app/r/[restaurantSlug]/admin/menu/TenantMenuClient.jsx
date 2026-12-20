@@ -1,5 +1,7 @@
 'use client';
 
+import { precision } from '../../../../../lib/money';
+import { menuPriceLabel } from '../../../../../lib/menu-price';
 import { useEffect, useMemo, useState } from 'react';
 
 async function apiRequest(url, options = {}) {
@@ -24,6 +26,7 @@ const inputClass = 'rounded-md border border-neutral-200 px-3 py-2 text-sm outli
 export default function TenantMenuClient({ restaurantSlug, staffRole, readOnly = false }) {
   const writable = !readOnly && canWrite(staffRole);
   const [categories, setCategories] = useState([]);
+  const [currency, setCurrency] = useState('');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -50,6 +53,7 @@ export default function TenantMenuClient({ restaurantSlug, staffRole, readOnly =
         apiRequest(`/api/restaurant-admin/menu/items?restaurantSlug=${encodeURIComponent(restaurantSlug)}`),
       ]);
       setCategories(categoryData.categories || []);
+      setCurrency(itemData.currency);
       setItems(itemData.items || []);
     } catch (requestError) {
       setError(requestError.message);
@@ -273,7 +277,7 @@ export default function TenantMenuClient({ restaurantSlug, staffRole, readOnly =
           <div className="mt-4 grid gap-3">
             <input className={inputClass} required disabled={!writable} placeholder="Item name" value={itemForm.name} onChange={(event) => setItemForm((form) => ({ ...form, name: event.target.value }))} />
             <textarea className={inputClass} disabled={!writable} placeholder="Description" value={itemForm.description} onChange={(event) => setItemForm((form) => ({ ...form, description: event.target.value }))} />
-            <input className={inputClass} required disabled={!writable} type="number" step="0.01" placeholder="Price" value={itemForm.price} onChange={(event) => setItemForm((form) => ({ ...form, price: event.target.value }))} />
+            <input className={inputClass} required disabled={!writable} type="number" min="0" step={10 ** -(precision(currency) ?? 0)} placeholder="Price" value={itemForm.price} onChange={(event) => setItemForm((form) => ({ ...form, price: event.target.value }))} />
             <select className={inputClass} required disabled={!writable} value={itemForm.categoryId} onChange={(event) => setItemForm((form) => ({ ...form, categoryId: event.target.value }))}>
               <option value="">Select category</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
@@ -325,7 +329,7 @@ export default function TenantMenuClient({ restaurantSlug, staffRole, readOnly =
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
                   <p className="font-semibold">{item.name}</p>
-                  <p className="text-sm text-neutral-600">{categoryById.get(item.categoryId)?.name || item.category?.name || 'Uncategorized'} · AED {Number(item.price).toFixed(2)}</p>
+                  <p className="text-sm text-neutral-600">{categoryById.get(item.categoryId)?.name || item.category?.name || 'Uncategorized'} · {menuPriceLabel(item.price, currency)}</p>
                   {item.description ? <p className="mt-1 text-sm text-neutral-600">{item.description}</p> : null}
                 </div>
                 <div className="flex gap-3">

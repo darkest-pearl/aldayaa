@@ -1,3 +1,4 @@
+import { menuCurrency, requireMenuPrice } from '../../../../lib/menu-price';
 import { demoWrite } from '../../../../lib/demo-write';
 import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
@@ -34,7 +35,7 @@ export async function GET(request) {
       where: withDemoRestaurantWhere(),
       include: { category: true },
     });
-    return success({ items });
+    return success({ currency: await menuCurrency(prisma, 'demo-restaurant'), items });
   } catch (error) {
     return handleApiError(error);
   }
@@ -58,17 +59,20 @@ export async function POST(request) {
     });
     if (!category) return failure('Category not found', 404);
 
-    const item = await demoWrite(request, 'MENU', (prisma) => prisma.menuItem.create({
-      data: withDemoRestaurantData({
-        name: parsed.data.name,
-        description: parsed.data.description || '',
-        price: parsed.data.price,
-        categoryId: parsed.data.categoryId,
-        isAvailable: parsed.data.isAvailable !== false,
-        imageUrl: parsed.data.imageUrl || null,
-        recommended: Boolean(parsed.data.recommended),
-      }),
-    }));
+    const item = await demoWrite(request, 'MENU', async (prisma) => {
+      await requireMenuPrice(prisma, 'demo-restaurant', parsed.data.price);
+      return prisma.menuItem.create({
+        data: withDemoRestaurantData({
+          name: parsed.data.name,
+          description: parsed.data.description || '',
+          price: parsed.data.price,
+          categoryId: parsed.data.categoryId,
+          isAvailable: parsed.data.isAvailable !== false,
+          imageUrl: parsed.data.imageUrl || null,
+          recommended: Boolean(parsed.data.recommended),
+        }),
+      });
+    });
     return success({ item });
   } catch (error) {
     return handleApiError(error);

@@ -107,6 +107,23 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
     assert.equal(res.status, 200, path + ' status ' + res.status);
     return (await res.json()).data;
   };
+  await t.test('menu saves use profile precision and legacy incompatible orders fail without rounding', async () => {
+    await db.query(`UPDATE "RestaurantProfile" SET currency='JPY' WHERE "restaurantId"='a'`);
+    try {
+      assert.equal((await post('menu/items',{name:'Precision',categoryId:'c',price:10.5})).status,400);
+      const update = price => request('restaurant-admin/menu/items/i',{cookie,method:'PUT',body:{...scope,price}});
+      assert.equal((await update(10.5)).status,400);
+      await db.query(`UPDATE "MenuItem" SET price=10.5 WHERE id='i'`);
+      const body={...scope,name:'Test',phone:'123456',deliveryType:'PICKUP',items:[{id:'i',quantity:1}]};
+      assert.equal((await request('orders',{body,ip:'192.0.2.211'})).status,409);
+      assert.equal((await update(10)).status,200);
+      await db.query(`UPDATE "RestaurantProfile" SET currency='KWD' WHERE "restaurantId"='a'`);
+      assert.equal((await update(10.501)).status,200);
+    } finally {
+      await db.query(`UPDATE "RestaurantProfile" SET currency='AED' WHERE "restaurantId"='a';
+        UPDATE "MenuItem" SET price=15 WHERE id='i'`);
+    }
+  });
   await t.test('table and inventory APIs scope collisions to the authenticated tenant', async () => {
     const { table } = await create('tables', { label: 'Shared' });
     assert.equal(table.slug, 'shared');

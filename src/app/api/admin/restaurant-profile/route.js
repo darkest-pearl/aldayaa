@@ -1,3 +1,4 @@
+import { validateCurrencyChange } from '../../../../lib/menu-price';
 import { demoWrite } from '../../../../lib/demo-write';
 import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
@@ -92,14 +93,17 @@ export async function PUT(request) {
     }
 
     const updates = cleanProfilePayload(parsed.data);
-    const profile = await demoWrite(request, 'WEBSITE', (prisma) => prisma.restaurantProfile.upsert({
-      where: { restaurantId: DEMO_RESTAURANT_ID },
-      create: {
-        ...withDemoRestaurantData(toPrismaRestaurantProfileData(defaultRestaurantProfile)),
-        ...withDemoRestaurantData(updates),
-      },
-      update: withDemoRestaurantData(updates),
-    }));
+    const profile = await demoWrite(request, 'WEBSITE', async (prisma) => {
+      await validateCurrencyChange(prisma, DEMO_RESTAURANT_ID, updates.currency);
+      return prisma.restaurantProfile.upsert({
+        where: { restaurantId: DEMO_RESTAURANT_ID },
+        create: {
+          ...withDemoRestaurantData(toPrismaRestaurantProfileData(defaultRestaurantProfile)),
+          ...withDemoRestaurantData(updates),
+        },
+        update: withDemoRestaurantData(updates),
+      });
+    });
 
     return success({ profile: setRestaurantProfileCache(profile) });
   } catch (error) {

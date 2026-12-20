@@ -1,3 +1,4 @@
+import { menuCurrency, requireMenuPrice } from '../../../../../lib/menu-price';
 import { tenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,7 @@ export async function GET(request) {
       orderBy: { createdAt: 'asc' },
     });
     if (items.some(row => !row.category)) return failure('Related category unavailable', 500);
-    return success({ items, staffRole: staff.role });
+    return success({ currency: await menuCurrency(prisma, staff.restaurantId), items, staffRole: staff.role });
   } catch (error) {
     return handleApiError(error);
   }
@@ -64,19 +65,22 @@ export async function POST(request) {
     });
     if (!category) return failure('Category not found', 404);
 
-    const item = await tenantWrite(staff, (prisma) => prisma.menuItem.create({
-      data: {
-        restaurantId: staff.restaurantId,
-        name: parsed.data.name,
-        description: normalizeOptionalText(parsed.data.description),
-        price: parsed.data.price,
-        categoryId: parsed.data.categoryId,
-        isAvailable: parsed.data.isAvailable !== false,
-        recommended: Boolean(parsed.data.recommended),
-        isSignature: Boolean(parsed.data.isSignature),
-        imageUrl: normalizeOptionalText(parsed.data.imageUrl),
-      },
-    }));
+    const item = await tenantWrite(staff, async (prisma) => {
+      await requireMenuPrice(prisma, staff.restaurantId, parsed.data.price);
+      return prisma.menuItem.create({
+        data: {
+          restaurantId: staff.restaurantId,
+          name: parsed.data.name,
+          description: normalizeOptionalText(parsed.data.description),
+          price: parsed.data.price,
+          categoryId: parsed.data.categoryId,
+          isAvailable: parsed.data.isAvailable !== false,
+          recommended: Boolean(parsed.data.recommended),
+          isSignature: Boolean(parsed.data.isSignature),
+          imageUrl: normalizeOptionalText(parsed.data.imageUrl),
+        },
+      });
+    });
     return success({ item });
   } catch (error) {
     return handleApiError(error);

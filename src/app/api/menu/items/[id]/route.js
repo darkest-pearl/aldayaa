@@ -1,3 +1,4 @@
+import { requireMenuPrice } from '../../../../../lib/menu-price';
 import { demoWrite } from '../../../../../lib/demo-write';
 import { demoDenied } from '../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
@@ -42,10 +43,13 @@ export async function PUT(request, { params: pendingParams }) {
       if (!category) return failure('Category not found', 404);
     }
 
-    const item = await demoWrite(request, 'MENU', (prisma) => prisma.menuItem.update({
-      where: { id: params.id, ...withDemoRestaurantWhere() },
-      data: withDemoRestaurantData(parsed.data),
-    }));
+    const item = await demoWrite(request, 'MENU', async (prisma) => {
+      await requireMenuPrice(prisma, 'demo-restaurant', parsed.data.price);
+      return prisma.menuItem.update({
+        where: { id: params.id, ...withDemoRestaurantWhere() },
+        data: withDemoRestaurantData(parsed.data),
+      });
+    });
     return success({ item });
   } catch (error) {
     return handleApiError(error);
