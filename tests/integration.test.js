@@ -1,3 +1,4 @@
+import { testQuotes } from './quotations.js';
 import { testCommercial } from './commercial.js';
 import { testTenantIntegrity } from './tenant-integrity.js';
 import test from 'node:test';
@@ -10,7 +11,7 @@ import { chromium } from 'playwright';
 import { fixture } from './fixture.js';
 
 test('isolated production build', async (t) => {
-  const { db, origin } = await fixture(t);
+  const { db, origin, inbox } = await fixture(t);
   const password = randomBytes(20).toString('hex');
   const passwordHash = await bcrypt.hash(password, 4);
   const admin = { email: 'admin@example.invalid', password };
@@ -167,6 +168,7 @@ test('isolated production build', async (t) => {
     ALTER TABLE "Order" ALTER COLUMN "restaurantId" SET NOT NULL`);
 
   await testCommercial(t, { db, request, login, admin, passwordHash, origin });
+  await testQuotes(t, { db, origin, request, login, admin, inbox });
   await testTenantIntegrity(t, { db, request, login, staff });
 
   await t.test('platform ACL, demo isolation, CSRF, role rollback, reset, deactivation and deletion', async () => {

@@ -7,6 +7,8 @@ datasource db {
 }
 
 model Restaurant {
+  onboarding Onboarding?
+  ownerInvites CommercialInvite[]
   grants ModuleGrant[]
   commercialEvents CommercialAudit[]
   id                String               @id @default(cuid())
@@ -566,6 +568,12 @@ model Announcement {
 }
 
 model GatewayLead {
+  commercialStage String @default("NEW")
+  requirements String?
+  quotation Quotation?
+  @@index([commercialStage, createdAt])
+  @@index([email])
+  @@index([phone])
   packageVersionId String?
   packageVersion PackageVersion? @relation(fields: [packageVersionId], references: [id], onDelete: Restrict)
   requestedModules String[] @default([])
@@ -618,6 +626,7 @@ model CommercialPackage {
 }
 
 model PackageVersion {
+  revisions QuoteRevision[]
   id String @id @default(cuid())
   packageId String
   package CommercialPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
@@ -661,6 +670,7 @@ model ModuleGrant {
 }
 
 model CommercialAudit {
+  @@index([subject,createdAt,id])
   id String @id @default(cuid())
   restaurantId String?
   restaurant Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
@@ -670,4 +680,119 @@ model CommercialAudit {
   detail Json
   createdAt DateTime @default(now())
   @@index([restaurantId, createdAt, id])
+}
+
+model CommercialCustomer {
+  id String @id @default(cuid())
+  email String @unique
+  @@unique([id,email])
+  verifiedAt DateTime @db.Timestamptz(3)
+  sessions CommercialSession[]
+  agreements Agreement[]
+}
+
+model Quotation {
+  id String @id @default(cuid())
+  reference String @unique
+  leadId String @unique
+  lead GatewayLead @relation(fields:[leadId], references:[id], onDelete:Restrict)
+  number Int
+  state String
+  issuedAt DateTime? @db.Timestamptz(3)
+  revisions QuoteRevision[]
+  updatedAt DateTime @updatedAt
+}
+
+model QuoteRevision {
+  id String @id @default(cuid())
+  quotationId String
+  quotation Quotation @relation(fields:[quotationId], references:[id], onDelete:Restrict)
+  number Int
+  replacesId String? @unique
+  replaces QuoteRevision? @relation("Replacement",fields:[replacesId], references:[id], onDelete:Restrict, onUpdate:Restrict)
+  replacement QuoteRevision? @relation("Replacement")
+  packageVersionId String?
+  packageVersion PackageVersion? @relation(fields:[packageVersionId], references:[id], onDelete:Restrict)
+  recipient String
+  business String
+  contact String
+  modules String[]
+  termsVersion String
+  termsText String
+  currency String
+  interval String
+  pricing Json
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  actorId String
+  invites CommercialInvite[]
+  sessions CommercialSession[]
+  agreements Agreement[]
+  @@unique([quotationId,number])
+  @@unique([id,recipient])
+  @@index([packageVersionId])
+}
+
+model CommercialInvite {
+  id String @id @default(cuid())
+  digest String @unique
+  purpose String
+  revisionId String?
+  restaurant Restaurant? @relation(fields:[restaurantId], references:[id],onDelete:Restrict)
+  recipient String
+  revision QuoteRevision? @relation(fields:[revisionId,recipient], references:[id,recipient], onDelete:Restrict)
+  restaurantId String?
+  onboarding Onboarding? @relation(fields:[revisionId,restaurantId], references:[revisionId,restaurantId], onDelete:Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  usedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  @@index([revisionId,purpose])
+}
+
+model CommercialSession {
+  digest String @id
+  customerId String
+  recipient String
+  customer CommercialCustomer @relation(fields:[customerId,recipient], references:[id,email],onDelete:Restrict)
+  revisionId String
+  revision QuoteRevision @relation(fields:[revisionId,recipient],references:[id,recipient],onDelete:Restrict)
+  expiresAt DateTime @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  @@index([revisionId])
+  @@index([customerId])
+}
+
+model Agreement {
+  id String @id @default(cuid())
+  revisionId String @unique
+  revision QuoteRevision @relation(fields:[revisionId,recipient],references:[id,recipient], onDelete:Restrict)
+  customerId String
+  recipient String
+  customer CommercialCustomer @relation(fields:[customerId,recipient],references:[id,email],onDelete:Restrict)
+  acceptedAt DateTime @db.Timestamptz(3)
+  termsVersion String
+  modules String[]
+  pricing Json
+  onboarding Onboarding?
+  @@unique([id,revisionId])
+  @@index([customerId,acceptedAt])
+}
+
+model Onboarding {
+  id String @id @default(cuid())
+  agreementId String @unique
+  revisionId String @unique
+  agreement Agreement @relation(fields:[agreementId,revisionId], references:[id,revisionId],onDelete:Restrict)
+  restaurantId String? @unique
+  restaurant Restaurant? @relation(fields:[restaurantId],references:[id],onDelete:Restrict)
+  invites CommercialInvite[]
+  name String
+  slug String
+  color String
+  state String
+  attempts Int @default(0)
+  updatedAt DateTime @updatedAt
+  @@unique([revisionId,restaurantId])
+  @@unique([agreementId,revisionId])
 }

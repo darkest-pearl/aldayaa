@@ -11,6 +11,7 @@ const platformNavLinks = [
   { href: '/platform-admin/leads', label: 'Gateway Leads' },
   { href: '/platform-admin/demo-restaurant', label: 'Demo Restaurant' },
   { href: '/platform-admin/gateway-website', label: 'Gateway Website' },
+  { href: '/platform-admin/quotations', label: 'Quotations' },
   { href: '/platform-admin/packages', label: 'Packages' },
   { href: '/platform-admin/client-restaurants', label: 'Client Restaurants' },
   { href: '/platform-admin/settings', label: 'Platform Settings' },

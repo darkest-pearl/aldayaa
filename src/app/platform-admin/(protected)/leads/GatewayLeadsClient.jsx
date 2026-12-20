@@ -67,6 +67,7 @@ function FollowUpBadge({ lead }) {
 }
 
 export default function GatewayLeadsClient() {
+  const [page, setPage] = useState(0);
   const [leads, setLeads] = useState([]);
   const [status, setStatus] = useState('');
   const [followUpState, setFollowUpState] = useState('');
@@ -96,6 +97,7 @@ export default function GatewayLeadsClient() {
     setError(null);
     try {
       const params = new URLSearchParams();
+      params.set('page', page);
       if (status) params.set('status', status);
       if (followUpState) params.set('followUpState', followUpState);
       if (search.trim()) params.set('search', search.trim());
@@ -107,7 +109,7 @@ export default function GatewayLeadsClient() {
     } finally {
       setLoading(false);
     }
-  }, [followUpState, search, status]);
+  }, [followUpState, search, status, page]);
 
   useEffect(() => {
     const timeout = setTimeout(load, 250);
@@ -184,7 +186,7 @@ export default function GatewayLeadsClient() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
-          <div className="text-xs font-semibold uppercase text-neutral-500">Total leads</div>
+          <div className="text-xs font-semibold uppercase text-neutral-500">Leads on page</div>
           <div className="mt-2 text-2xl font-bold text-neutral-900">{leads.length}</div>
         </div>
         {GATEWAY_LEAD_STATUSES.map((leadStatus) => (
@@ -195,6 +197,10 @@ export default function GatewayLeadsClient() {
         ))}
       </div>
 
+      <div className="flex gap-4">
+        <button disabled={!page} onClick={() => setPage(page-1)}>Previous</button>Page {page+1}
+        <button disabled={leads.length < 25} onClick={() => setPage(page+1)}>Next</button>
+      </div>
       <AdminCard title="Filters">
         <div className="grid gap-3 lg:grid-cols-[1fr_220px_220px]">
           <div className="space-y-2">
@@ -202,7 +208,7 @@ export default function GatewayLeadsClient() {
             <input
               className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => { setPage(0); setSearch(event.target.value); }}
               placeholder="Restaurant, contact, phone, or email"
             />
           </div>
@@ -211,7 +217,7 @@ export default function GatewayLeadsClient() {
             <select
               className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              onChange={(event) => { setPage(0); setStatus(event.target.value); }}
             >
               <option value="">All statuses</option>
               {GATEWAY_LEAD_STATUSES.map((leadStatus) => (
@@ -226,7 +232,7 @@ export default function GatewayLeadsClient() {
             <select
               className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
               value={followUpState}
-              onChange={(event) => setFollowUpState(event.target.value)}
+              onChange={(event) => { setPage(0); setFollowUpState(event.target.value); }}
             >
               <option value="">All follow-up states</option>
               {GATEWAY_LEAD_FOLLOW_UP_STATES.map((state) => (
@@ -346,6 +352,9 @@ export default function GatewayLeadsClient() {
                   <FollowUpBadge lead={selectedLead} />
                 </div>
                 <h2 className="text-xl font-semibold text-neutral-900">{selectedLead.restaurantName}</h2>
+                <a className="my-3 inline-block font-semibold text-emerald-800 underline" href={'/platform-admin/quotations?lead=' + selectedLead.id}>
+                  Review application and quote &middot; {selectedLead.commercialStage}
+                </a>
                 <p className="text-sm text-neutral-600">{selectedLead.contactName}</p>
               </div>
 

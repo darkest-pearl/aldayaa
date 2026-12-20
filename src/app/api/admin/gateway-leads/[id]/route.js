@@ -1,3 +1,4 @@
+import { authorizeAdmin, lockLead, record } from '../../../../../lib/commercial-identity';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function PUT(request, { params: pendingParams }) {
   if (denied) return denied;
   const params = await pendingParams;
   try {
-    await requireAdmin(request, ['ADMIN']);
+    const admin = await requireAdmin(request, ['ADMIN']);
 
     const body = await readBody(request);
     if (body instanceof Response) return body;
@@ -52,9 +53,17 @@ export async function PUT(request, { params: pendingParams }) {
       return failure('No gateway lead updates provided', 400);
     }
 
-    const lead = await prisma.gatewayLead.update({
-      where: { id: params.id },
-      data,
+    const lead = await prisma.$transaction(async tx => {
+      await authorizeAdmin(tx, request, admin.id);
+      const before = await lockLead(tx, params.id);
+      if (data.status === 'ARCHIVED' && before.commercialStage === 'QUOTED') {
+        throw Object.assign(new Error('Withdraw the issued offer before archiving'), { status: 409 });
+      }
+      const updated = await tx.gatewayLead.update({ where: { id: params.id }, data });
+      await record(tx, admin.id, updated.id, 'APPLICATION_EDITED', {
+        fields: Object.keys(data), prior: before.status, status: updated.status,
+      });
+      return updated;
     });
 
     return success({ lead: normalizeGatewayLead(lead) });

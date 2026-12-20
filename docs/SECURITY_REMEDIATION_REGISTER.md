@@ -77,3 +77,15 @@ The [commercial guide](COMMERCIAL_ACCESS.md) supersedes the earlier feature-only
 | Privilege escalation through settings | Only live platform ADMIN sessions can issue grants. Separate demo provenance. Validate date coverage, reason and scope. Audit atomically. | Approve per-restaurant mappings and restrict direct database writes. |
 | Price substitution or historical mutation | Calculate indicative prices on the server against a locked package revision. SQL triggers protect version and audit history. | Protect DDL, TRUNCATE and backup access. Implement formal acceptance and verified payments separately. |
 | Accidental hosting exposure | Separate Git suppression entries for Batches 77 and 78. Independent Preview signing and limiter keys. All Deployments protection remains required. | Isolated hosted data, trusted ingress, credential retirement and a separately approved release remain open. |
+
+## Batch 79 identity and commercial evidence
+
+| Risk | Implemented control | Release gate |
+| --- | --- | --- |
+| Unverified applicant or leaked reference | Separate commercial identity, recipient-bound digest, short expiry, single-use exchange, server sessions, strict origin and rate budgets. No URL tokens | Secure production delivery, mailbox-change review, MFA and redacted ingress logs |
+| Altered, expired or superseded offer | Locked application, immutable revision, database clock, current state and exact recipient checks. Server computes charges. One agreement per revision | Approve business and legal evidence, terms, discount and tax policies |
+| Administrator credential handling | Recipient chooses password during atomic redemption. Owner tokens and commercial sessions are separate | Test recovery, revocation, session retention and channel compromise response |
+| Duplicate or unauthorized provisioning | Agreement and restaurant uniqueness, atomic paused site preparation, inactive new owner, empty module preferences | Verify checklist, staging recovery and separate service activation authorization |
+| Sensitive history exposure | Admin-only history, scoped customer projections, print isolation, no referrer and no-store on private surfaces | Review retention, DDL privileges and operational telemetry |
+
+See the [identity procedure](CUSTOMER_IDENTITY.md) and [onboarding runbook](ONBOARDING_RUNBOOK.md). Only the isolated synthetic adapter is implemented. No live acceptance, payment or provider readiness is inferred.

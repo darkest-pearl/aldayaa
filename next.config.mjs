@@ -27,6 +27,14 @@ const nextConfig = {
           },
         ],
       },
+      ...['/customer', '/api/customer', '/api/platform/quotations'].map(source => ({
+        source, headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" },
+        ],
+      })),
     ];
   }
 };

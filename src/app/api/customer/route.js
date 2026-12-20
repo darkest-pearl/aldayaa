@@ -1,0 +1,149 @@
+import { z } from 'zod';
+import { success, failure, handleApiError } from '../../../lib/api-response';
+import { checkOrigin, readBody, limit } from '../../../lib/request-policy';
+import { prisma } from '../../../lib/prisma';
+import { validNewPassword } from '../../../lib/password-policy';
+import { hashRestaurantStaffPassword } from '../../../lib/restaurant-staff-auth';
+import { blocked, graph, validateSet } from '../../../lib/module-policy';
+import { digest, secret, customerCookie, databaseTime, currentQuote, lockLead,
+  record, setState } from '../../../lib/commercial-identity';
+
+export const dynamic = 'force-dynamic';
+const options = { secure: true, httpOnly: true, sameSite: 'strict', path: '/' };
+const code = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+const commands = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('exchange'), code }),
+  z.strictObject({ action: z.literal('owner'), code, password: z.string().refine(validNewPassword) }),
+  z.strictObject({ action: z.enum(['accept','decline']), revisionId: z.string().max(128), confirm: z.literal(true) }),
+  z.strictObject({ action: z.literal('logout') }),
+]);
+
+async function lockCurrent(tx, revisionId) {
+  const row = await tx.quoteRevision.findUnique({ where: { id: revisionId }, select: { quotation: { select: { leadId: true } } } });
+  if (!row) throw blocked();
+  const lead = await lockLead(tx, row.quotation.leadId);
+  const quote = await currentQuote(tx, lead.id);
+  if (quote?.revision.id !== revisionId) throw blocked();
+  return quote;
+}
+
+async function redeem(tx, input) {
+  await tx.$executeRaw`SET LOCAL TIME ZONE 'UTC'`;
+  const purpose = input.action === 'owner' ? 'OWNER' : 'QUOTE';
+  const invitation = await tx.commercialInvite.findUnique({ where: { digest: digest(input.code) } });
+  if (!invitation || invitation.purpose !== purpose || invitation.revokedAt || invitation.usedAt) throw blocked();
+  const { revisionId, restaurantId, recipient } = invitation;
+  const quote = revisionId ? await lockCurrent(tx, revisionId) : null;
+  if (restaurantId) {
+    const [tenant] = await tx.$queryRaw`SELECT status,slug FROM "Restaurant" WHERE id=${restaurantId} FOR UPDATE`;
+    if (tenant?.status !== (quote ? 'PAUSED' : 'ACTIVE') || tenant.slug === 'demo-restaurant') throw blocked();
+    if (await tx.restaurantUser.count({ where: { restaurantId, OR: [{ role: 'OWNER' }, { email: { equals: recipient, mode: 'insensitive' } }] } })) throw blocked();
+    if (quote && quote.state !== 'ACCEPTED') throw blocked();
+  }
+  const now = await databaseTime(tx);
+  const claimed = await tx.commercialInvite.updateMany({ where: { id: invitation.id, usedAt: null, revokedAt: null,
+    expiresAt: { gt: now } }, data: { usedAt: now } });
+  if (!claimed.count) throw blocked();
+  if (purpose === 'OWNER') {
+    if (quote) {
+      const changed = await tx.onboarding.updateMany({ where: { revisionId, restaurantId, state: 'INVITED' }, data: { state: 'OWNER_READY' } });
+      if (!changed.count) throw blocked();
+    }
+    const owner = await tx.restaurantUser.create({ data: { restaurantId, email: recipient, role: 'OWNER',
+      passwordHash: await hashRestaurantStaffPassword(input.password), isActive: !quote } });
+    await record(tx, owner.id, quote?.leadId || restaurantId, 'OWNER_REDEEMED', { invitationId: invitation.id, revisionId }, restaurantId);
+    return { owner: true, pending: Boolean(quote) };
+  }
+  if (!quote || !['ISSUED','ACCEPTED'].includes(quote.state) || (quote.state === 'ISSUED' && quote.revision.expiresAt <= now)) throw blocked();
+  const customer = await tx.commercialCustomer.upsert({ where: { email: recipient }, create: { email: recipient, verifiedAt: now },
+    update: { verifiedAt: now } });
+  const token = secret();
+  await tx.commercialSession.create({ data: { customerId: customer.id, recipient, revisionId, digest: digest(token),
+    expiresAt: new Date(now.getTime() + 30 * 60000) } });
+  await record(tx, customer.id, quote.leadId, 'CONTACT_VERIFIED', { invitationId: invitation.id, revisionId });
+  return { token };
+}
+
+async function sessionContext(tx, request) {
+  const key = request.cookies.get(customerCookie)?.value;
+  if (!key || !code.safeParse(key).success) throw blocked();
+  const hash = digest(key);
+  const initial = await tx.commercialSession.findUnique({ where: { digest: hash }, select: { revisionId: true } });
+  if (!initial) throw blocked();
+  const quote = await lockCurrent(tx, initial.revisionId);
+  const session = await tx.commercialSession.findUnique({ where: { digest: hash } });
+  const now = await databaseTime(tx);
+  if (!session || session.revokedAt || session.expiresAt <= now || session.recipient !== quote.revision.recipient ||
+      session.revisionId !== quote.revision.id || !['ISSUED','ACCEPTED','DECLINED'].includes(quote.state)) throw blocked();
+  return { session, now, quote };
+}
+
+export async function GET(request) {
+  try {
+    const result = await prisma.$transaction(async tx => {
+      const { session, now, quote } = await sessionContext(tx, request);
+      const r = quote.revision;
+      const agreement = await tx.agreement.findFirst({ where: { customerId: session.customerId, revisionId: r.id },
+        select: { id: true, acceptedAt: true, onboarding: { select: { name: true, state: true, slug: true } } } });
+      return { reference: quote.reference, issuedAt: quote.issuedAt, agreement,
+        state: quote.state === 'ISSUED' && r.expiresAt <= now ? 'EXPIRED' : quote.state,
+        application: { business: r.business, contact: r.contact, email: session.recipient },
+        revision: { id: r.id, number: r.number, business: r.business, contact: r.contact, pricing: r.pricing,
+          termsVersion: r.termsVersion, termsText: r.termsText, expiresAt: r.expiresAt } };
+    });
+    return success(result, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch (error) { return handleApiError(error); }
+}
+
+export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  try {
+    const raw = await readBody(request, 'commercialRequest');
+    if (raw instanceof Response) return raw;
+    const limited = await limit(request, ['exchange','owner'].includes(raw.action) ? 'commercialAccess' : 'commercialDecision');
+    if (limited) return limited;
+    const parsed = commands.safeParse(raw);
+    if (!parsed.success) return failure('Check your code, confirmation or password.', 400);
+    const input = parsed.data;
+    if (input.action === 'logout') {
+      const token = request.cookies.get(customerCookie)?.value;
+      if (token) await prisma.$transaction(async tx => {
+        const session = await tx.commercialSession.findUnique({ where: { digest: digest(token) },
+          include: { revision: { select: { quotation: { select: { leadId: true } } } } } });
+        if (!session) return;
+        const leadId = session.revision.quotation.leadId;
+        await lockLead(tx, leadId);
+        const result = await tx.commercialSession.updateMany({ where: { digest: session.digest, revokedAt: null }, data: { revokedAt: new Date() } });
+        if (result.count) await record(tx, session.customerId, leadId, 'CUSTOMER_LOGOUT', { revisionId: session.revisionId });
+      });
+      const response = success({ signedOut: true });
+      response.cookies.set(customerCookie, '', { ...options, maxAge: 0 });
+      return response;
+    }
+    if (['exchange','owner'].includes(input.action)) {
+      const result = await prisma.$transaction(tx => redeem(tx, input));
+      if (result.owner) return success({ pending: result.pending });
+      const response = success({ verified: true });
+      response.cookies.set(customerCookie, result.token, { ...options, maxAge: 1800 });
+      return response;
+    }
+    const result = await prisma.$transaction(async tx => {
+      const { session, now, quote } = await sessionContext(tx, request);
+      const r = quote.revision;
+      if (input.revisionId !== r.id) throw blocked();
+      const accept = input.action === 'accept';
+      const state = accept ? 'ACCEPTED' : 'DECLINED';
+      if (quote.state === state) return { state, duplicate: true };
+      if (quote.state !== 'ISSUED' || r.expiresAt <= now) throw blocked();
+      if (accept) {
+        validateSet(graph(await tx.commercialModule.findMany()), r.modules);
+        await tx.agreement.create({ data: { revisionId: r.id, recipient: session.recipient, customerId: session.customerId,
+          acceptedAt: now, termsVersion: r.termsVersion, pricing: r.pricing, modules: r.modules } });
+      }
+      await setState(tx, quote, state, state, session.customerId, now);
+      return { state };
+    });
+    return success(result);
+  } catch (error) { return handleApiError(error); }
+}

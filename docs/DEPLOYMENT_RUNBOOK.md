@@ -4,9 +4,9 @@
 
 ## Hosting evidence and open checks
 
-Use the exact reviewed Batch 76 checkout at `b5a5f0b41019d126ed08ada2cd95c081c6374a5f` for this release. The Batch 77 and 78 trees include additional gated migrations. Keep those out of the Batch 76 release.
+Use the exact reviewed Batch 76 checkout at `b5a5f0b41019d126ed08ada2cd95c081c6374a5f` for this release. The Batch 77 through 79 trees include additional gated migrations. Keep those out of the Batch 76 release.
 
-The authenticated CLI verified the expected repository, main production branch, automatic promotion and canonical origin `https://aldayaa.vercel.app`. After enabling [All Deployments authentication](https://vercel.com/docs/deployment-protection), anonymous static requests received Vercel authentication redirects on eight deployment URLs and six aliases. Review exceptions, automation grants and shareable links separately. All 13 shared entries were restricted to Production. Existing deployments keep their previous environment. Retire old credentials only with coordinated approval. The root [Vercel configuration](../vercel.json) disables Git deployments separately for batch-77-tenant-data-integrity and batch-78-commercial-entitlements. Retain both rules during review. Independent Preview signing and limiter keys are configured. The hosted database, origin and trusted ingress are still pending.
+The authenticated CLI verified the expected repository, main production branch, automatic promotion and canonical origin `https://aldayaa.vercel.app`. After enabling [All Deployments authentication](https://vercel.com/docs/deployment-protection), anonymous static requests received Vercel authentication redirects on eight deployment URLs and six aliases. Review exceptions, automation grants and shareable links separately. All 13 shared entries were restricted to Production. Existing deployments keep their previous environment. Retire old credentials only with coordinated approval. The root [Vercel configuration](../vercel.json) disables Git deployments separately for batch-77-tenant-data-integrity, batch-78-commercial-entitlements and batch-79-commercial-quotations-onboarding. Retain all three rules during review. Independent Preview signing and limiter keys are configured. The hosted database, origin and trusted ingress are still pending.
 
 Use an empty isolated PostgreSQL 15+ project with distinct migration and runtime roles, TLS verification and synthetic fixtures. Rehearse the exact Batch 76 checkout first. Use separate disposable targets for later migration sets. Keep All Deployments protection and verify trusted IP forwarding only on a newly authorized protected staging deployment. Do not exercise historical deployments or reuse production credentials.
 
@@ -80,3 +80,12 @@ Do not print secrets while verifying database state.
 ## No-Seed Boundary
 
 No seed unless explicitly planned for an isolated test environment. Production seed is excluded from this release.
+
+## Batch 79 hosting prerequisites
+
+Hosting selection is deferred. The status of a provider console or an inactive project does not identify production storage. No staging or production access is required to run local tests.
+
+- On Vercel, a VPS, dedicated or self-hosted infrastructure use the same pinned Node runtime, standard Next server, Prisma PostgreSQL adapter and PostgreSQL 15+ with transaction and trigger support. Keep migrations separate from builds. Verify connection limits, pooling, TLS hostname and CA, scoped network access and independent runtime, migration and maintenance roles.
+- Staging requires a separately provisioned empty database, synthetic accounts, independent origins and secrets, a protected ingress that strips supplied client IP headers, and a trusted header proven before connecting application traffic. Reconfirm on a newly authorized protected staging target. Do not use historical deployments.
+- Production requires independently verified database identity, preflight counts, ownership reconciliation, timed backup restore, tested locking and rollback, a reviewed grant transition, approved credential retirement and release approval. Check rate-limiter cleanup and incident monitoring.
+- Keep synthetic IPC delivery disabled outside the disposable test runner. No production delivery provider is configured. Before enabling customer invitations, verify the [identity controls](CUSTOMER_IDENTITY.md), protect request bodies from logging and review exact-origin and secure cookie behavior.

@@ -63,16 +63,18 @@ export async function fixture(t) {
   const origin = `http://127.0.0.1:${httpPort}`;
   const env = {
     PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: tmpdir(), TMP: tmpdir(),
-    NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: connectionString,
+    COMMERCIAL_TEST_IPC: 'isolated', NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: connectionString,
     ADMIN_JWT_SECRET: secret(), RESTAURANT_STAFF_JWT_SECRET: secret(), RATE_LIMIT_SECRET: secret(),
     TRUSTED_CLIENT_IP_HEADER: 'x-fixture-ip', APP_ORIGIN: origin,
   };
   app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(httpPort)],
-    { env, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
+    { env, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+  const inbox = [];
+  app.on('message', message => { if (message.type === 'isolated-invite') inbox.push(message); });
   for (let attempt = 0; attempt < 100; attempt++) {
     if (app.exitCode !== null) throw new Error('Test server failed to start');
     const ready = await fetch(origin + '/admin/login').catch(() => null);
-    if (ready?.ok) return { db, origin };
+    if (ready?.ok) return { db, origin, inbox };
     await delay(150);
   }
   throw new Error('Local test server unavailable');

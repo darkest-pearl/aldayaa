@@ -1,5 +1,5 @@
+import { cache } from 'react';
 import { publicModules } from '../../../../lib/entitlements';
-import NewPasswordInput from '../../../../components/NewPasswordInput';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getAdminFromRequest } from '../../../../lib/auth';
@@ -18,6 +18,8 @@ import {
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Client Restaurants | Platform Admin' };
+
+const registryModules = cache(id => publicModules(id));
 
 async function getClientRestaurants(page) {
   if (!process.env.DATABASE_URL) {
@@ -95,7 +97,7 @@ function SetupPill({ ready, children }) {
 }
 
 async function TenantActionLinks({ restaurant }) {
-  const modules = await publicModules(restaurant.id);
+  const modules = await registryModules(restaurant.id);
   const tenantHref = `/r/${restaurant.slug}`;
   const fullyInitialized = restaurant.hasProfile && restaurant.hasSettings;
 
@@ -208,9 +210,9 @@ async function StarterContentControls({ restaurant }) {
   }
 
   if (restaurant.slug !== DEMO_RESTAURANT_SLUG) {
-    const modules = await publicModules(restaurant.id);
-    if (!modules.has('MENU') || !modules.has('GALLERY')) {
-      return <p>Starter content requires both menu and gallery access.</p>;
+    const modules = await registryModules(restaurant.id);
+    if (!modules.has('MENU') && !modules.has('GALLERY')) {
+      return <p>Enable menu or gallery access to add starter content.</p>;
     }
   }
 
@@ -246,7 +248,7 @@ function TenantAdminAccessStatus({ restaurant }) {
   if (restaurant.slug === DEMO_RESTAURANT_SLUG) {
     return (
       <p className="text-sm leading-6 text-neutral-600">
-        Demo Restaurant keeps its existing admin access. Batch 48 does not modify demo admin data.
+        Demo Restaurant uses separate administrator accounts.
       </p>
     );
   }
@@ -259,11 +261,12 @@ function TenantAdminAccessStatus({ restaurant }) {
     );
   }
 
+  if (restaurant.status !== 'ACTIVE') return <p>Access is on hold. Review the agreement under <Link className="underline" href="/platform-admin/quotations">Quotations</Link>.</p>;
   if (restaurant.tenantOwnerCount > 0) {
     return (
       <div className="space-y-3">
         <p className="text-sm font-semibold text-emerald-800">
-          OWNER access is active for {restaurant.tenantOwner?.email}.
+          Owner account for {restaurant.tenantOwner?.email} is {restaurant.tenantOwner?.isActive ? 'active' : 'inactive'}.
         </p>
         <Link
           href={`/r/${restaurant.slug}/admin/login`}
@@ -281,18 +284,10 @@ function TenantAdminAccessStatus({ restaurant }) {
         Ready for first owner setup.
       </p>
       <p className="max-w-3xl text-sm leading-6 text-neutral-600">
-        Creates restaurant-scoped admin access only. Does not send email, enable billing, or create ordering setup.
+        Only the recipient can set the password. Issuing another invitation replaces the previous code.
       </p>
       <form action={createTenantOwnerAccess} className="grid gap-3">
         <input type="hidden" name="restaurantId" value={restaurant.id} />
-        <label className="grid gap-1 text-xs font-semibold text-neutral-800">
-          Owner name
-          <input
-            name="name"
-            placeholder="Owner name"
-            className="rounded-md border border-amber-200 px-3 py-2 text-sm font-normal text-neutral-900 outline-none transition focus:border-emerald-700"
-          />
-        </label>
         <label className="grid gap-1 text-xs font-semibold text-neutral-800">
           Owner email
           <input
@@ -302,20 +297,13 @@ function TenantAdminAccessStatus({ restaurant }) {
             className="rounded-md border border-amber-200 px-3 py-2 text-sm font-normal text-neutral-900 outline-none transition focus:border-emerald-700"
           />
         </label>
-        <label className="grid gap-1 text-xs font-semibold text-neutral-800">
-          Temporary password
-          <NewPasswordInput
-            name="password"
-            required
-            className="rounded-md border border-amber-200 px-3 py-2 text-sm font-normal text-neutral-900 outline-none transition focus:border-emerald-700"
-          />
-        </label>
         <button
           type="submit"
           className="rounded-md bg-[#10241f] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#18362f]"
         >
-          Create first owner access
+          Invite first owner
         </button>
+        <button name="mode" value="revoke">Revoke pending owner invitations</button>
       </form>
     </div>
   );
@@ -503,10 +491,10 @@ function RestaurantCard({ restaurant }) {
               <SetupPill ready={restaurant.tenantOwnerCount > 0}>
                 OWNER {restaurant.tenantOwnerCount > 0 ? 'created' : 'missing'}
               </SetupPill>
-              <SetupPill ready={restaurant.tenantOwnerCount > 0}>
-                Auth {restaurant.tenantOwnerCount > 0 ? 'ready' : 'pending'}
+              <SetupPill ready={restaurant.tenantOwner?.isActive && restaurant.status === 'ACTIVE'}>
+                Auth {restaurant.tenantOwner?.isActive && restaurant.status === 'ACTIVE' ? 'ready' : 'pending'}
               </SetupPill>
-              <SetupPill ready={false}>Operational modules pending</SetupPill>
+              <Link className="underline" href="/platform-admin/packages">Review module access</Link>
             </div>
           </div>
           <div className="lg:max-w-md">

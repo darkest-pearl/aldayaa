@@ -56,6 +56,7 @@ export function normalizeGatewayLead(lead) {
   const status = isValidGatewayLeadStatus(lead.status) ? lead.status : 'NEW';
   const normalized = {
     id: lead.id,
+    commercialStage: lead.commercialStage,
     restaurantName: lead.restaurantName || '',
     contactName: lead.contactName || '',
     phone: lead.phone || '',

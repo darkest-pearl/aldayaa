@@ -1,0 +1,6 @@
+import Console from './Console';
+export const metadata = { title: 'Commercial quotations' };
+export default async function Quotations({ searchParams }) {
+  const { lead } = await searchParams;
+  return <Console leadId={typeof lead === 'string' ? lead : ''} />;
+}

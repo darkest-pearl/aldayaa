@@ -41,12 +41,17 @@ export async function GET(request) {
       return failure('Invalid gateway lead follow-up state', 400);
     }
 
+    const page = Math.min(500, Math.max(0, parseInt(searchParams.get('page'), 10) || 0));
+    const follow = { NEW: { status: 'NEW' }, ARCHIVED: { status: 'ARCHIVED' },
+      CONTACTED: { status: { in: ['CONTACTED','QUALIFIED'] }, lastContactedAt: { not: null } },
+      NEEDS_FOLLOW_UP: { status: { in: ['CONTACTED','QUALIFIED'] }, lastContactedAt: null } };
     const leads = await prisma.gatewayLead.findMany({
       where: {
         ...(status ? { status } : {}),
         ...buildSearchFilter(search),
+        ...(followUpState ? { AND: [follow[followUpState]] } : {}),
       },
-      orderBy: { createdAt: 'desc' },
+      take: 25, skip: page * 25, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
 
     const normalizedLeads = leads.map(normalizeGatewayLead);
