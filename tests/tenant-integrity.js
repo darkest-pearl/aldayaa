@@ -117,7 +117,21 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
       const body={...scope,name:'Test',phone:'123456',deliveryType:'PICKUP',items:[{id:'i',quantity:1}]};
       assert.equal((await request('orders',{body,ip:'192.0.2.211'})).status,409);
       assert.equal((await update(10)).status,200);
-      await db.query(`UPDATE "RestaurantProfile" SET currency='KWD' WHERE "restaurantId"='a'`);
+      await db.query('BEGIN');
+      try {
+        await db.query(`UPDATE "RestaurantProfile" SET currency='KWD' WHERE "restaurantId"='a';
+          UPDATE "MenuItem" SET price=10.501 WHERE id='i'`);
+        const waiting = request('orders',{body,ip:'192.0.2.212'});
+        await db.query('SELECT pg_sleep(0.2)');
+        await db.query('COMMIT');
+        const result = await waiting;
+        assert.equal(result.status,200);
+        const { order } = (await result.json()).data;
+        assert.deepEqual([order.currency,order.totalPrice],['KWD',10.501]);
+      } catch(error) {
+        await db.query('ROLLBACK');
+        throw error;
+      }
       assert.equal((await update(10.501)).status,200);
     } finally {
       await db.query(`UPDATE "RestaurantProfile" SET currency='AED' WHERE "restaurantId"='a';
