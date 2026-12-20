@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Subscription from './Subscription';
 import { QuoteSheet } from '../../components/Quotation';
 import { PASSWORD_GUIDANCE } from '../../lib/password-policy';
 
@@ -53,7 +54,7 @@ export default function Customer() {
         return;
       }
       const result = await send(body);
-      if (body.action === 'checkout') {
+      if (['checkout', 'consent'].includes(body.action)) {
         if (result.url) {
           window.location.assign(result.url);
           return;
@@ -74,6 +75,8 @@ export default function Customer() {
       }
       set(await send());
     } catch {
+      if (body.subscriptionId)
+        return notice('Subscription change unavailable. Refresh verified status or contact billing support.');
       if (['checkout', 'refresh'].includes(body.action))
         return notice('Checkout unavailable. Refresh status or request a new access code.');
       set(null);
@@ -212,6 +215,9 @@ export default function Customer() {
                   : data.agreement.onboarding?.state.replaceAll('_', ' ') || 'Awaiting preparation'}
                 .
               </p>
+            )}
+            {billing?.subscription && (
+              <Subscription billing={billing} pricing={data.revision.pricing} busy={busy} act={act} />
             )}
             {billing && (
               <section className="space-y-4 rounded-xl bg-white p-6">

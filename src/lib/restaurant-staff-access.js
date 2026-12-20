@@ -69,7 +69,13 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
   const operation = options.page ?? routeOperation(new URL(request.url).pathname, request.method);
   if (!options.page && (request.method !== 'GET') !== Boolean(options.write)) throw blocked();
   const modules = await renderModules(currentStaff.restaurantId);
-  if (!operationAllowed(operation, modules, currentStaff.role, options.write)) throw blocked();
+  if (!operationAllowed(operation, modules, currentStaff.role, options.write)) {
+    const archive = !options.write && currentStaff.role === 'OWNER' && {orders:'ONLINE_ORDERING',reservations:'RESERVATIONS'}[operation];
+    if (!archive || typeof archive !== 'string' || !await prisma.moduleGrant.findFirst({where:{
+      restaurantId:currentStaff.restaurantId,moduleKey:archive,source:{in:['SANDBOX','RENEWAL','TRIAL']},
+      OR:[{expiresAt:{lte:new Date()}},{state:'REVOKED'}]
+    },select:{id:true}})) throw blocked();
+  }
   const currentSession = {
     id: currentStaff.id,
     restaurantId: currentStaff.restaurantId,

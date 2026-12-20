@@ -1,10 +1,10 @@
 # Product completion roadmap
 
-Batch 81 builds on reviewed Batch 80 revision 211378f and reviewed Batch 79 revision fdb2b93 and corrected Batch 78 revision ec9aea0, Batch 77 revision b0f772a and reviewed Batch 76 revision b5a5f0b. All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
+Batches 76 through 81 integrated at 840582c7. Batch 82 adds sandbox subscription management. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
 
 ## Commercial assessment
 
-The gateway accepts customized applications. Operators can review scope and issue immutable offers. A verified recipient can accept or decline and follow onboarding. The encrypted outbox and coordinated trial or manual activation are exercised locally. Live delivery, approved legal policy, merchant testing, payout reconciliation and renewal remain open.
+The gateway accepts customized applications. Operators can review scope and issue immutable offers. A verified recipient can accept or decline and follow onboarding. The encrypted outbox and coordinated trial or manual activation are exercised locally. Live delivery, approved legal policy, merchant testing, external payout reconciliation and production renewal remain open.
 
 The [original plan](MULTITENANT_ARCHITECTURE_PLAN.md) describes singleton demo data. The project has since adopted the slug routing option, a Restaurant root, tenant-specific profile/settings, RestaurantUser accounts, separate staff sessions and scoped operational APIs. Batch 77 adds database ownership enforcement, pending reconciliation and release. AdminUser now separates demo and platform permissions. The payment boundary, refund plan and provider checklist describe future contracts.
 
@@ -35,7 +35,7 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Purchase invoices and manual payments | Runtime verification required | Local tests cover invoice creation and concurrent payment recording. Verify voids and reconciliation. These record vendor obligations only. |
 | Reports and audit | Partially implemented | Period summaries and restricted audit/event lists. Coverage gaps, retention, tamper resistance, alerting and exports remain. |
 | Provider integration and refunds | Partially implemented | Signed commercial events, capture, approved refunds and reconciliation tested against a local contract. Merchant verification and payouts remain open. |
-| SaaS purchase, renewal, proration and cancellation | Partially implemented | First-period sandbox checkout. Renewal, invoices, cancellation, proration and grace decisions remain open. |
+| SaaS purchase, renewal, proration and cancellation | Partially implemented | Sandbox recurring collection, scheduled revisions, service invoices, cancellation and recovery. Legal policies and merchant acceptance remain open. |
 | Communications | Partially implemented | Demo contact and ready-message code. Provider delivery unverified. No tenant notification service or retry queue. |
 | Staff payroll, attendance, cash reconciliation, tax reporting, AI ordering | Missing | Module keys do not supply workflows. |
 | Operational readiness | Partially implemented | CI, isolated regression suite and runbooks exist. Live recovery, scale, observability and incident response drills outstanding. |
@@ -49,4 +49,4 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 5. **Batch 80** requires [integrated review](INTEGRATION_76_80.md), delegated access sign-off, a verified mail relay, MFA recovery drill, policy approvals and trial rules.
 6. **Batch 81** requires credentialed verification of the [sandbox contract](PAYMENT_INTEGRATION_81.md), independent worker and migration review, owner sign-off and a staff recovery drill.
 7. **Batch 82** covers the [subscription lifecycle](PAYMENT_INTEGRATION_81.md#batch-82-contract), renewal consent, period keys, cancellation, adjustment policy and payout comparison.
-7. Complete renewals, modifications, suspension, refunds, retention and support workflows. Run the full lifecycle, failure drills and limited pilot before general sale.
+8. **Batch 83** should rehearse protected staging, isolated merchant verification, delivery and worker privileges, settlement comparison, refund disposition, retention and support workflows. Run the full lifecycle, failure drills and limited pilot before general sale.

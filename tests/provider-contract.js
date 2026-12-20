@@ -35,8 +35,99 @@ export async function contract(t, env, db) {
     if (path === '/v1/account')
       return send({ charges_enabled: true, id: control.account || env.STRIPE_TEST_ACCOUNT });
     const last = path.split('/').at(-1);
-    if (req.method === 'GET') return send(sessions.get(last) || payments.get(last) || refunds.get(last));
+    const list = (data) => send({ object: 'list', data, has_more: false, url: path });
     const key = req.headers['idempotency-key'];
+    if (path === '/v1/invoices') return list(control.invoiced ? [{ status: 'open' }] : []);
+    if (path === '/v1/subscriptions') return list(control.competing ? [{ status: 'active' }] : []);
+    if (path === '/v1/balance_transactions') return list(control.balances || []);
+    if (path === '/v1/payouts') return list(control.payouts || []);
+    if (path === '/v1/checkout/sessions' && form.get('mode') === 'setup') {
+      const setup = form.get('metadata[setup]'),
+        subscription = form.get('metadata[subscription]');
+      if (
+        !setup ||
+        !subscription ||
+        form.get('setup_intent_data[metadata][setup]') !== setup ||
+        key !== 'setup:' + setup ||
+        (!form.get('customer') && form.get('customer_creation') !== 'always')
+      )
+        return send();
+      const id = 'cs_test_setup_' + setup;
+      if (!sessions.has(id))
+        sessions.set(id, {
+          id,
+          metadata: { setup, subscription },
+          client_reference_id: setup,
+          mode: 'setup',
+          livemode: false,
+          status: 'open',
+          url: 'https://checkout.stripe.com/c/pay/' + id,
+          customer: form.get('customer'),
+        });
+      return send(sessions.get(id));
+    }
+    if (path === '/v1/payment_intents') {
+      const collection = form.get('metadata[collection]'),
+        subscription = form.get('metadata[subscription]'),
+        revision = form.get('metadata[revision]');
+      if (
+        !collection ||
+        !subscription ||
+        !revision ||
+        key !== 'invoice:' + collection ||
+        form.get('confirm') !== 'false'
+      )
+        return send();
+      const id = 'pi_invoice_' + collection;
+      if (!payments.has(id))
+        payments.set(id, {
+          id,
+          metadata: { subscription, collection, revision },
+          customer: form.get('customer'),
+          currency: form.get('currency'),
+          amount: Number(form.get('amount')),
+          status: 'requires_payment_method',
+          livemode: false,
+        });
+      return send(payments.get(id));
+    }
+    if (last === 'confirm') {
+      const p = payments.get(path.split('/').at(-2));
+      if (
+        !p ||
+        !key.startsWith('collect:' + p.metadata.collection + ':') ||
+        form.get('off_session') !== 'true' ||
+        payments.get(form.get('payment_method'))?.customer !== p.customer
+      )
+        return send();
+      if (!keys.has(key)) {
+        keys.add(key);
+        if (!control.decline) {
+          p.status = 'succeeded';
+          p.amount_received = p.amount;
+          p.latest_charge = {
+            id: 'ch_' + p.id,
+            payment_intent: p.id,
+            customer: p.customer,
+            status: 'succeeded',
+            currency: p.currency,
+            amount: p.amount,
+            amount_captured: p.amount,
+            amount_refunded: 0,
+            disputed: false,
+            paid: true,
+            captured: true,
+            livemode: false,
+          };
+        }
+      }
+      if (control.interrupt) {
+        res.destroy();
+        return;
+      }
+      return send(p);
+    }
+    if (req.method === 'GET') return send(sessions.get(last) || payments.get(last) || refunds.get(last));
     if (path === '/v1/checkout/sessions') {
       const attempt = form.get('metadata[attempt]'),
         checkout = form.get('metadata[checkout]');
@@ -98,6 +189,24 @@ export async function contract(t, env, db) {
     env.PAYMENT_SANDBOX_ID,
     env.STRIPE_TEST_ACCOUNT,
   ]);
+  control.finish = (url) => {
+    const s = sessions.get(url.split('/').at(-1)),
+      id = s.metadata.setup;
+    s.customer ||= 'cus_' + id;
+    s.status = 'complete';
+    s.setup_intent = 'seti_' + id;
+    payments.set(s.setup_intent, {
+      id: s.setup_intent,
+      customer: s.customer,
+      metadata: s.metadata,
+      usage: 'off_session',
+      status: 'succeeded',
+      payment_method: 'pm_' + id,
+      livemode: false,
+    });
+    payments.set('pm_' + id, { id: 'pm_' + id, customer: s.customer, type: 'card', livemode: false });
+    return s;
+  };
   control.capture = (s) => {
     const id = 'pi_' + s.metadata.attempt;
     Object.assign(s, { status: 'complete', payment_status: 'paid', payment_intent: id });

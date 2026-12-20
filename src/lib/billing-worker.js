@@ -1,3 +1,5 @@
+import { hold } from './subscription.js';
+import { renewals } from './renewal-worker.js';
 import { approved, scope, check, incident } from './payment-boundary.js';
 import { provider } from './payment-adapter.js';
 import { fulfill } from './paid-service.js';
@@ -49,7 +51,8 @@ async function recordObservation(db, a, result, event) {
         _sum: { refunded: true },
       });
       if ((sum._sum.refunded || 0n) !== result.refunded) await incident(tx, 'REFUND_MISMATCH', id);
-      if (result.disputed) await incident(tx, 'DISPUTE_REVIEW', id);
+      if (result.disputed) await hold(tx, a.checkout, result.charge, 'DISPUTE_REVIEW', result.charge);
+      if (result.refunded) await hold(tx, a.checkout, result.charge, 'REFUND_ACCESS_REVIEW', result.charge);
     }
     const fulfilled = current.state === 'FULFILLED';
     await tx.paymentAttempt.update({
@@ -151,6 +154,56 @@ async function executeRefund(db, c, adapter, r, event) {
 
 async function dispatch(db, c, adapter, e) {
   const ref = e.relatedEntityId;
+  const renewal = await db.renewalCollection.findFirst({
+    where: {
+      merchant: c.merchant,
+      providerMode: 'TEST',
+      OR: [{ providerIntent: ref }, { capture: { charge: ref } }],
+    },
+  });
+  if (renewal) {
+    if (['CAPTURED', 'PAID', 'CONFIRMING'].includes(renewal.state))
+      await db.renewalCollection.updateMany({
+        where: { id: renewal.id, state: renewal.state },
+        data: { nextAt: new Date() },
+      });
+    return;
+  }
+  if (ref.startsWith('cs_')) {
+    const setup = await db.renewalSetup.findUnique({ where: { session: ref } });
+    if (setup) {
+      await db.renewalSetup.updateMany({ where: { id: setup.id, state: 'OPEN' }, data: { nextAt: new Date() } });
+      return;
+    }
+  }
+  if (ref.startsWith('re_')) {
+    const info = await adapter.recurring.refundInfo(ref);
+    if (!['failed', 'canceled'].includes(info.status)) {
+      await db.$transaction((tx) => hold(tx, c, info.charge, 'REFUND_ACCESS_REVIEW', ref));
+    }
+    const capture = await db.renewalCapture.findFirst({
+      where: { charge: info.charge, collection: { merchant: c.merchant } },
+    });
+    if (capture) {
+      check(info.currency === capture.currency.toLowerCase() && BigInt(info.amount) <= capture.captured);
+      await db.settlementObservation.createMany({
+        data: [
+          {
+            merchant: c.merchant,
+            reference: ref,
+            source: info.charge,
+            kind: 'REFUND',
+            status: info.status,
+            amount: BigInt(info.amount),
+            fee: 0n,
+            currency: capture.currency,
+          },
+        ],
+        skipDuplicates: true,
+      });
+      return;
+    }
+  }
   if (ref.startsWith('dp_')) return incident(db, 'DISPUTE_REVIEW', ref);
   if (ref.startsWith('ch_')) {
     const p = await db.verifiedPayment.findUnique({ where: { providerCharge: ref } });
@@ -240,5 +293,6 @@ export async function reconcile(db) {
     LEFT JOIN "VerifiedPayment" v ON a.id=v.id LEFT JOIN "CheckoutIntent" i ON i.id=v.id
     WHERE v.id IS NULL OR i.merchant<>${c.merchant} OR i.expected<>v.captured OR i.currency<>v.currency LIMIT 20`;
   for (const { id } of anomalies) await incident(db, 'INVALID_FULFILLMENT', id);
+  await renewals(db, c, adapter.recurring, deadline);
   return processed;
 }

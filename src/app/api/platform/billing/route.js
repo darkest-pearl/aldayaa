@@ -1,3 +1,4 @@
+import { commands, reports, modify, trialDetails } from '../../../../lib/subscription-admin';
 import { z } from 'zod';
 import { requireOperator } from '../../../../lib/auth';
 import { ADMIN_COOKIE_NAME, ADMIN_TYPE, verifySession } from '../../../../lib/session';
@@ -13,9 +14,24 @@ const id = z.string().min(1).max(128);
 const query = z.object({
   q: z.string().max(128).default(''),
   page: z.coerce.number().int().min(1).max(500).default(1),
-  view: z.enum(['payments', 'refunds', 'exceptions', 'events', 'audit']).default('payments'),
+  view: z
+    .enum([
+      'payments',
+      'refunds',
+      'exceptions',
+      'events',
+      'audit',
+      'subscriptions',
+      'collections',
+      'changes',
+      'holds',
+      'settlement',
+      'trials',
+    ])
+    .default('payments'),
 });
 const command = z.union([
+  ...commands,
   z.strictObject({
     action: z.literal('request'),
     id,
@@ -40,9 +56,12 @@ export async function GET(request) {
     const paging = { skip: (page - 1) * 20, take: 21 };
     const match = (fields) => (q ? { OR: fields.map((k) => ({ [k]: q })) } : {});
     const ns = scope(c);
-    let rows;
+    let rows,
+      extras = {};
     const totals = [];
-    if (view === 'payments') {
+    if (['subscriptions', 'collections', 'changes', 'holds', 'settlement', 'trials'].includes(view)) {
+      ({ rows, ...extras } = await reports(prisma, c, view, paging, q));
+    } else if (view === 'payments') {
       const items = await prisma.paymentAttempt.findMany({
         ...paging,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -70,26 +89,29 @@ export async function GET(request) {
         },
         include: { checkout: { include: { payment: { include: { period: true } } } } },
       });
-      rows = items.map((a) => {
-        const i = a.checkout,
-          p = i.payment?.attemptId === a.id ? i.payment : null;
-        return {
-          id: a.id,
-          checkout: a.checkoutId,
-          restaurant: i.restaurantId,
-          agreement: i.agreementId,
-          date: a.createdAt,
-          state: a.state,
-          expected: displayMinor(i.expected, i.currency),
-          currency: i.currency,
-          session: a.providerSession,
-          verified: p?.verifiedAt,
-          captured: p && displayMinor(p.captured, p.currency),
-          intent: p?.providerIntent,
-          charge: p?.providerCharge,
-          fulfillment: p ? (p.period ? 'Issued until ' + p.period.endsAt.toISOString() : 'Pending') : null,
-        };
-      });
+      rows = await Promise.all(
+        items.map(async (a) => {
+          const i = a.checkout,
+            p = i.payment?.attemptId === a.id ? i.payment : null;
+          return {
+            trial: p && !p.period ? await trialDetails(prisma, i) : null,
+            id: a.id,
+            checkout: a.checkoutId,
+            restaurant: i.restaurantId,
+            agreement: i.agreementId,
+            date: a.createdAt,
+            state: a.state,
+            expected: displayMinor(i.expected, i.currency),
+            currency: i.currency,
+            session: a.providerSession,
+            verified: p?.verifiedAt,
+            captured: p && displayMinor(p.captured, p.currency),
+            intent: p?.providerIntent,
+            charge: p?.providerCharge,
+            fulfillment: p ? (p.period ? 'Issued until ' + p.period.endsAt.toISOString() : 'Pending') : null,
+          };
+        })
+      );
       const [paid, refunded] = await Promise.all([
         prisma.verifiedPayment.groupBy({ by: ['currency'], where: { checkout: ns }, _sum: { captured: true } }),
         prisma.refundRecord.groupBy({
@@ -168,6 +190,7 @@ export async function GET(request) {
         rows: rows.slice(0, 20),
         more: rows.length > 20,
         totals,
+        ...extras,
         owner: actor.groups.includes('OWNER'),
         actor: actor.id,
       },
@@ -193,11 +216,17 @@ export async function POST(request) {
     if (!session?.mfa || Date.now() / 1000 - session.iat > 300)
       return failure('Sign in again with MFA before continuing', 403);
     const result = await prisma.$transaction(async (tx) => {
-      await authorizeAdmin(tx, request, actor.id, ['approve', 'reject'].includes(b.action) ? 'control' : 'billing');
+      await authorizeAdmin(
+        tx,
+        request,
+        actor.id,
+        ['approve', 'reject', 'stopNow', 'reviewTrial'].includes(b.action) ? 'control' : 'billing'
+      );
       const c = await approved(tx);
       if (!c) throw blocked();
       const now = await databaseTime(tx);
       if (+now - session.iat * 1000 > 300000) throw blocked();
+      if (['stopNow', 'reviewTrial', 'propose'].includes(b.action)) return modify(tx, c, b, actor.id, now);
       let subject = b.id;
       if (b.action === 'request') {
         await tx.$queryRaw`SELECT id FROM "VerifiedPayment" WHERE id=${b.id} FOR UPDATE`;

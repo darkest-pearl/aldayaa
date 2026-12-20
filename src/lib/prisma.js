@@ -9,7 +9,7 @@ export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     adapter: new PrismaPg({
-      connectionString: process.env.DATABASE_URL || 'postgresql://127.0.0.1:1/unconfigured',
+      options: '-c timezone=UTC', connectionString: process.env.DATABASE_URL || 'postgresql://127.0.0.1:1/unconfigured',
       max: 5,
       connectionTimeoutMillis: 5000,
     }),

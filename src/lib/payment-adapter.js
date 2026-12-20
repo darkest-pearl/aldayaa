@@ -1,3 +1,4 @@
+import { recurring } from './recurring-adapter.js';
 import Stripe from 'stripe';
 import { check } from './payment-boundary.js';
 
@@ -42,7 +43,13 @@ export function signedEvent(c, bytes, header) {
   if (!prefix) return null;
   const o = e.data.object;
   check(objectId(o.id, prefix) && o.livemode !== true);
-  return { providerEventId: e.id, eventType: e.type, relatedEntityId: o.id };
+  if (e.type === 'charge.dispute.created') check(objectId(o.charge, 'ch_'));
+  return {
+    riskCharge: e.type === 'charge.dispute.created' ? o.charge : e.type === 'charge.refunded' ? o.id : null,
+    providerEventId: e.id,
+    eventType: e.type,
+    relatedEntityId: o.id,
+  };
 }
 function sameMoney(o, i, field) {
   check(o.currency === i.currency.toLowerCase(), 'CURRENCY_MISMATCH');
@@ -96,6 +103,7 @@ export async function provider(c) {
     };
   }
   return {
+    recurring: recurring(client, c, account),
     async locate(event) {
       const id = event.relatedEntityId;
       if (id.startsWith('cs_')) return (await client.checkout.sessions.retrieve(id)).metadata?.attempt;

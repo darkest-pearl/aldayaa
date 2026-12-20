@@ -365,6 +365,7 @@ function Customers({ data, search, run }) {
           <p>
             {date(row.createdAt)} &middot; {row.state} {row.setup} {row.slug} {row.status}
           </p>
+          {row.subscription && <p>Sandbox service {row.subscription.state} through {date(row.subscription.through)} / renewal {row.subscription.enabled?'enabled':'off'}</p>}
           {data.detail && (
             <>
               <p>

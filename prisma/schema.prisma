@@ -661,6 +661,9 @@ model PackageVersion {
 }
 
 model ModuleGrant {
+  renewalId String?
+  renewal RenewalPeriod? @relation(fields:[renewalId,restaurantId],references:[id,restaurantId],onDelete:Restrict)
+  @@unique([renewalId,moduleKey])
   paidActivationId String?
   paidActivation PaidActivation? @relation(fields:[paidActivationId],references:[id],onDelete:Restrict)
   @@unique([paidActivationId,moduleKey])
@@ -999,10 +1002,142 @@ model ServicePeriod {
 }
 
 model PaidActivation {
+  subscription Subscription?
   id String @id
   period ServicePeriod @relation(fields:[id],references:[id],onDelete:Restrict)
   restaurantId String @unique
   modules String[]
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   grants ModuleGrant[]
+}
+
+model Subscription {
+  id String @id
+  activation PaidActivation @relation(fields:[id],references:[id],onDelete:Restrict)
+  anchor DateTime @db.Timestamptz(3)
+  through DateTime @db.Timestamptz(3)
+  currentId String
+  proposalId String?
+  scheduledId String?
+  setupId String?
+  enabled Boolean @default(false)
+  cancel Boolean @default(false)
+  stopped Boolean @default(false)
+  state String @default("ACTIVE")
+  due DateTime? @db.Timestamptz(3)
+  plans SubscriptionRevision[]
+  events SubscriptionEvent[]
+  setups RenewalSetup[]
+  collections RenewalCollection[]
+  @@index([due])
+}
+
+model SubscriptionRevision {
+  id String @id @default(cuid())
+  subscriptionId String
+  subscription Subscription @relation(fields:[subscriptionId],references:[id],onDelete:Restrict)
+  actor String
+  packageName String
+  pricing Json
+  terms String
+  effective DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([subscriptionId,id])
+}
+
+model SubscriptionEvent {
+  id String @id @default(cuid())
+  subscriptionId String
+  subscription Subscription @relation(fields:[subscriptionId],references:[id],onDelete:Restrict)
+  actor String
+  action String
+  detail Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([subscriptionId,createdAt])
+}
+
+model RenewalSetup {
+  id String @id @default(cuid())
+  subscriptionId String
+  subscription Subscription @relation(fields:[subscriptionId],references:[id],onDelete:Restrict)
+  revisionId String
+  boundary DateTime @db.Timestamptz(3)
+  customer String?
+  session String? @unique
+  intent String? @unique
+  state String @default("OPEN")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  nextAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([subscriptionId,id])
+  @@index([state,nextAt])
+}
+
+model RenewalCollection {
+  id String @id @default(cuid())
+  subscriptionId String
+  subscription Subscription @relation(fields:[subscriptionId],references:[id],onDelete:Restrict)
+  merchant String
+  providerMode String @default("TEST")
+  revisionId String
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  kind String @default("RENEWAL")
+  expected BigInt
+  currency String
+  graceUntil DateTime @db.Timestamptz(3)
+  providerIntent String? @unique
+  state String @default("DUE")
+  nextAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  attempts Int @default(0)
+  capture RenewalCapture?
+  @@unique([merchant,providerMode,revisionId,startsAt,kind],map:"renewal_scope")
+  @@unique([subscriptionId,startsAt])
+  @@index([nextAt])
+}
+
+model RenewalCapture {
+  id String @id
+  collection RenewalCollection @relation(fields:[id],references:[id],onDelete:Restrict)
+  providerIntent String @unique
+  charge String @unique
+  captured BigInt
+  currency String
+  verifiedAt DateTime @default(now()) @db.Timestamptz(3)
+  period RenewalPeriod?
+}
+
+model RenewalPeriod {
+  id String @id
+  capture RenewalCapture @relation(fields:[id],references:[id],onDelete:Restrict)
+  restaurantId String
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  grants ModuleGrant[]
+  @@unique([id,restaurantId])
+}
+
+model BillingHold {
+  id String @id @default(cuid())
+  merchant String
+  charge String
+  kind String
+  reference String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([merchant,charge,kind,reference])
+}
+
+model SettlementObservation {
+  id String @id @default(cuid())
+  merchant String
+  reference String
+  source String
+  kind String
+  status String
+  amount BigInt
+  fee BigInt
+  currency String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([merchant,reference,kind,status])
+  @@index([merchant,createdAt])
 }

@@ -1,4 +1,4 @@
-export function QuotePrices({ pricing: p }) {
+export function QuotePrices({ pricing: p, renewal=false }) {
   return <div className="space-y-4 text-sm tabular-nums">
     <div className="flex flex-wrap justify-between gap-2 font-semibold">
       <span>{p.packageName ? p.packageName + ' v' + p.packageRevision + ' / tailored' : 'Custom package'}</span>
@@ -6,13 +6,13 @@ export function QuotePrices({ pricing: p }) {
     </div>
     <table className="w-full text-right">
       <thead className="border-y border-neutral-300"><tr><th className="py-3 text-left">Service</th><th>Setup</th><th>Recurring</th></tr></thead>
-      <tbody>{p.items.map(row => <tr key={row.key}><td className="py-2 text-left">{row.label}</td><td>{row.setup}</td><td>{row.recurring}</td></tr>)}
+      <tbody>{p.items.map(row => <tr key={row.key}><td className="py-2 text-left">{row.label}</td><td>{renewal?'0':row.setup}</td><td>{row.recurring}</td></tr>)}
         {Object.entries({ subtotal: 'Subtotal', discount: 'Discount', tax: p.taxLabel + ' (' + p.basisPoints + ' bps)', total: 'Total' })
           .map(([key, label]) => <tr className="border-t border-neutral-200" key={key}><th className="py-2 text-left">{label}</th>
-            <td>{p.setup[key]}</td><td>{p.recurring[key]}</td></tr>)}</tbody>
+            <td>{renewal?'0':p.setup[key]}</td><td>{p.recurring[key]}</td></tr>)}</tbody>
     </table>
     <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-emerald-50 p-4 font-semibold text-emerald-950">
-      <span>Setup and first period</span><span>{p.currency} {p.firstPeriod}</span>
+      <span>{renewal?'Recurring period':'Setup and first period'}</span><span>{p.currency} {renewal?p.recurring.total:p.firstPeriod}</span>
     </div>
   </div>;
 }

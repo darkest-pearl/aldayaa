@@ -1,3 +1,5 @@
+import { customerChange, subscriptionView } from '../../../lib/subscription';
+import { setupRedirect } from '../../../lib/renewal-worker';
 import { approved, scope } from '../../../lib/payment-boundary';
 import { reserve } from '../../../lib/paid-service';
 import { redirectToCheckout } from '../../../lib/billing-worker';
@@ -33,6 +35,13 @@ const commands = z.discriminatedUnion('action', [
     confirm: z.literal(true),
   }),
   z.strictObject({ action: z.literal('checkout'), agreementId: z.string().min(1).max(128) }),
+  z.strictObject({
+    action: z.enum(['consent', 'acceptChange', 'cancelRenewal', 'reverseCancellation']),
+    subscriptionId: z.string().min(1).max(128),
+    plan: z.string().min(1).max(128),
+    boundary: z.iso.datetime(),
+    confirm: z.literal(true),
+  }),
   z.strictObject({ action: z.literal('logout') }),
 ]);
 
@@ -178,6 +187,7 @@ export async function GET(request) {
         const amount = minor(r.pricing.firstPeriod, r.currency);
         const p = i?.payment;
         agreement.billing = {
+          subscription: p?.period ? await subscriptionView(tx, i.id, now) : null,
           amount: r.pricing.firstPeriod,
           currency: r.currency,
           available:
@@ -200,6 +210,7 @@ export async function GET(request) {
                   .map((x) => ({
                     amount: displayMinor(x.record.refunded, p.currency),
                     date: x.record.verifiedAt,
+                    reference: x.record.providerRefund,
                   })),
               }
             : null,
@@ -243,6 +254,20 @@ export async function POST(request) {
     const parsed = commands.safeParse(raw);
     if (!parsed.success) return failure('Check your code, confirmation or password.', 400);
     const input = parsed.data;
+    if (input.subscriptionId) {
+      const { row, c } = await prisma.$transaction(async (tx) => {
+        const c = await approved(tx);
+        if (!c) throw blocked();
+        return { row: await customerChange(tx, c, input, await sessionContext(tx, request)), c };
+      });
+      try {
+        return success(row ? await setupRedirect(prisma, c, row) : { recorded: true }, {
+          headers: { 'Cache-Control': 'private, no-store' },
+        });
+      } catch {
+        return failure('Refresh your subscription before retrying.', 409);
+      }
+    }
     if (input.action === 'checkout') {
       const c = await approved(prisma);
       if (!c) return failure('Sandbox unavailable', 503);

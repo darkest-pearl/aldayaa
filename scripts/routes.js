@@ -67,17 +67,17 @@ function api(path, source) {
     else if (path === '/api/platform/demo-profile/reset') access = 'Demo ADMIN, explicit DEMO for grouped operators';
     else if (path === '/api/commercial/webhook') {
       assert.match(body,/signedEvent\(c,\s*Buffer.concat/);
-      access='Stripe test signature, 64 KiB';
+      access='Stripe test signature, 64 KiB, durable risk holds';
     }
     else if (path === '/api/platform/billing') {
       assert.match(body,/requireOperator\(request,\s*'billing'/);
-      access='MFA + FINANCE or OWNER, recent MFA for writes, OWNER approval';
+      access='MFA + FINANCE or OWNER, recent MFA for writes, OWNER refund approval, trial review and immediate stops';
     }
     else if (path === '/api/security') access='Public request or scoped recovery credential plus existing MFA where enrolled';
     else if (body.includes('requireOperator(')) access='MFA + '+(path.includes('gateway-leads')?'sales':
       path.endsWith('operations')?'view or action permission':path.endsWith('commercial')?'catalog, owner for grants':'quote permission by action');
     else if (path === '/api/customer') {
-      access = method === 'GET' ? 'Verified customer, current revision' : 'Single-use verification or scoped decision, sandbox checkout, logout';
+      access = method === 'GET' ? 'Verified customer, current revision and scoped invoice history' : 'Single-use verification or scoped decision, sandbox checkout, renewal consent, changes, cancellation, logout';
     } else if (staff) {
       access = body.includes('requireRestaurantStaffOwnerAccess') ? 'OWNER' :
         /write: true|!isRestaurantStaffWriteRole/.test(body) ? 'OWNER, MANAGER' : tenant;
