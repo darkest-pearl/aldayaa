@@ -36,8 +36,8 @@ function formatCreatedAt(value) {
   return date.toLocaleString();
 }
 
-export default function TenantReservationsClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantReservationsClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState('');

@@ -47,8 +47,8 @@ function getModeLabel(value) {
   return 'Disabled';
 }
 
-export default function TenantPaymentSettingsClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantPaymentSettingsClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [settings, setSettings] = useState(defaultSettings);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

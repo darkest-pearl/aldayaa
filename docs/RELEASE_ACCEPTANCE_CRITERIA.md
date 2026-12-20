@@ -2,9 +2,9 @@
 
 **Commercial release remains blocked.** Passing a batch review permits code review only. Record the tested revision, environment, evidence and accountable reviewer for each open gate.
 
-## Reproduce the Batch 76 checks
+## Reproduce the branch checks
 
-Use .nvmrc, an isolated checkout without live environment files, and PostgreSQL client/server tools on PATH. Use only a loopback placeholder for CLI validation, for example the value in the [workflow](../.github/workflows/ci.yml). The integration harness creates its own cluster and applies the ordered SQL files there. It ignores caller database URLs and never runs seed.
+Use .nvmrc, an isolated checkout without live environment files, and PostgreSQL 15+ client/server tools on PATH. Use only a loopback placeholder for CLI validation, for example the value in the [workflow](../.github/workflows/ci.yml). The integration harness creates its own cluster and applies the ordered SQL files there. It ignores caller database URLs and never runs seed.
 
 ```sh
 npm ci
@@ -32,6 +32,14 @@ git diff --cached --check
 | API and database behavior | Fresh cluster, all migrations, real HTTP, two tenants, role changes, resets, deletion, deactivation, rate and race checks | Twelve API/database cases including logout replay and outages, credential compatibility, demo order verification, corrupt parent association, concurrent cancellation and stock withdrawal. |
 | Browser sessions | Protected navigation, login, database revocation, return to login | Three Chromium journeys covering desktop and mobile logout, deactivation and public demo cancellation and tracking. |
 | Remote reproducibility | GitHub Actions green at proposed head | Check PR status. Local runs cannot substitute. |
+
+## Batch 77 evidence and gates
+
+The table above records the Batch 76 baseline. Batch 77 adds three migrations and keeps these regression paths. The expanded run covered seven unit tests, 21 integration cases including three Chromium journeys (22 passes counting the parent test), 67 smoke groups, 58 pages, 86 API paths and 141 HTTP handlers. The disposable cluster exercises a blocked migration, explicit fixture reconciliation and retry, the audit CLI, all six selective null actions, duplicate and foreign keys, paused owner pagination, archived denial, receiving, payments and recipe contention. Lint warnings, six Prisma SetNull warnings and a pg concurrent query deprecation remain tracked. Review the actual migration SQL on upgrades.
+
+- Require the [ownership and recovery gates](TENANT_INTEGRITY_RUNBOOK.md) including zero blocking findings, reviewed attribution, tested PostgreSQL version, measured lock duration and restore verification. Local fixtures provide no evidence of actual legacy row counts.
+- Obtain approval of the PAUSED policy, test in-flight work and measure remaining unbounded reads. Confirm support visibility and role transitions.
+- Keep Git deployment disabled for the Batch 77 development branch until an independently isolated preview is ready. Review CI at the exact head and target only the reviewed Batch 76 branch while it is unmerged.
 
 ## Before merge or deployment
 

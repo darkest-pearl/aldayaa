@@ -27,7 +27,7 @@ export default async function TenantOrdersAdminPage({ params: pendingParams }) {
             public tenant ordering creates orders only when ONLINE_ORDERING is enabled, and no payments, messaging, or inventory workflow is triggered.
           </p>
         </div>
-        <TenantOrdersClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantOrdersClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

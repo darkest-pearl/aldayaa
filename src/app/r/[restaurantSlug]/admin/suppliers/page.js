@@ -29,7 +29,7 @@ export default async function TenantSuppliersPage({ params: pendingParams }) {
             invoices, payments, or automated supplier requests.
           </p>
         </div>
-        <TenantSuppliersClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantSuppliersClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

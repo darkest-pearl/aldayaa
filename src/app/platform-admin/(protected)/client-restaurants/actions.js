@@ -175,6 +175,8 @@ export async function initializeRestaurantBasics(formData) {
     redirectWithError('Use Demo Restaurant reset controls for the demo tenant.');
   }
 
+  if (restaurant.status !== 'ACTIVE') redirectWithError('Provisioning requires an active restaurant.');
+
   const [existingProfile, existingSettings] = await Promise.all([
     prisma.restaurantProfile.findUnique({
       where: { restaurantId: restaurant.id },
@@ -256,6 +258,8 @@ export async function provisionRestaurantStarterContent(formData) {
   if (restaurant.slug === DEMO_RESTAURANT_SLUG) {
     redirectWithError('Starter provisioning does not modify Demo Restaurant data.');
   }
+
+  if (restaurant.status !== 'ACTIVE') redirectWithError('Provisioning requires an active restaurant.');
 
   const [existingProfile, existingSettings] = await Promise.all([
     prisma.restaurantProfile.findUnique({
@@ -404,6 +408,8 @@ export async function createTenantOwnerAccess(formData) {
   if (restaurant.status === 'ARCHIVED') {
     redirectWithError('Archived restaurants cannot receive tenant owner access.');
   }
+
+  if (restaurant.status !== 'ACTIVE') redirectWithError('Provisioning requires an active restaurant.');
 
   const [existingProfile, existingSettings] = await Promise.all([
     prisma.restaurantProfile.findUnique({

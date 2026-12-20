@@ -19,6 +19,7 @@
     "db:seed": "prisma db seed",
     "test": "node --test tests/unit.test.js",
     "routes": "node scripts/routes.js",
+    "tenant:audit": "node scripts/tenant-integrity.js",
     "test:integration": "node --test tests/integration.test.js"
   },
   "dependencies": {

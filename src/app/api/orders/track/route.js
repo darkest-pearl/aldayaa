@@ -3,7 +3,7 @@ import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { prisma } from '../../../../lib/prisma';
 import { success, failure } from '../../../../lib/api-response';
-import { withDemoRestaurantWhere } from '../../../../lib/restaurants';
+import { demoAcceptsPublicRequests, withDemoRestaurantWhere } from '../../../../lib/restaurants';
 
 export async function POST(request) {
   const body = await readBody(request, 'tracking');
@@ -12,6 +12,7 @@ export async function POST(request) {
   if (!proof.success) return failure('Order not found', 404);
 
   try {
+    if (!await demoAcceptsPublicRequests()) return failure('Order not found', 404);
     const order = await prisma.order.findFirst({
       where: withDemoRestaurantWhere(proof.data),
       select: { reference: true, status: true, createdAt: true, deliveryType: true },

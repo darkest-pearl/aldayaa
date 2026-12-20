@@ -1,3 +1,5 @@
+import { lockTenantWrite } from '../../../../../lib/tenant-write';
+import { historyPage, historyResult } from '../../../../../lib/tenant-history';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -40,17 +42,20 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const itemId = (searchParams.get('itemId') || '').trim();
 
-    const movements = await prisma.inventoryMovement.findMany({
+    const { page, boundary } = historyPage(request);
+    const rows = await prisma.inventoryMovement.findMany({
       where: {
         restaurantId: staff.restaurantId,
+        ...boundary,
         ...(itemId ? { itemId } : {}),
       },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
+      ...page,
       include: { item: true },
     });
 
+    const { records: movements, next } = historyResult(rows);
     return success({
+      next,
       movements: movements.map(normalizeInventoryMovement),
       staffRole: staff.role,
     });
@@ -76,6 +81,7 @@ export async function POST(request) {
 
     const staff = await requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true });
     const { updatedItem, movement } = await prisma.$transaction(async (tx) => {
+      await lockTenantWrite(tx, staff);
       const item = await tx.inventoryItem.findFirst({
         where: { id: parsed.data.itemId, restaurantId: staff.restaurantId, isActive: true },
       });

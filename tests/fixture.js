@@ -1,3 +1,4 @@
+import { assertCatalog, rehearseIntegrityMigration } from './tenant-integrity.js';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -49,9 +50,15 @@ export async function fixture(t) {
   await db.connect();
   for (const migration of readdirSync('prisma/migrations', { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()) {
-    await db.query(readFileSync(join('prisma/migrations', migration, 'migration.sql'), 'utf8'));
+    const sql = readFileSync(join('prisma/migrations', migration, 'migration.sql'), 'utf8');
+    if (migration === '20261216020000_enforce_tenant_integrity') {
+      await rehearseIntegrityMigration(db, sql, connectionString);
+    } else {
+      await db.query(sql);
+    }
   }
 
+  await assertCatalog(db);
   const httpPort = await freePort();
   const origin = `http://127.0.0.1:${httpPort}`;
   const env = {

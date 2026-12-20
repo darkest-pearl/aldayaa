@@ -1,3 +1,4 @@
+import { minor, lineMinor, legacyAmount, precision } from './money.js';
 import { normalizeInventoryItem } from './inventory';
 import { normalizeSupplier } from './suppliers';
 
@@ -45,9 +46,7 @@ function toNumber(value, fallback = 0) {
   return Number.isFinite(number) ? number : fallback;
 }
 
-function roundMoney(value) {
-  return Math.round(toNumber(value) * 100) / 100;
-}
+
 
 export function isValidPurchaseInvoiceStatus(status) {
   return purchaseInvoiceStatusValues.includes(status);
@@ -76,26 +75,19 @@ export function getPurchaseInvoicePaymentSummaryStatusLabel(status) {
   return PURCHASE_INVOICE_PAYMENT_SUMMARY_STATUS_LABELS[status] || status || 'Payment status';
 }
 
-export function calculatePurchaseInvoiceTotals(lines = [], taxAmount = 0) {
-  const normalizedLines = lines.map((line) => {
-    const quantity = toNumber(line.quantity);
-    const unitCost = toNumber(line.unitCost);
-    const lineTotal = roundMoney(quantity * unitCost);
-    return {
-      ...line,
-      quantity,
-      unitCost,
-      lineTotal,
-    };
+export function calculatePurchaseInvoiceTotals(lines = [], taxAmount = 0, currency = 'AED') {
+  let subtotal = 0n;
+  const normalizedLines = lines.map(line => {
+    const units = lineMinor(line.quantity, line.unitCost, currency);
+    subtotal += units;
+    return { ...line, quantity: Number(line.quantity), unitCost: Number(line.unitCost), lineTotal: legacyAmount(units, currency) };
   });
-  const subtotal = roundMoney(normalizedLines.reduce((sum, line) => sum + toNumber(line.lineTotal), 0));
-  const cleanTaxAmount = roundMoney(taxAmount);
-
+  const tax = minor(taxAmount, currency);
   return {
     lines: normalizedLines,
-    subtotal,
-    taxAmount: cleanTaxAmount,
-    totalAmount: roundMoney(subtotal + cleanTaxAmount),
+    subtotal: legacyAmount(subtotal, currency),
+    taxAmount: legacyAmount(tax, currency),
+    totalAmount: legacyAmount(subtotal + tax, currency),
   };
 }
 
@@ -114,15 +106,13 @@ export function calculatePurchaseInvoicePaymentSummary(invoiceOrPayments = {}, t
     : Array.isArray(invoiceOrPayments.payments)
       ? invoiceOrPayments.payments
       : [];
-  const totalAmount = roundMoney(
-    totalAmountOverride === undefined ? invoiceOrPayments.totalAmount : totalAmountOverride
-  );
-  const paidAmount = roundMoney(
-    payments
-      .filter((payment) => payment.status !== PURCHASE_INVOICE_PAYMENT_STATUSES.VOID)
-      .reduce((sum, payment) => sum + toNumber(payment.amount), 0)
-  );
-  const balanceDue = roundMoney(Math.max(totalAmount - paidAmount, 0));
+  const scale = 10 ** (precision(invoiceOrPayments.currency) ?? 2);
+  const totalUnits = Math.round(toNumber(totalAmountOverride ?? invoiceOrPayments.totalAmount) * scale);
+  const paidUnits = payments.filter(payment => payment.status !== PURCHASE_INVOICE_PAYMENT_STATUSES.VOID)
+    .reduce((sum, payment) => sum + Math.round(toNumber(payment.amount) * scale), 0);
+  const totalAmount = totalUnits / scale;
+  const paidAmount = paidUnits / scale;
+  const balanceDue = Math.max(totalUnits - paidUnits, 0) / scale;
   let paymentStatus = PURCHASE_INVOICE_PAYMENT_SUMMARY_STATUSES.UNPAID;
 
   if (!Array.isArray(invoiceOrPayments) && invoiceOrPayments.status === PURCHASE_INVOICE_STATUSES.VOID) {

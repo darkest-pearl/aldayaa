@@ -48,11 +48,11 @@ model MenuCategory {
   sortOrder    Int         @default(0)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
-  restaurantId String?
-  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   items        MenuItem[]
 
-  @@index([restaurantId])
+  @@unique([restaurantId, id])
 }
 
 model MenuItem {
@@ -66,15 +66,16 @@ model MenuItem {
   isSignature Boolean              @default(false)
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
-  restaurantId String?
-  restaurant   Restaurant?          @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   categoryId  String
-  category    MenuCategory         @relation(fields: [categoryId], references: [id])
+  category    MenuCategory         @relation(fields: [restaurantId, categoryId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
   orders      OrderItem[]
   ingredients MenuItemIngredient[]
 
-  @@index([restaurantId])
+  @@unique([restaurantId, id])
   @@index([isSignature])
+  @@index([restaurantId, categoryId])
 }
 
 model GalleryCategory {
@@ -82,11 +83,11 @@ model GalleryCategory {
   name         String
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
-  restaurantId String?
-  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   photos       Photo[]
 
-  @@index([restaurantId])
+  @@unique([restaurantId, id])
 }
 
 model Photo {
@@ -96,12 +97,12 @@ model Photo {
   imageUrl     String
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
-  restaurantId String?
-  restaurant   Restaurant?      @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   categoryId   String
-  category     GalleryCategory  @relation(fields: [categoryId], references: [id])
+  category     GalleryCategory  @relation(fields: [restaurantId, categoryId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@index([restaurantId])
+  @@index([restaurantId, categoryId])
 }
 
 model Reservation {
@@ -116,8 +117,8 @@ model Reservation {
   status          String      @default("PENDING")
   reference       String      @unique
   createdAt       DateTime    @default(now())
-  restaurantId    String?
-  restaurant      Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId    String
+  restaurant      Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
 
   @@index([restaurantId])
 }
@@ -142,34 +143,34 @@ model Order {
   createdByAdminId    String?
   createdByAdminEmail String?
   orderSource         String                   @default("CUSTOMER")
-  restaurantId        String?
-  restaurant          Restaurant?              @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
-  table               RestaurantTable?         @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  restaurantId        String
+  restaurant          Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  table               RestaurantTable?         @relation(fields: [restaurantId, tableId], references: [restaurantId, id], onDelete: SetNull, onUpdate: Restrict)
   items               OrderItem[]
   recipeConsumptions  OrderRecipeConsumption[]
 
-  @@index([restaurantId])
+  @@unique([restaurantId, id])
   @@index([tableId])
   @@index([orderContext])
   @@index([createdByAdminId])
   @@index([orderSource])
+  @@index([restaurantId, createdAt, id])
 }
 
 model OrderRecipeConsumption {
   id                  String   @id @default(cuid())
   orderId             String
-  order               Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order               Order    @relation(fields: [restaurantId, orderId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
   appliedByAdminId    String?
   appliedByAdminEmail String?
   status              String   @default("APPLIED")
   notes               String?
   createdAt           DateTime @default(now())
-  restaurantId        String?
-  restaurant          Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId        String
+  restaurant          Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
 
   @@unique([orderId, status])
   @@index([restaurantId])
-  @@index([orderId])
   @@index([createdAt])
 }
 
@@ -181,12 +182,13 @@ model OrderItem {
   price        Float
   quantity     Int
   menuItemId   String?
-  restaurantId String?
-  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
-  MenuItem     MenuItem?   @relation(fields: [menuItemId], references: [id])
-  order        Order       @relation(fields: [orderId], references: [id])
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  MenuItem     MenuItem?   @relation(fields: [restaurantId, menuItemId], references: [restaurantId, id], onDelete: SetNull, onUpdate: Restrict)
+  order        Order       @relation(fields: [restaurantId, orderId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@index([restaurantId])
+  @@index([restaurantId, menuItemId])
+  @@index([restaurantId, orderId])
 }
 
 model AdminUser {
@@ -203,7 +205,7 @@ model RestaurantUser {
   sessionVersion Int @default(0)
   id           String     @id @default(cuid())
   restaurantId String
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   email        String
   passwordHash String
   name         String?
@@ -214,7 +216,6 @@ model RestaurantUser {
   lastLoginAt  DateTime?
 
   @@unique([restaurantId, email])
-  @@index([restaurantId])
   @@index([email])
   @@index([role])
   @@index([isActive])
@@ -254,10 +255,9 @@ model RestaurantSettings {
   workingHoursByDay     String?
   displayHours          String?
   paymentSettings       String?
-  restaurantId          String?
-  restaurant            Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId          String
+  restaurant            Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
 
-  @@index([restaurantId])
   @@unique([restaurantId])
 }
 
@@ -280,19 +280,18 @@ model RestaurantProfile {
   secondaryColor     String   @default("#183b32")
   currency           String   @default("AED")
   enabledFeatures    String   @default("[\"WEBSITE\",\"MENU\",\"GALLERY\",\"RESERVATIONS\",\"ONLINE_ORDERING\",\"ANNOUNCEMENTS\",\"CONTACT_WHATSAPP\"]")
-  restaurantId       String?
-  restaurant         Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId       String
+  restaurant         Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  @@index([restaurantId])
   @@unique([restaurantId])
 }
 
 model RestaurantTable {
   id           String      @id @default(cuid())
   label        String
-  slug         String      @unique
+  slug         String
   qrToken      String      @unique
   seats        Int?
   zone         String?
@@ -300,19 +299,20 @@ model RestaurantTable {
   notes        String?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
-  restaurantId String?
-  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   orders       Order[]
 
-  @@index([restaurantId])
+  @@unique([restaurantId, id])
   @@index([isActive])
   @@index([zone])
+  @@unique([restaurantId, slug])
 }
 
 model InventoryItem {
   id                String               @id @default(cuid())
   name              String
-  sku               String?              @unique
+  sku               String?
   category          String?
   unit              String
   currentStock      Float                @default(0)
@@ -322,43 +322,43 @@ model InventoryItem {
   notes             String?
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
-  restaurantId      String?
-  restaurant        Restaurant?          @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId      String
+  restaurant        Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   movements         InventoryMovement[]
   recipeIngredients MenuItemIngredient[]
   purchaseRequestLines PurchaseRequestLine[]
   purchaseInvoiceLines PurchaseInvoiceLine[]
 
-  @@index([restaurantId])
+  @@unique([restaurantId, id])
   @@index([name])
   @@index([category])
   @@index([isActive])
+  @@unique([restaurantId, sku])
 }
 
 model MenuItemIngredient {
   id              String        @id @default(cuid())
   menuItemId      String
-  menuItem        MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  menuItem        MenuItem      @relation(fields: [restaurantId, menuItemId], references: [restaurantId, id], onDelete: Cascade, onUpdate: Restrict)
   inventoryItemId String
-  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  inventoryItem   InventoryItem @relation(fields: [restaurantId, inventoryItemId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
   quantity        Float
   unit            String
   notes           String?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
-  restaurantId    String?
-  restaurant      Restaurant?   @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId    String
+  restaurant      Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
 
   @@unique([menuItemId, inventoryItemId])
   @@index([restaurantId])
-  @@index([menuItemId])
   @@index([inventoryItemId])
 }
 
 model InventoryMovement {
   id                  String        @id @default(cuid())
   itemId              String
-  item                InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  item                InventoryItem @relation(fields: [restaurantId, itemId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
   type                String
   quantity            Float
   reason              String?
@@ -366,13 +366,13 @@ model InventoryMovement {
   createdByAdminId    String?
   createdByAdminEmail String?
   createdAt           DateTime      @default(now())
-  restaurantId        String?
-  restaurant          Restaurant?   @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId        String
+  restaurant          Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
 
   @@index([itemId])
-  @@index([restaurantId])
   @@index([type])
   @@index([createdAt])
+  @@index([restaurantId, createdAt, id])
 }
 
 model Supplier {
@@ -392,7 +392,7 @@ model Supplier {
   purchaseRequests PurchaseRequest[]
   purchaseInvoices PurchaseInvoice[]
 
-  @@index([restaurantId])
+  @@unique([restaurantId, id])
   @@index([isActive])
   @@index([name])
 }
@@ -410,12 +410,12 @@ model PurchaseRequest {
   restaurantId        String
   restaurant          Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   supplierId          String?
-  supplier            Supplier?             @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  supplier            Supplier?             @relation(fields: [restaurantId, supplierId], references: [restaurantId, id], onDelete: SetNull, onUpdate: Restrict)
   lines               PurchaseRequestLine[]
   purchaseInvoices PurchaseInvoice[]
 
   @@unique([restaurantId, reference])
-  @@index([restaurantId])
+  @@unique([restaurantId, id])
   @@index([supplierId])
   @@index([status])
   @@index([createdAt])
@@ -424,9 +424,9 @@ model PurchaseRequest {
 model PurchaseRequestLine {
   id                String          @id @default(cuid())
   purchaseRequestId String
-  purchaseRequest   PurchaseRequest @relation(fields: [purchaseRequestId], references: [id], onDelete: Cascade)
+  purchaseRequest   PurchaseRequest @relation(fields: [restaurantId, purchaseRequestId], references: [restaurantId, id], onDelete: Cascade, onUpdate: Restrict)
   inventoryItemId   String
-  inventoryItem     InventoryItem   @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  inventoryItem     InventoryItem   @relation(fields: [restaurantId, inventoryItemId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
   itemName          String
   unit              String
   quantity          Float
@@ -459,14 +459,14 @@ model PurchaseInvoice {
   restaurantId        String
   restaurant          Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   supplierId          String?
-  supplier            Supplier?             @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  supplier            Supplier?             @relation(fields: [restaurantId, supplierId], references: [restaurantId, id], onDelete: SetNull, onUpdate: Restrict)
   purchaseRequestId   String?
-  purchaseRequest     PurchaseRequest?      @relation(fields: [purchaseRequestId], references: [id], onDelete: SetNull)
+  purchaseRequest     PurchaseRequest?      @relation(fields: [restaurantId, purchaseRequestId], references: [restaurantId, id], onDelete: SetNull, onUpdate: Restrict)
   lines               PurchaseInvoiceLine[]
   payments            PurchaseInvoicePayment[]
 
   @@unique([restaurantId, invoiceNumber])
-  @@index([restaurantId])
+  @@unique([restaurantId, id])
   @@index([supplierId])
   @@index([purchaseRequestId])
   @@index([status])
@@ -476,7 +476,7 @@ model PurchaseInvoice {
 model PurchaseInvoiceLine {
   id                String           @id @default(cuid())
   purchaseInvoiceId String
-  purchaseInvoice   PurchaseInvoice  @relation(fields: [purchaseInvoiceId], references: [id], onDelete: Cascade)
+  purchaseInvoice   PurchaseInvoice  @relation(fields: [restaurantId, purchaseInvoiceId], references: [restaurantId, id], onDelete: Cascade, onUpdate: Restrict)
   description       String
   quantity          Float
   unit              String
@@ -488,7 +488,7 @@ model PurchaseInvoiceLine {
   restaurantId      String
   restaurant        Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   inventoryItemId   String?
-  inventoryItem     InventoryItem?   @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  inventoryItem     InventoryItem?   @relation(fields: [restaurantId, inventoryItemId], references: [restaurantId, id], onDelete: SetNull, onUpdate: Restrict)
 
   @@index([restaurantId])
   @@index([purchaseInvoiceId])
@@ -511,7 +511,7 @@ model PurchaseInvoicePayment {
   restaurantId        String
   restaurant          Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   purchaseInvoiceId   String
-  purchaseInvoice     PurchaseInvoice @relation(fields: [purchaseInvoiceId], references: [id], onDelete: Restrict)
+  purchaseInvoice     PurchaseInvoice @relation(fields: [restaurantId, purchaseInvoiceId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([restaurantId])
   @@index([purchaseInvoiceId])
@@ -537,7 +537,7 @@ model PaymentProviderEvent {
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
   restaurantId      String?
-  restaurant        Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurant        Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
 
   @@unique([provider, providerMode, providerEventId])
   @@index([provider])
@@ -556,8 +556,8 @@ model Announcement {
   isActive     Boolean     @default(false)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
-  restaurantId String?
-  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
 
   @@index([restaurantId])
 }

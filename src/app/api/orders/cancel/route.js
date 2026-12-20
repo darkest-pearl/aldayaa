@@ -4,7 +4,7 @@ import { demoOrderProof } from '../../../../lib/demo-order-support';
 import { prisma } from '../../../../lib/prisma';
 import { getRestaurantSettings } from '../../../../lib/restaurant-settings';
 import { success, failure } from '../../../../lib/api-response';
-import { withDemoRestaurantWhere } from '../../../../lib/restaurants';
+import { demoAcceptsPublicRequests, withDemoRestaurantWhere } from '../../../../lib/restaurants';
 
 export async function POST(request) {
   try {
@@ -13,6 +13,7 @@ export async function POST(request) {
     const proof = demoOrderProof.safeParse(body);
     if (!proof.success) return failure('Order not found', 404);
 
+    if (!await demoAcceptsPublicRequests()) return failure('Order not found', 404);
     const order = await prisma.order.findFirst({
       where: withDemoRestaurantWhere(proof.data),
       select: { id: true, createdAt: true, status: true, paidOnline: true },

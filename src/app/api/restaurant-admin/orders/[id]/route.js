@@ -1,3 +1,4 @@
+import { lockTenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,7 @@ export async function PUT(request, { params: pendingParams }) {
 
     const staff = await requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true });
     const { order, beforeStatus } = await prisma.$transaction(async (tx) => {
+      await lockTenantWrite(tx, staff);
       const existingOrder = await tx.order.findFirst({
         where: { id: params.id, restaurantId: staff.restaurantId },
         select: { id: true, status: true },

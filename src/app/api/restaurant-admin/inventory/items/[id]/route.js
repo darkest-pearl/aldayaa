@@ -80,7 +80,7 @@ export async function PUT(request, { params: pendingParams }) {
         },
         select: { id: true },
       });
-      if (existingSku) return failure('Inventory SKU is already in use', 409);
+      if (existingSku) return failure('Inventory SKU is already in use in this restaurant', 409);
     }
 
     let updated;
@@ -91,7 +91,7 @@ export async function PUT(request, { params: pendingParams }) {
       });
     } catch (error) {
       if (isPrismaUniqueConstraintError(error)) {
-        return failure('Inventory SKU is unavailable', 409);
+        return failure('Inventory SKU is unavailable in this restaurant', 409);
       }
       throw error;
     }

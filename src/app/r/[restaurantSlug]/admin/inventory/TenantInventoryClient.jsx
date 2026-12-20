@@ -102,9 +102,10 @@ function getStockStatusBadgeClass(status) {
   return 'rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700';
 }
 
-export default function TenantInventoryClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantInventoryClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [items, setItems] = useState([]);
+  const [next, setNext] = useState(null);
   const [movements, setMovements] = useState([]);
   const [itemForm, setItemForm] = useState(emptyItemForm);
   const [movementForm, setMovementForm] = useState(emptyMovementForm);
@@ -128,7 +129,24 @@ export default function TenantInventoryClient({ restaurantSlug, staffRole }) {
         apiRequest(`/api/restaurant-admin/inventory/movements?restaurantSlug=${encodeURIComponent(restaurantSlug)}`),
       ]);
       setItems(itemData.items || []);
+      setNext(movementData.next);
       setMovements(movementData.movements || []);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadOlder() {
+    if (!next || loading) return;
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ restaurantSlug, before: next });
+      const data = await apiRequest('/api/restaurant-admin/inventory/movements?' + params);
+      setMovements(current => [...current, ...data.movements]);
+      setNext(data.next);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -295,7 +313,7 @@ export default function TenantInventoryClient({ restaurantSlug, staffRole }) {
               <div className="mt-4 grid gap-3">
                 <input className={inputClass} required disabled={saving} placeholder="Item name" value={itemForm.name} onChange={(event) => setItemForm((current) => ({ ...current, name: event.target.value }))} />
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <input className={inputClass} disabled={saving} placeholder="SKU" value={itemForm.sku} onChange={(event) => setItemForm((current) => ({ ...current, sku: event.target.value }))} />
+                  <input className={inputClass} disabled={saving} placeholder="SKU (unique in this restaurant)" value={itemForm.sku} onChange={(event) => setItemForm((current) => ({ ...current, sku: event.target.value }))} />
                   <input className={inputClass} disabled={saving} placeholder="Category" value={itemForm.category} onChange={(event) => setItemForm((current) => ({ ...current, category: event.target.value }))} />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -427,6 +445,8 @@ export default function TenantInventoryClient({ restaurantSlug, staffRole }) {
 
           <section className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
             <h2 className="text-lg font-semibold">Movement history</h2>
+            <p className="text-sm">Showing {movements.length} loaded movements. Filters above apply to inventory items only.</p>
+            {next && <button type="button" className="rounded border px-3 py-2 text-sm font-semibold" disabled={loading} onClick={loadOlder}>Load older movements</button>}
             <p className="mt-1 text-sm text-neutral-600">Recent manual movements for this tenant only.</p>
             <div className="mt-4 grid gap-2">
               {movements.length ? movements.map((movement) => (

@@ -1,6 +1,6 @@
-# Batch 76 security remediation register
+# Batch 76 and 77 security remediation register
 
-Reviewed 16 December 2026 from b1bda89cd732425a55242e0603d2d7810c2fd182. Coverage included the tracked tree (317 files, 250 JS/JSX files, 25 existing migrations), source and config scans, schema and query review, and selected runtime journeys. The [route matrix](ROUTE_INVENTORY.md) is generated from source. The [test gates](RELEASE_ACCEPTANCE_CRITERIA.md) distinguish these checks from behavior. No production data, traffic, deployment settings or credentials were inspected.
+Reviewed 16 December 2026 from b1bda89cd732425a55242e0603d2d7810c2fd182. Coverage included the tracked tree (317 files, 250 JS/JSX files, 25 existing migrations), source and config scans, schema and query review, and selected runtime journeys. The [route matrix](ROUTE_INVENTORY.md) is generated from source. The [test gates](RELEASE_ACCEPTANCE_CRITERIA.md) distinguish these checks from behavior. This baseline covered source and local behavior. Later hosting checks used project metadata and anonymous static-path requests. Production records and secret values were excluded.
 
 ## Framework and supply chain
 
@@ -54,19 +54,15 @@ Follow the [coordinated rollout](DEPLOYMENT_RUNBOOK.md) before merge. The hostin
 5. Limits are atomic first-hit 15-minute windows per HMAC-keyed client address. Each login family allows 10 per IP and 10 per normalized account (staff includes slug). Leads and contact each allow 5, orders 30, reservations 15, tracking 60 shared and cancellation 15 shared. Denial returns 429 and a conservative 900-second retry interval. Add edge connection, size and traffic controls before scale. Enforce 32 KiB on limited public JSON, 1 MiB on authenticated JSON and independent upload limits. Shared NATs can hit ceilings and distributed traffic can still pressure the database. Test budgets against expected traffic.
 6. Redact cookie, auth, body, phone, QR token and reference query data in application, proxy, tracing and hosting logs. Review broad HTTPS remote image permissions, contact delivery and provider credentials before live use. Never supply production secrets to CI.
 
-## Ownership inventory and Batch 77
+## Batch 77 tenant integrity
 
-| Models | Current ownership and remaining action |
-| --- | --- |
-| Restaurant, AdminUser, GatewayLead, RequestLimit | Tenant root with global slug, global admin email, platform prospects and infrastructure counters respectively. Keep global identities distinct. |
-| RestaurantUser, RestaurantAuditLog | Required tenant, compound staff email, audit actor snapshots. Validate actor mapping, preserve history and test account removal. |
-| RestaurantProfile, RestaurantSettings, Announcement | Nullable. Profile/settings unique per non-null owner. Verify one initialized pair per active tenant and prevent competing active announcements. |
-| MenuCategory, MenuItem, GalleryCategory, Photo | Nullable. Require same-owner category links before enforcing non-null children. Test category deletes transactionally. |
-| Reservation, Order, OrderItem, RestaurantTable | Nullable. Keep references and QR tokens unique. Public order support also requires phone verification. Review globally unique table slug for tenant-local replacement. Check tables, orders, menu items and item snapshots together. |
-| InventoryItem, InventoryMovement, MenuItemIngredient, OrderRecipeConsumption | Nullable. Replace global SKU with a tenant-local key after duplicate review. Check movement and ingredient parents. Preserve recipe-pair and application idempotency uniqueness. |
-| Supplier, PurchaseRequest, PurchaseRequestLine, PurchaseInvoice, PurchaseInvoiceLine, PurchaseInvoicePayment | Required tenant and tenant-local request/invoice numbers. Single-column foreign keys cannot enforce consistent supplier, request, line, item and payment ownership. |
-| PaymentProviderEvent | Nullable tenant. Global provider/mode/event uniqueness prevents replay. Decide attribution and quarantine for unmatched events before tightening ownership. No live processing enabled. |
+The [ownership matrix and recovery procedure](TENANT_INTEGRITY_RUNBOOK.md) cover 28 models, 24 owner references and 17 links between owned records. Batch 76 allowed 16 nullable owners and separate foreign keys could reference valid records in different restaurants. Batch 77 requires 23 owners, retains unmatched provider events and rejects restaurant deletion while dependencies remain. Preflight counts are aggregate only. Review and reconcile any unexplained association before enforcement.
 
-Batch 77 should obtain a separately authorized read-only exception report by model, tenant and parent, including orphan counts, duplicate local keys and all SET NULL paths. Reconcile against independent provenance. Never infer demo ownership from null. Quarantine ambiguous rows, rehearse a resumable backfill with before/after counts and restore checks, add indexed composite parent keys and foreign keys, validate constraints, then require ownership only where justified. Review deletion semantics and provider event exceptions first.
-
-Remaining release blockers include unpaginated orders, kitchen, reservation, inventory, registry, procurement and report reads, expensive in-memory filters, global SKU and slug collisions, JSON feature defaults, PAUSED tenant behavior and inconsistent public/demo visibility. Back-office role checks predate purchased modules. Do not use them as billing entitlements. Review SUPPORT visibility against hidden navigation and business policy, provisioning and invoice races, partial projections without owner fields, error telemetry and stale client caches. No live load, restore, production proxy or payment tests were run.
+| Risk | Change | Remaining gate |
+| --- | --- | --- |
+| Mixed-tenant reads or writes | Composite references, scoped resource predicates and missing-category denial. Removed the unused unguarded server action. | Check every projection, job and future write against real authorization policy. Direct database access remains privileged. |
+| Historical loss | Six selective null actions preserve ownership and snapshots. Restrict deletion of referenced orders, stock and paid invoices. | PostgreSQL 15+ and manual SQL review required. Verify restoration, retention and transaction lock budget. |
+| Global collisions | Tenant-scoped SKU and table slug, conflict handling, global QR and public references retained. | Audit existing integrations for global assumptions and approve exact-case SKU semantics. |
+| Suspended access | Separate public and staff layouts. PAUSED closes customer paths and permits current owners read-only access. ARCHIVED closes tenant operations. | Approve owner scope, in-flight work and reactivation rules. Review SUPPORT access. Feature flags do not establish entitlement. |
+| Unbounded histories | Indexed keyset pages for orders and inventory movements. | Benchmark writes, dashboard, reports, kitchen, reservations, registry, inventory and procurement at realistic scale. |
+| Hosting exposure | All Deployments authentication and production-only scopes for formerly shared configuration. | Historic credentials persist on old deployments. Verify bypass grants, rotate under approval, test isolated hosting and prove the IP source before release. |

@@ -27,7 +27,7 @@ export default async function TenantTablesAdminPage({ params: pendingParams }) {
             Active table links route customers into tenant-scoped table ordering when ONLINE_ORDERING and TABLE_QR_ORDERING are enabled.
           </p>
         </div>
-        <TenantTablesClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} />
+        <TenantTablesClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />
       </section>
     </main>
   );

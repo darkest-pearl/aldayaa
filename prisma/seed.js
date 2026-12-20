@@ -16,18 +16,32 @@ async function main() {
     throw new Error(PASSWORD_GUIDANCE);
   }
 
-  // Clear tables (order matters due to relations)
-  await prisma.orderItem.deleteMany();
-  await prisma.order.deleteMany();
-  await prisma.reservation.deleteMany();
-  await prisma.menuItem.deleteMany();
-  await prisma.menuCategory.deleteMany();
-  await prisma.photo.deleteMany();
-  await prisma.galleryCategory.deleteMany();
-  await prisma.adminUser.deleteMany();
+  const passwordHash = process.env.ADMIN_EMAIL ? await bcrypt.hash(process.env.ADMIN_PASSWORD, 10) : null;
+  await prisma.$transaction(tx => seedDemo(tx, passwordHash));
+  console.log('Database seeded successfully');
+}
+
+async function seedDemo(tx, passwordHash) {
+  const restaurantId = 'demo-restaurant';
+  const demo = await tx.restaurant.upsert({
+    where: { id: restaurantId },
+    create: { id: restaurantId, slug: restaurantId, name: 'Demo Restaurant' },
+    update: {},
+  });
+
+  if (demo.slug !== restaurantId) throw new Error('Unexpected demo identity');
+
+  // Reset only explicitly owned demo data.
+  await tx.orderItem.deleteMany({ where: { restaurantId } });
+  await tx.order.deleteMany({ where: { restaurantId } });
+  await tx.reservation.deleteMany({ where: { restaurantId } });
+  await tx.menuItem.deleteMany({ where: { restaurantId } });
+  await tx.menuCategory.deleteMany({ where: { restaurantId } });
+  await tx.photo.deleteMany({ where: { restaurantId } });
+  await tx.galleryCategory.deleteMany({ where: { restaurantId } });
 
   // Menu categories
-  await prisma.menuCategory.createMany({
+  await tx.menuCategory.createMany({
     data: [
       { name: "Starters & Mezzes", description: "Warm breads and classic dips", sortOrder: 1 },
       { name: "Salads", description: "Fresh seasonal greens", sortOrder: 2 },
@@ -35,14 +49,14 @@ async function main() {
       { name: "Sandwiches / Wraps", description: "Handheld favorites", sortOrder: 4 },
       { name: "Desserts", description: "Sweet endings", sortOrder: 5 },
       { name: "Drinks & Fresh Juices", description: "Refreshing sips", sortOrder: 6 }
-    ]
+    ].map(row => ({ ...row, restaurantId }))
   });
 
-  const categories = await prisma.menuCategory.findMany();
+  const categories = await tx.menuCategory.findMany({ where: { restaurantId } });
   const catMap = Object.fromEntries(categories.map(c => [c.name, c.id]));
 
   // Menu items
-  await prisma.menuItem.createMany({
+  await tx.menuItem.createMany({
     data: [
       {
         name: "Hummus Bil Tahina",
@@ -82,23 +96,23 @@ async function main() {
         price: 16,
         categoryId: catMap["Drinks & Fresh Juices"]
       }
-    ]
+    ].map(row => ({ ...row, restaurantId }))
   });
 
   // Gallery categories
-  await prisma.galleryCategory.createMany({
+  await tx.galleryCategory.createMany({
     data: [
       { name: "Food" },
       { name: "Interior" },
       { name: "Events & Vibes" }
-    ]
+    ].map(row => ({ ...row, restaurantId }))
   });
 
-  const galleryCategories = await prisma.galleryCategory.findMany();
+  const galleryCategories = await tx.galleryCategory.findMany({ where: { restaurantId } });
   const gMap = Object.fromEntries(galleryCategories.map(c => [c.name, c.id]));
 
   // Photos
-  await prisma.photo.createMany({
+  await tx.photo.createMany({
     data: [
       {
         title: "Grill Flames",
@@ -124,23 +138,21 @@ async function main() {
         imageUrl: "/images/vibes-family.jpg",
         categoryId: gMap["Events & Vibes"]
       }
-    ]
+    ].map(row => ({ ...row, restaurantId }))
   });
 
   // Admin user
-  if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
-    const passwordHash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
-
-    await prisma.adminUser.create({
-      data: {
+  if (passwordHash) {
+    await tx.adminUser.upsert({
+      where: { email: process.env.ADMIN_EMAIL },
+      update: {},
+      create: {
         email: process.env.ADMIN_EMAIL,
         passwordHash,
         role: "ADMIN"
       }
     });
   }
-
-  console.log("✅ Database seeded successfully");
 }
 
 main()

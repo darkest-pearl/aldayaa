@@ -70,8 +70,8 @@ function buildKitchenQuery(restaurantSlug, statusFilter, contextFilter) {
   return `/api/restaurant-admin/kitchen?${params.toString()}`;
 }
 
-export default function TenantKitchenClient({ restaurantSlug, staffRole }) {
-  const writable = canWrite(staffRole);
+export default function TenantKitchenClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const writable = !readOnly && canWrite(staffRole);
   const [orders, setOrders] = useState([]);
   const [counters, setCounters] = useState(null);
   const [loading, setLoading] = useState(true);

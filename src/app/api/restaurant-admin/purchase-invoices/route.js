@@ -1,3 +1,4 @@
+import { lockTenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ const lineSchema = z.object({
   inventoryItemId: z.string().trim().optional().nullable(),
   quantity: z.coerce.number().positive(),
   unit: z.string().trim().min(1).max(40),
-  unitCost: z.coerce.number().nonnegative(),
+  unitCost: z.union([z.number(), z.string().max(24)]),
   notes: z.string().trim().max(300).optional().nullable(),
 });
 
@@ -36,7 +37,7 @@ const createPurchaseInvoiceSchema = z.object({
   currency: z.string().trim().max(6).optional().nullable(),
   supplierId: z.string().trim().optional().nullable(),
   purchaseRequestId: z.string().trim().optional().nullable(),
-  taxAmount: z.coerce.number().nonnegative().optional(),
+  taxAmount: z.union([z.number(), z.string().max(24)]).optional(),
   notes: z.string().trim().max(500).optional().nullable(),
   lines: z.array(lineSchema).min(1).max(100),
 });
@@ -152,7 +153,6 @@ async function buildScopedLineCreateData(tx, lines, restaurantId) {
     }
 
     return {
-      restaurantId,
       inventoryItemId,
       description: line.description.trim(),
       quantity: line.quantity,
@@ -229,6 +229,7 @@ export async function POST(request) {
     }
 
     const purchaseInvoice = await prisma.$transaction(async (tx) => {
+      await lockTenantWrite(tx, staff);
       const supplierId = await validateSupplierOwnership(
         tx,
         cleanId(parsed.data.supplierId),
@@ -240,7 +241,7 @@ export async function POST(request) {
         staff.restaurantId,
       );
       const lineData = await buildScopedLineCreateData(tx, parsed.data.lines, staff.restaurantId);
-      const totals = calculatePurchaseInvoiceTotals(lineData, parsed.data.taxAmount || 0);
+      const totals = calculatePurchaseInvoiceTotals(lineData, parsed.data.taxAmount ?? 0, cleanCurrency(parsed.data.currency));
 
       return tx.purchaseInvoice.create({
         data: {

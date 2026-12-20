@@ -1,4 +1,4 @@
-// Defense in depth until composite foreign keys cover all restaurant relations.
+// Defense in depth alongside composite foreign keys.
 // Compare materialized relations only. Callers must still scope the root query and
 // filter or explicitly select ownership on any partially selected relations.
 export function checkRelatedOwnership(value, parentId) {
