@@ -128,6 +128,9 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
         assert.equal(result.status,200);
         const { order } = (await result.json()).data;
         assert.deepEqual([order.currency,order.totalPrice],['KWD',10.501]);
+        // Preserve the exact history fixture used by the pagination and mobile checks.
+        await db.query(`DELETE FROM "OrderItem" WHERE "restaurantId"='a' AND "orderId"=$1`,[order.id]);
+        await db.query(`DELETE FROM "Order" WHERE "restaurantId"='a' AND id=$1`,[order.id]);
       } catch(error) {
         await db.query('ROLLBACK');
         throw error;
