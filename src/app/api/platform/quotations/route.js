@@ -1,7 +1,10 @@
+import { availablePolicies, resolvePolicies } from '../../../../lib/platform-versions';
+import { flushSynthetic } from '../../../../lib/delivery';
+import { quotePermission } from '../../../../lib/permissions';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../../../../lib/prisma';
-import { requireAdmin } from '../../../../lib/auth';
+import { requireOperator } from '../../../../lib/auth';
 import { success, failure, handleApiError } from '../../../../lib/api-response';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 import { graph, blocked, invalid, validateSet } from '../../../../lib/module-policy';
@@ -20,8 +23,8 @@ const command = z.discriminatedUnion('action', [
   scope.extend({ action: z.enum(['preview','draft']), currency: z.string().length(3),
     packageVersionId: id.nullable(), interval: z.enum(['MONTHLY','ANNUAL']),
     lines: z.array(z.object({ key: id, setup: money, recurring: money })).min(1).max(32),
-    setupDiscount: money, recurringDiscount: money, taxLabel: id, basisPoints: z.number().int(),
-    expiresAt: z.iso.datetime(), termsVersion: id, termsText: z.string().trim().min(10).max(12000) }),
+    setupDiscount: money, recurringDiscount: money, taxPolicyId: id,
+    expiresAt: z.iso.datetime(), termsPolicyId: id }).strict(),
   scope.extend({ action: z.enum(['approve','issue','withdraw','expire','invite','revoke','owner']) }),
   scope.extend({ action: z.literal('prepare'), name: z.string().trim().min(2).max(120),
     slug: z.string().max(64), color: z.string().regex(/^#[0-9a-f]{6}$/i) }),
@@ -30,7 +33,7 @@ const command = z.discriminatedUnion('action', [
 
 export async function GET(request) {
   try {
-    await requireAdmin(request, ['ADMIN']);
+    const operator = await requireOperator(request, 'quotes');
     const params = new URL(request.url).searchParams;
     const leadId = params.get('lead');
     const skip = Math.min(500, Math.max(0, parseInt(params.get('page'), 10) || 0)) * 20;
@@ -54,15 +57,15 @@ export async function GET(request) {
       lead.email ? prisma.commercialCustomer.findUnique({ where: { email: lead.email.toLowerCase() }, select: { id: true } }) : null,
     ]);
     const agreement = quote && await prisma.agreement.findUnique({ where: { revisionId: quote.revision.id },
-      select: { id: true, acceptedAt: true, onboarding: true } });
+      select: { id: true, acceptedAt: true, onboarding: {include:{activation:{select:{source:true,expiresAt:true}}}} } });
     const past = quote && await prisma.quoteRevision.findMany({ where: { quotationId: quote.id }, take: 20, skip,
       orderBy: { number: 'desc' } });
-    return success({ lead, quote, history, matches, existingCustomer: Boolean(existingCustomer), agreement,
+    return success({ ...await availablePolicies(prisma), permissions:operator.groups, lead, quote, history, matches, existingCustomer: Boolean(existingCustomer), agreement,
       past: past || [], ...catalog, delivery: deliveryReady(lead.email || '') });
   } catch (error) { return handleApiError(error); }
 }
 
-async function apply(tx, body, actorId) {
+async function apply(tx, body, actorId, control) {
   const { leadId, action } = body;
   const lead = await lockLead(tx, leadId);
   const quote = await currentQuote(tx, leadId);
@@ -76,12 +79,14 @@ async function apply(tx, body, actorId) {
     return { stage: body.stage };
   }
   if (action === 'draft' || action === 'preview') {
+    if (!control && ['REVIEWED','ISSUED'].includes(quote?.state)) throw blocked();
     if (!['REQUIREMENTS_CONFIRMED','QUOTED'].includes(lead.commercialStage) || lead.status === 'ARCHIVED') invalid('Confirm requirements on an open application first');
     if (!z.email().safeParse(lead.email).success) invalid('An applicant email is required for secure delivery');
     const expiresAt = new Date(body.expiresAt);
     if (expiresAt <= now) invalid('Choose a future expiry');
     const catalog = graph(await tx.commercialModule.findMany());
-    const pricing = quotePricing(body, catalog);
+    const policy = await resolvePolicies(tx, body);
+    const pricing = quotePricing({ ...body, ...policy }, catalog);
     if (body.packageVersionId) {
       const base = await estimate(tx, body.packageVersionId, []);
       if (base.indicativePricing.currency !== body.currency) invalid('Package currency mismatch');
@@ -90,12 +95,13 @@ async function apply(tx, body, actorId) {
     }
     if (action === 'preview') return { pricing };
     const number = (quote?.number || 0) + 1;
-    const root = quote ? await tx.quotation.update({ where: { id: quote.id }, data: { number, state: 'DRAFT', issuedAt: null } })
+    const root = quote ? await tx.quotation.update({ where: { id: quote.id }, data: { number, state: 'DRAFT', issuedAt: null, recoveryEnabled:false } })
       : await tx.quotation.create({ data: { leadId, number, state: 'DRAFT', reference: 'Q-' + randomUUID() } });
     const revision = await tx.quoteRevision.create({ data: { quotationId: root.id, number, actorId,
       replacesId: previous?.id, recipient: lead.email.toLowerCase(), business: lead.restaurantName, contact: lead.contactName,
       modules: pricing.items.map(line => line.key), pricing, currency: body.currency, interval: body.interval, expiresAt,
-      packageVersionId: body.packageVersionId, termsVersion: body.termsVersion, termsText: body.termsText } });
+      packageVersionId: body.packageVersionId, termsPolicyId: body.termsPolicyId, taxPolicyId: body.taxPolicyId,
+      termsVersion: policy.termsVersion, termsText: policy.termsText } });
     if (previous) {
       await invalidate(tx, previous.id, now);
       await record(tx, actorId, leadId, 'SUPERSEDED', { revisionId: previous.id, replacement: revision.id, previous: quote.state });
@@ -106,6 +112,7 @@ async function apply(tx, body, actorId) {
   }
   if (!quote) throw blocked();
   if (action === 'revoke') {
+    await tx.quotation.update({where:{id:quote.id},data:{recoveryEnabled:false}});
     await invalidate(tx, previous.id, now);
     await tx.onboarding.updateMany({ where: { revisionId: previous.id, state: 'INVITED' }, data: { state: 'PREPARED' } });
     await record(tx, actorId, leadId, 'ACCESS_REVOKED', { revisionId: previous.id });
@@ -114,7 +121,8 @@ async function apply(tx, body, actorId) {
   if (['prepare','provision','owner'].includes(action)) return onboardingStep(tx, actorId, quote, body);
   if (action === 'invite' && ['ISSUED','ACCEPTED'].includes(quote.state)) {
     if (quote.state === 'ISSUED' && previous.expiresAt <= now) invalid('This quotation has expired');
-    await invite(tx, { purpose: 'QUOTE', recipient: previous.recipient, revisionId: previous.id, actorId, subject: leadId });
+    await tx.quotation.update({where:{id:quote.id},data:{recoveryEnabled:true}});
+    await invite(tx, { purpose: 'QUOTE', deadline:quote.state==='ISSUED'?previous.expiresAt:null, recipient: previous.recipient, revisionId: previous.id, actorId, subject: leadId });
     return { invited: true };
   }
   if (!['ISSUED','DRAFT','REVIEWED'].includes(quote.state)) throw blocked();
@@ -126,6 +134,9 @@ async function apply(tx, body, actorId) {
   }
   if (previous.expiresAt <= now || lead.status === 'ARCHIVED') invalid('Review expiry and application status');
   if (!((action === 'approve' && quote.state === 'DRAFT') || (action === 'issue' && quote.state === 'REVIEWED'))) throw blocked();
+  if (action==='issue' && process.env.COMMERCIAL_ISSUANCE_APPROVED!=='true') throw blocked();
+  await resolvePolicies(tx, previous);
+  if (previous.expiresAt <= await databaseTime(tx)) throw blocked();
   validateSet(graph(await tx.commercialModule.findMany()), previous.modules);
   await setState(tx, quote, action === 'issue' ? 'ISSUED' : 'REVIEWED',
     action === 'issue' ? 'QUOTED' : 'REQUIREMENTS_CONFIRMED', actorId, now);
@@ -136,15 +147,16 @@ export async function POST(request) {
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
-    const admin = await requireAdmin(request, ['ADMIN']);
+    const admin = await requireOperator(request, 'quotes');
     const raw = await readBody(request);
     if (raw instanceof Response) return raw;
     const parsed = command.safeParse(raw);
-    if (!parsed.success) return failure('Check all fields, charges, tax basis points and terms.', 400);
+    if (!parsed.success) return failure('Check fields, charges and policy references.', 400);
     const result = await prisma.$transaction(async tx => {
-      await authorizeAdmin(tx, request, admin.id);
-      return apply(tx, parsed.data, admin.id);
+      await authorizeAdmin(tx, request, admin.id, quotePermission(parsed.data.action));
+      return apply(tx, parsed.data, admin.id, admin.groups.includes('OWNER'));
     });
+    if (['owner','invite'].includes(parsed.data.action)) await flushSynthetic(prisma);
     return success(result);
   } catch (error) {
     if (error.code === 'NO_DELIVERY') return failure('Secure delivery unavailable', 503);

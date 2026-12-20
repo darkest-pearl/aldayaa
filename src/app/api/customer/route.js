@@ -18,10 +18,10 @@ const commands = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('logout') }),
 ]);
 
-async function lockCurrent(tx, revisionId) {
+async function lockCurrent(tx, revisionId, shared = false) {
   const row = await tx.quoteRevision.findUnique({ where: { id: revisionId }, select: { quotation: { select: { leadId: true } } } });
   if (!row) throw blocked();
-  const lead = await lockLead(tx, row.quotation.leadId);
+  const lead = await lockLead(tx, row.quotation.leadId, shared);
   const quote = await currentQuote(tx, lead.id);
   if (quote?.revision.id !== revisionId) throw blocked();
   return quote;
@@ -50,13 +50,14 @@ async function redeem(tx, input) {
       if (!changed.count) throw blocked();
     }
     const owner = await tx.restaurantUser.create({ data: { restaurantId, email: recipient, role: 'OWNER',
-      passwordHash: await hashRestaurantStaffPassword(input.password), isActive: !quote } });
+      passwordHash: input.passwordHash, isActive: !quote } });
     await record(tx, owner.id, quote?.leadId || restaurantId, 'OWNER_REDEEMED', { invitationId: invitation.id, revisionId }, restaurantId);
     return { owner: true, pending: Boolean(quote) };
   }
   if (!quote || !['ISSUED','ACCEPTED'].includes(quote.state) || (quote.state === 'ISSUED' && quote.revision.expiresAt <= now)) throw blocked();
   const customer = await tx.commercialCustomer.upsert({ where: { email: recipient }, create: { email: recipient, verifiedAt: now },
     update: { verifiedAt: now } });
+  await tx.commercialSession.updateMany({where:{revisionId,revokedAt:null},data:{revokedAt:now}});
   const token = secret();
   await tx.commercialSession.create({ data: { customerId: customer.id, recipient, revisionId, digest: digest(token),
     expiresAt: new Date(now.getTime() + 30 * 60000) } });
@@ -64,13 +65,13 @@ async function redeem(tx, input) {
   return { token };
 }
 
-async function sessionContext(tx, request) {
+async function sessionContext(tx, request, shared = false) {
   const key = request.cookies.get(customerCookie)?.value;
   if (!key || !code.safeParse(key).success) throw blocked();
   const hash = digest(key);
   const initial = await tx.commercialSession.findUnique({ where: { digest: hash }, select: { revisionId: true } });
   if (!initial) throw blocked();
-  const quote = await lockCurrent(tx, initial.revisionId);
+  const quote = await lockCurrent(tx, initial.revisionId, shared);
   const session = await tx.commercialSession.findUnique({ where: { digest: hash } });
   const now = await databaseTime(tx);
   if (!session || session.revokedAt || session.expiresAt <= now || session.recipient !== quote.revision.recipient ||
@@ -81,10 +82,10 @@ async function sessionContext(tx, request) {
 export async function GET(request) {
   try {
     const result = await prisma.$transaction(async tx => {
-      const { session, now, quote } = await sessionContext(tx, request);
+      const { session, now, quote } = await sessionContext(tx, request, true);
       const r = quote.revision;
       const agreement = await tx.agreement.findFirst({ where: { customerId: session.customerId, revisionId: r.id },
-        select: { id: true, acceptedAt: true, onboarding: { select: { name: true, state: true, slug: true } } } });
+        select: { id: true, acceptedAt: true, onboarding: { select: { name: true, state: true, slug: true, activation:{select:{source:true,expiresAt:true}},restaurant:{select:{status:true}} } } } });
       return { reference: quote.reference, issuedAt: quote.issuedAt, agreement,
         state: quote.state === 'ISSUED' && r.expiresAt <= now ? 'EXPIRED' : quote.state,
         application: { business: r.business, contact: r.contact, email: session.recipient },
@@ -114,7 +115,7 @@ export async function POST(request) {
         if (!session) return;
         const leadId = session.revision.quotation.leadId;
         await lockLead(tx, leadId);
-        const result = await tx.commercialSession.updateMany({ where: { digest: session.digest, revokedAt: null }, data: { revokedAt: new Date() } });
+        const result = await tx.commercialSession.updateMany({ where: { digest: session.digest, revokedAt: null }, data: { revokedAt: await databaseTime(tx) } });
         if (result.count) await record(tx, session.customerId, leadId, 'CUSTOMER_LOGOUT', { revisionId: session.revisionId });
       });
       const response = success({ signedOut: true });
@@ -122,6 +123,12 @@ export async function POST(request) {
       return response;
     }
     if (['exchange','owner'].includes(input.action)) {
+      if (input.action === 'owner') {
+        const check = await prisma.commercialInvite.findFirst({where:{digest:digest(input.code),purpose:'OWNER',
+          usedAt:null, revokedAt:null},select:{id:true}});
+        if (!check) throw blocked();
+        input.passwordHash = await hashRestaurantStaffPassword(input.password);
+      }
       const result = await prisma.$transaction(tx => redeem(tx, input));
       if (result.owner) return success({ pending: result.pending });
       const response = success({ verified: true });

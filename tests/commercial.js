@@ -4,8 +4,7 @@ import { chromium } from 'playwright';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export async function testCommercial(t, { db, request, login, admin, passwordHash, origin }) {
-  const cookie = await login({ ...admin, email: 'browser@example.invalid' }, '192.0.2.121');
+export async function testCommercial(t, { cookie, db, request, login, admin, passwordHash, origin }) {
   const endpoint = 'platform/commercial';
   const post = (body, token = cookie) => request(endpoint, { body, cookie: token });
   const price = { setup: '10.50', monthly: '20.15', annual: '200.00' };

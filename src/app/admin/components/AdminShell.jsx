@@ -31,7 +31,7 @@ export default function AdminShell({ admin, children }) {
   const handleLogout = () => logout('/api/admin/logout', '/admin/login');
 
   const canNavigate = (link) => {
-    if (!admin) return false;
+    if (!admin || (admin.groups?.length && link.href==='/admin/users')) return false;
     if (link.roles && !link.roles.includes(admin.role)) return false;
     if (admin.role === 'SUPPORT' && !['/admin/dashboard', '/admin/tables', '/admin/inventory', '/admin/recipes'].includes(link.href)) return false;
     if (admin.role === 'MANAGER' && link.href === '/admin/users') return false;

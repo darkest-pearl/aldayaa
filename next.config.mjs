@@ -27,7 +27,7 @@ const nextConfig = {
           },
         ],
       },
-      ...['/customer', '/api/customer', '/api/platform/quotations'].map(source => ({
+      ...['/recovery', '/api/security', '/api/platform/operations', '/customer', '/api/customer', '/api/platform/quotations'].map(source => ({
         source, headers: [
           { key: 'Referrer-Policy', value: 'no-referrer' },
           { key: 'Cache-Control', value: 'private, no-store' },

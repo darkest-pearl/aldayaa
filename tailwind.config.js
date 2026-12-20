@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-export default {
+const config = {
   content: [
     "./src/pages/**/*.{js,jsx}",
     "./src/components/**/*.{js,jsx}",
@@ -36,3 +36,5 @@ export default {
   },
   plugins: [],
 };
+
+export default config;

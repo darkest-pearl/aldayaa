@@ -3,8 +3,7 @@ import { chromium } from 'playwright';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-export async function testQuotes(t, { db, origin, request, login, admin, inbox }) {
-  const cookie = await login({ ...admin, email: 'browser@example.invalid' }, '192.0.2.202');
+export async function testQuotes(t, { cookie, sales, onboarding, policies, activateTrial, db, origin, request, login, admin, inbox }) {
   const adminPath = 'platform/quotations';
   const contact = 'buyer@example.invalid';
   async function data(response) {
@@ -13,12 +12,16 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
     return result.data;
   }
   const customer = (body, session = '', ip = '192.0.2.203') => request('customer', { body, cookie: session, ip });
+  const product=await data(await request('platform/commercial',{cookie,body:{
+    action:'save',name:'Synthetic journey package',description:'Fixture website and menu',currency:'KWD',included:['WEBSITE','MENU'],
+    setup:'10.001',monthly:'20.050',annual:'200.000',options:{},available:true,published:true,
+  }}));
   const issue = async email => {
     const { lead } = await data(await request('gateway/leads', { ip: '192.0.2.201', body: {
-      restaurantName: 'Saffron Table', contactName: 'Buyer', phone: '555000123', email, interestedModules: ['WEBSITE','MENU'],
+      versionId: email===contact?product.id:undefined, restaurantName: 'Saffron Table', contactName: 'Buyer', phone: '555000123', email, interestedModules: ['WEBSITE','MENU'],
     } }));
     const scope = { leadId: lead.id, revisionId: null };
-    const post = (action, fields = {}) => request(adminPath, { cookie, body: { ...scope, action, ...fields } });
+    const post = (action, fields = {}) => request(adminPath, { cookie: ['review','draft'].includes(action)?sales:['prepare','provision','owner'].includes(action)?onboarding:cookie, body: { ...scope, action, ...fields } });
     const perform = async (...args) => data(await post(...args));
     const read = async () => data(await request(adminPath + '?lead=' + lead.id, { cookie }));
     await perform('review', { stage: 'UNDER_REVIEW', requirements: 'Internal only' });
@@ -26,10 +29,10 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
     return { scope, post, perform, read };
   };
   const offer = {
-    currency: 'KWD', interval: 'MONTHLY', packageVersionId: null, lines: [
+    currency: 'KWD', interval: 'MONTHLY', packageVersionId: product.id, lines: [
       { key: 'WEBSITE', setup: '10.001', recurring: '19.000' }, { key: 'MENU', setup: '0', recurring: '1.050' },
-    ], setupDiscount: '0.001', recurringDiscount: '0.050', basisPoints: 500, taxLabel: 'Synthetic test tax',
-    termsVersion: 'Test v1', termsText: 'Synthetic terms for automated testing only.', expiresAt: new Date(Date.now()+86400000).toISOString(),
+    ], setupDiscount: '0.001', recurringDiscount: '0.050', taxPolicyId:policies[2],
+    termsPolicyId:policies[0], expiresAt: new Date(Date.now()+86400000).toISOString(),
   };
   const nextCode = async (flow, purpose = 'QUOTE') => {
     const count = inbox.length;
@@ -45,7 +48,7 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
     assert.ok(header.includes('HttpOnly') && header.includes('Secure') && header.includes('SameSite=strict'));
     return header.split(';')[0];
   };
-  await t.test('application to immutable agreement, concurrent acceptance, provisioning retry and owner redemption', async () => {
+  await t.test('delegated package application through acceptance, onboarding, atomic trial, recovery and revocation', async () => {
     const flow = await issue(contact);
     const { scope, post, perform, read } = flow;
     assert.equal((await request(adminPath, { body: { ...scope, action: 'draft', ...offer } })).status, 401);
@@ -55,15 +58,19 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
       { lines: [offer.lines[0], { ...offer.lines[1], key: 'ONLINE_ORDERING' }] }]) {
       assert.equal((await post('draft', { ...offer, ...extra })).status, 400);
     }
-    const first = await perform('draft', { ...offer, total: '0' });
+    assert.equal((await post('draft',{...offer,basisPoints:0})).status,400);
+    assert.equal((await read()).lead.packageVersionId,product.id);
+    const first = await perform('draft', offer);
     assert.equal(first.pricing.firstPeriod, '31.500');
     scope.revisionId = first.revisionId;
     assert.equal((await post('issue')).status, 403);
     assert.equal((await post('invite')).status, 403);
+    assert.equal((await request(adminPath,{cookie:sales,body:{...scope,action:'approve'}})).status,403);
     await perform('approve');
     await perform('issue');
     const prior = await exchange(await nextCode(flow));
-    const revised = await perform('draft', { ...offer, termsVersion: 'Test v2' });
+    assert.equal((await post('draft',offer)).status,403);
+    const revised=await data(await request(adminPath,{cookie,body:{...scope,action:'draft',...offer,termsPolicyId:policies[1]}}));
     const decide = { action: 'accept', revisionId: first.revisionId, confirm: true };
     assert.equal((await customer(decide, prior)).status, 403);
     scope.revisionId = revised.revisionId;
@@ -76,6 +83,9 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
     const revoked = await nextCode(flow);
     await perform('revoke');
     assert.equal((await customer({ action: 'exchange', code: revoked })).status, 403);
+    const count=inbox.length;
+    await request('security',{ip:'192.0.2.194',body:{action:'request',purpose:'QUOTE',reference:(await read()).quote.reference,email:contact}});
+    assert.equal(inbox.length,count);
     const code = await nextCode(flow);
     const session = await exchange(code);
     const noOrigin = await request('customer', { cookie: session, body: { action: 'logout' }, source: 'https://other.invalid' });
@@ -92,6 +102,12 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
     assert.equal((await customer({ ...decide, revisionId: other.scope.revisionId }, second)).status, 403);
     assert.equal((await customer({ ...decide, confirm: false }, session)).status, 400);
     assert.equal((await customer({ ...decide, total: '0' }, session)).status, 400);
+    await db.query('BEGIN');
+    try {
+      await db.query('SELECT id FROM "GatewayLead" WHERE id=$1 FOR SHARE',[scope.leadId]);
+      const responses=await Promise.all([customer(undefined,session),customer(undefined,session)]);
+      assert.ok(responses.every(r=>r.ok),'Shared reads must not wait for an exclusive lead lock');
+    } finally {await db.query('ROLLBACK');}
     const view = await data(await customer(undefined, session));
     assert.ok(!JSON.stringify(view).includes('Internal only'));
     assert.equal(view.state, 'ISSUED');
@@ -134,8 +150,22 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
     const audit = await db.query('SELECT action,detail FROM "CommercialAudit" WHERE subject=$1',[scope.leadId]);
     assert.equal(audit.rows.filter(row => row.action === 'ACCEPTED').length,1);
     assert.ok(![ownerCode, code, admin.password, contact].some(value => JSON.stringify(audit.rows).includes(value)));
+    await activateTrial({...scope,restaurantId:setup.restaurantId},contact,session);
     await data(await customer({ action:'logout' },session));
     assert.equal((await customer(undefined, session)).status,403);
+  });
+
+  await t.test('revocation and acceptance serialize with a consistent immutable result',async()=>{
+    const flow=await issue('race@example.invalid');
+    flow.scope.revisionId=(await flow.perform('draft',offer)).revisionId;
+    await flow.perform('approve');
+    await flow.perform('issue');
+    const session=await exchange(await nextCode(flow));
+    const [decision]=await Promise.all([customer({action:'accept',revisionId:flow.scope.revisionId,confirm:true},session,'192.0.2.195'),
+      flow.perform('revoke')]);
+    assert.ok([200,403].includes(decision.status));
+    assert.equal(Boolean((await flow.read()).agreement),decision.ok);
+    assert.equal((await customer(undefined,session)).status,403);
   });
 
   await t.test('expired quote rejects a verified decision and customer access is rate limited', async () => {
@@ -151,6 +181,9 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
     assert.equal((await customer({ action: 'accept', confirm: true, revisionId: flow.scope.revisionId }, session)).status, 403);
     assert.equal((await data(await customer(undefined, session))).state, 'EXPIRED');
     await flow.perform('expire');
+    await data(await request('platform/operations',{cookie,body:{action:'retire',kind:'TERMS',id:policies[0]}}));
+    assert.equal((await flow.read()).quote.revision.termsVersion,'Test v1');
+    assert.equal((await flow.post('draft',offer)).status,400);
     const attempts = await Promise.all(Array.from({ length: 13 }, () =>
       customer({ action: 'exchange', code: 'x'.repeat(43) }, '', '192.0.2.216')));
     assert.equal(attempts.filter(r => r.status === 429).length, 1);
@@ -170,11 +203,9 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
       assert.equal((await loading).status(), 200);
       await page.getByLabel('Setup', { exact: true }).first().fill('500.50');
       await page.getByLabel('Recurring', { exact: true }).first().fill('100');
-      await page.getByLabel('Tax treatment').fill('Synthetic test');
-      await page.getByLabel('Basis points', { exact: false }).fill('0');
+      await page.getByLabel('TAX policy').selectOption(policies[4]);
+      await page.getByLabel('TERMS policy').selectOption(policies[3]);
       await page.getByLabel('Expires (local time)').fill('2035-01-01T12:00');
-      await page.getByLabel('Terms revision').fill('Fixture 1');
-      await page.getByLabel('Customer-visible service terms').fill('Synthetic test terms only.');
       await page.getByRole('button',{ name:'Preview totals' }).click();
       await page.getByText('AED 600.50').waitFor();
       await page.getByRole('button',{ name:'Save new draft' }).click();

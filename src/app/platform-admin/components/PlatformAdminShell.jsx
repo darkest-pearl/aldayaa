@@ -2,22 +2,26 @@
 
 import Link from 'next/link';
 import { logout } from '../../../components/logout';
+import { can } from '../../../lib/permissions';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import ConfirmDialog from '../../admin/components/ConfirmDialog.jsx';
 
 const platformNavLinks = [
   { href: '/platform-admin', label: 'Platform Dashboard' },
-  { href: '/platform-admin/leads', label: 'Gateway Leads' },
-  { href: '/platform-admin/demo-restaurant', label: 'Demo Restaurant' },
+  { href: '/platform-admin/leads', permission:'sales', label: 'Gateway Leads' },
+  { href: '/platform-admin/customers', label: 'Customers', permission:'customers' },
+  { href: '/platform-admin/operations', label: 'Administration', permission:'policy' },
+  { href: '/platform-admin/demo-restaurant', label: 'Demo Restaurant', permission:'demo' },
   { href: '/platform-admin/gateway-website', label: 'Gateway Website' },
-  { href: '/platform-admin/quotations', label: 'Quotations' },
-  { href: '/platform-admin/packages', label: 'Packages' },
+  { href: '/platform-admin/quotations', permission:'quotes', label: 'Quotations' },
+  { href: '/platform-admin/packages', permission:'catalog', label: 'Packages' },
   { href: '/platform-admin/client-restaurants', label: 'Client Restaurants' },
   { href: '/platform-admin/settings', label: 'Platform Settings' },
 ];
 
 export default function PlatformAdminShell({ admin, children }) {
+  const links = platformNavLinks.filter(link => can(admin.groups,link.permission || 'control'));
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -31,10 +35,10 @@ export default function PlatformAdminShell({ admin, children }) {
   return (
     <div className="min-h-screen bg-[#eef2f0] text-neutral-950">
       <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-[#10241f]/95 text-white backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex flex-wrap max-w-[1600px] items-center justify-between px-4 py-3">
+          <div className="flex shrink-0 items-center gap-3">
             <button
-              className="rounded-md border border-white/20 p-2 md:hidden"
+              className="rounded-md border border-white/20 p-2 xl:hidden"
               onClick={() => setMobileOpen((value) => !value)}
               aria-label="Toggle platform navigation"
               type="button"
@@ -49,8 +53,8 @@ export default function PlatformAdminShell({ admin, children }) {
             </Link>
           </div>
 
-          <nav className="hidden items-center gap-4 text-sm font-medium md:flex">
-            {platformNavLinks.map((link) => (
+          <nav className="order-last mt-2 hidden w-full flex-wrap items-center gap-1 border-t border-white/15 pt-2 text-sm font-medium xl:flex">
+            {links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -63,9 +67,9 @@ export default function PlatformAdminShell({ admin, children }) {
             ))}
           </nav>
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden max-w-xl flex-wrap items-center justify-end gap-2 [overflow-wrap:anywhere] xl:flex">
             <div className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs">
-              <span className="font-semibold uppercase">{admin?.role}</span>
+              <span className="font-semibold uppercase">{admin.groups.join(' + ')}</span>
               <span className="ml-2 text-white/70">{admin?.email}</span>
             </div>
             <ConfirmDialog
@@ -78,9 +82,9 @@ export default function PlatformAdminShell({ admin, children }) {
         </div>
 
         {mobileOpen && (
-          <div className="border-t border-white/10 bg-[#10241f] px-4 py-3 md:hidden">
-            <div className="flex flex-col gap-2 text-sm">
-              {platformNavLinks.map((link) => (
+          <div className="border-t border-white/10 bg-[#10241f] px-4 py-3 xl:hidden">
+            <div className="flex [overflow-wrap:anywhere] max-h-[70vh] flex-col gap-2 overflow-y-auto text-sm">
+              {links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -94,7 +98,7 @@ export default function PlatformAdminShell({ admin, children }) {
               ))}
               <div className="mt-2 rounded-md bg-white/10 px-3 py-2 text-xs text-white/75">
                 <div>{admin?.email}</div>
-                <div className="mt-1 font-semibold uppercase text-white">{admin?.role}</div>
+                <div className="mt-1 font-semibold uppercase text-white">{admin.groups.join(' + ')}</div>
               </div>
               <ConfirmDialog
                 confirmLabel="Logout on all devices"
@@ -107,7 +111,7 @@ export default function PlatformAdminShell({ admin, children }) {
         )}
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:py-10">{children}</main>
+      <main className="mx-auto max-w-[1600px] px-4 py-6 sm:py-10">{children}</main>
     </div>
   );
 }

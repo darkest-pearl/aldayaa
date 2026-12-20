@@ -1,3 +1,5 @@
+import { can } from './permissions';
+import { challenge } from './mfa';
 import { validNewPassword, PASSWORD_GUIDANCE } from './password-policy.js';
 import bcrypt from 'bcryptjs';
 import { prisma } from './prisma';
@@ -26,8 +28,8 @@ export class AuthError extends Error {
   }
 }
 
-export function createToken({ id, email, role, sessionVersion }) {
-  return signSession({ tokenType: ADMIN_TYPE, id, email, role, sessionVersion });
+export function createToken({ id, email, role, sessionVersion, mfa = false }) {
+  return signSession({ tokenType: ADMIN_TYPE, id, email, role, sessionVersion, mfa });
 }
 
 export function setSessionCookie(response, admin) {
@@ -38,17 +40,43 @@ export function clearSessionCookie(response) {
   setCookie(response, COOKIE_NAME);
 }
 
-export async function getAdminFromRequest(request, db = prisma) {
+async function identity(request, db) {
   const jar = request?.cookies ?? request;
   const session = verifySession(jar?.get(COOKIE_NAME)?.value, ADMIN_TYPE);
   if (!session) return null;
-  return db.adminUser.findFirst({
+  const user = await db.adminUser.findFirst({
     where: {
       id: session.id, email: session.email, role: session.role,
       isActive: true, sessionVersion: session.sessionVersion,
     },
-    select: { id: true, email: true, role: true },
+    select: { id: true, email: true, role: true, groups:true, mfaCipher:true },
   });
+  if (!user || ((user.mfaCipher || user.groups.length) && session.mfa !== true)) return null;
+  const { id, email, role, groups } = user;
+  return { id, email, role, groups };
+}
+
+export async function getAdminFromRequest(request, db = prisma) {
+  const user = await identity(request, db);
+  return user && (!user.groups.length || can(user.groups,'demo')) ? user : null;
+}
+
+export async function getOperator(request, db = prisma, permission = 'control') {
+  const user = await identity(request, db);
+  return user?.role === 'ADMIN' && can(user.groups,permission) ? user : null;
+}
+
+export async function requireOperator(request, permission) {
+  const actor = await identity(request,prisma);
+  if (!actor) throw new AuthError('Unauthorized');
+  if (actor.role !== 'ADMIN' || !can(actor.groups,permission)) throw new AuthError('Forbidden',403,'FORBIDDEN');
+  return actor;
+}
+
+export async function lockDemoAdmin(tx, request, legacyOnly = false) {
+  const user = await getAdminFromRequest(request,tx);
+  if (user) await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id=${user.id} FOR SHARE`;
+  if ((legacyOnly && user?.groups.length) || (await getAdminFromRequest(request,tx))?.role !== 'ADMIN') throw new AuthError('Forbidden',403,'FORBIDDEN');
 }
 
 /**
@@ -76,7 +104,7 @@ export async function requireAdmin(request, allowedRoles = []) {
  * @param {string} password - Plain text password to verify.
  * @returns {Promise<{ id: string; email: string; role: string } | null>} Public admin data or null.
  */
-export async function authenticateAdmin(email, password) {
+export async function authenticateAdmin(email, password, otp) {
   if (!email || !password) {
     return null;
   }
@@ -87,7 +115,15 @@ export async function authenticateAdmin(email, password) {
 
     const match = await bcrypt.compare(password, user.passwordHash);
     if (!match) return null;
-    return { id: user.id, email: user.email, role: user.role, sessionVersion: user.sessionVersion };
+    return await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id=${user.id} FOR UPDATE`;
+      const current = await tx.adminUser.findFirst({ where:{ id:user.id, sessionVersion:user.sessionVersion, isActive:true } });
+      if (!current) return null;
+      const verified = await challenge(tx,current,otp,new Date());
+      if (!verified) return null;
+      return { id:user.id, email, role:user.role, sessionVersion:verified.sessionVersion,
+        mfa:Boolean(current.mfaCipher), platform:can(current.groups,'customers') };
+    });
   } catch (error) {
     console.error("Administrator authentication unavailable");
     return null;

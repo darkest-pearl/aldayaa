@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { failure, handleApiError, success } from '../../../../lib/api-response';
-import { requireAdmin } from '../../../../lib/auth';
+import { requireOperator } from '../../../../lib/auth';
 import {
   GATEWAY_LEAD_FOLLOW_UP_STATES,
   getGatewayLeadFollowUpState,
@@ -26,11 +26,11 @@ function buildSearchFilter(search) {
 
 export async function GET(request) {
   try {
-    await requireAdmin(request, ['ADMIN']);
+    await requireOperator(request, 'sales');
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status')?.trim();
-    const search = searchParams.get('search')?.trim();
+    const search = searchParams.get('search')?.trim().slice(0,80);
     const followUpState = searchParams.get('followUpState')?.trim();
 
     if (status && !isValidGatewayLeadStatus(status)) {

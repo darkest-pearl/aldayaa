@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { z } from 'zod';
 import { failure, handleApiError, success } from '../../../../../lib/api-response';
-import { requireAdmin } from '../../../../../lib/auth';
+import { requireOperator } from '../../../../../lib/auth';
 import {
   GATEWAY_LEAD_STATUSES,
   normalizeGatewayLead,
@@ -24,7 +24,7 @@ export async function PUT(request, { params: pendingParams }) {
   if (denied) return denied;
   const params = await pendingParams;
   try {
-    const admin = await requireAdmin(request, ['ADMIN']);
+    const admin = await requireOperator(request, 'sales');
 
     const body = await readBody(request);
     if (body instanceof Response) return body;
@@ -54,9 +54,9 @@ export async function PUT(request, { params: pendingParams }) {
     }
 
     const lead = await prisma.$transaction(async tx => {
-      await authorizeAdmin(tx, request, admin.id);
+      await authorizeAdmin(tx, request, admin.id, 'sales');
       const before = await lockLead(tx, params.id);
-      if (data.status === 'ARCHIVED' && before.commercialStage === 'QUOTED') {
+      if (data.status === 'ARCHIVED' && ['QUOTED','ACCEPTED'].includes(before.commercialStage)) {
         throw Object.assign(new Error('Withdraw the issued offer before archiving'), { status: 409 });
       }
       const updated = await tx.gatewayLead.update({ where: { id: params.id }, data });

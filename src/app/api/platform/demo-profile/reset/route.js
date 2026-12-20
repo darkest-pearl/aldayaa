@@ -2,7 +2,7 @@ import { checkOrigin } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 
 import { handleApiError, success } from '../../../../../lib/api-response';
-import { requireAdmin } from '../../../../../lib/auth';
+import { lockDemoAdmin, requireAdmin } from '../../../../../lib/auth';
 import { prisma } from '../../../../../lib/prisma';
 import {
   getNeutralDemoRestaurantProfile,
@@ -23,7 +23,9 @@ export async function POST(request) {
       enabledFeatures: existingProfile.enabledFeatures,
     });
 
-    const profile = await prisma.restaurantProfile.upsert({
+    const profile = await prisma.$transaction(async tx => {
+      await lockDemoAdmin(tx, request);
+      return tx.restaurantProfile.upsert({
       where: { restaurantId: DEMO_RESTAURANT_ID },
       create: withDemoRestaurantData(toPrismaRestaurantProfileData({
         ...neutralProfile,
@@ -33,6 +35,7 @@ export async function POST(request) {
         ...neutralProfile,
         enabledFeatures: existingProfile.enabledFeatures,
       }),
+      });
     });
 
     return success({ profile: setRestaurantProfileCache(profile) });
