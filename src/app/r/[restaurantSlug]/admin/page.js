@@ -124,7 +124,7 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
     }),
     canViewPaymentEvents
       ? prisma.paymentProviderEvent.count({
-          where: { restaurantId: staff.restaurantId },
+          where: { domain:'RESTAURANT',restaurantId: staff.restaurantId },
         })
       : Promise.resolve(0),
     canViewAuditLogs

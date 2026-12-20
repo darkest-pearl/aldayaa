@@ -42,7 +42,7 @@ function page(path, source) {
   }
   if (path.startsWith('/platform-admin')) {
     surface = 'Platform admin';
-    access = 'MFA + ' + ({customers:'all commercial groups', operations:'OWNER or FINANCE', leads:'OWNER or SALES',
+    access = 'MFA + ' + ({billing:'FINANCE or OWNER',customers:'all commercial groups', operations:'OWNER or FINANCE', leads:'OWNER or SALES',
       packages:'OWNER or FINANCE',quotations:'OWNER, SALES, FINANCE or ONBOARDING','demo-restaurant':'DEMO plus commercial group'}[path.split('/').at(-1)] || 'OWNER');
   }
   const notes = [redirects[path], features(source)];
@@ -65,11 +65,19 @@ function api(path, source) {
     let access;
     if (path.startsWith('/api/admin/users')) access = 'Ungrouped demo ADMIN';
     else if (path === '/api/platform/demo-profile/reset') access = 'Demo ADMIN, explicit DEMO for grouped operators';
+    else if (path === '/api/commercial/webhook') {
+      assert.match(body,/signedEvent\(c,\s*Buffer.concat/);
+      access='Stripe test signature, 64 KiB';
+    }
+    else if (path === '/api/platform/billing') {
+      assert.match(body,/requireOperator\(request,\s*'billing'/);
+      access='MFA + FINANCE or OWNER, recent MFA for writes, OWNER approval';
+    }
     else if (path === '/api/security') access='Public request or scoped recovery credential plus existing MFA where enrolled';
     else if (body.includes('requireOperator(')) access='MFA + '+(path.includes('gateway-leads')?'sales':
       path.endsWith('operations')?'view or action permission':path.endsWith('commercial')?'catalog, owner for grants':'quote permission by action');
     else if (path === '/api/customer') {
-      access = method === 'GET' ? 'Verified customer, current revision' : 'Single-use verification or scoped decision, logout';
+      access = method === 'GET' ? 'Verified customer, current revision' : 'Single-use verification or scoped decision, sandbox checkout, logout';
     } else if (staff) {
       access = body.includes('requireRestaurantStaffOwnerAccess') ? 'OWNER' :
         /write: true|!isRestaurantStaffWriteRole/.test(body) ? 'OWNER, MANAGER' : tenant;
@@ -82,7 +90,7 @@ function api(path, source) {
       else if (path === '/api/settings' || /readBody\(request, '|limit\(request, '/.test(body)) access = open;
       else throw new Error('Unclassified handler ' + path + ' ' + method);
     }
-    if (method !== 'GET' && (access !== open || path.endsWith('/login'))) assert.match(body, /checkOrigin\(request\)/, path);
+    if (method !== 'GET' && path !== '/api/commercial/webhook' && (access !== open || path.endsWith('/login'))) assert.match(body, /checkOrigin\(request\)/, path);
     const bucket = body.match(/(?:readBody|limit)\(request, '(\w+)'/);
     const flags = path === '/api/admin/tables'
       ? method === 'GET' ? 'TABLE_QR_ORDERING or limited waiter list for ADMIN/MANAGER with WAITER_ASSISTED_ORDERING' : 'TABLE_QR_ORDERING'
@@ -116,6 +124,8 @@ function capability(path, access) {
   }
   if (['/recovery','/api/security'].includes(path)) return 'Recovery and enrollment';
   if (path === '/customer' || path === '/api/customer') return 'Commercial identity, application, offer, agreement, status or owner redemption';
+  if (path === '/api/commercial/webhook') return 'Verified sandbox events';
+  if (path.endsWith('/billing')) return 'Sandbox finance';
   if (path === '/api/platform/quotations' || path === '/platform-admin/quotations') return 'Application review, quote versions, invitation and onboarding';
   if (path === '/api/platform/commercial' || path === '/platform-admin/packages') return 'Catalog control';
   if (path === '/platform-admin/client-restaurants') return 'Provisioning, MENU / GALLERY for starter content';
@@ -141,7 +151,7 @@ const lines = [
   'Demo and platform admin use the platform cookie. Missing or revoked sessions redirect to /admin/login. Platform permissions are checked by operation. See PLATFORM_OPERATIONS.md. Public tenant routes require ACTIVE status or the canonical DEMO. PAUSED permits read-only OWNER history and denies other staff and customer access. ARCHIVED denies tenant access. Roles below apply to active restaurants. Staff failures redirect to /r/[restaurantSlug]/admin/login. Staff and demo sessions are separate. Tenant APIs require a matching slug. Authentication failures return 401 or 403.', '',
   'GET /api/restaurant-admin/orders and GET /api/restaurant-admin/inventory/movements return up to 50 records. Pass the returned next value as before to load older records. Order status and context filter every page. Counts, dates and text search cover loaded orders. Movement history accepts itemId.', '',
   '[Module policy and dependencies](COMMERCIAL_ACCESS.md) apply to each operation below. Flags show checks in the entry point or its local helpers. A dash means no explicit flag or special behavior found there. QR flags apply to table context only. Public tenant tracking and cancellation require slug, reference and phone. Demo customer order tracking and cancellation require reference and phone via POST. Demo reservation cancellation also requires phone. Login, logout and authenticated mutations require the configured origin. Limit names map to src/lib/request-policy.js.', '',
-  'The client restaurant registry also exposes four MFA and OWNER checked server actions for creation, initialization, starter content and first owner invitations. Customer POST supports exchange and owner redemption with a single-use code, explicit acceptance or decline with a session, and logout. Exact origin, commercialRequest and separate commercialAccess or commercialDecision budgets apply. They have no standalone REST paths.', '',
+  'The client restaurant registry also exposes four MFA and OWNER checked server actions for creation, initialization, starter content and first owner invitations. Customer POST supports exchange and owner redemption with a single-use code, explicit acceptance or decline and sandbox checkout with a session, and logout. Exact origin, commercialRequest and separate commercialAccess or commercialDecision budgets apply. They have no standalone REST paths.', '',
 ];
 for (const [title, rows] of [...pages, ['API', endpoints]]) {
   lines.push('## ' + title + ' (' + rows.length + ')', '', '| URL | Access | Module or surface | Flags and behavior |', '| --- | --- | --- | --- |');

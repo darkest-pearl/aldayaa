@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { databaseTime, digest, secret, record, lockLead, currentQuote, invite } from './commercial-identity';
 import { blocked } from './module-policy';
 import { enqueue } from './delivery';
-import { challenge, newSeed, seal, step, unseal } from './mfa';
+import { challenge, staffBinding, newSeed, seal, step, unseal } from './mfa';
 import { hashPassword } from './auth';
 import { prisma } from './prisma';
 
@@ -12,7 +12,14 @@ export async function issueTicket(tx, data) {
   const now = await databaseTime(tx);
   const { purpose, recipient, accountId = null, sponsor } = data;
   await tx.securityTicket.updateMany({
-    where: { purpose, recipient, accountId, usedAt: null, revokedAt: null },
+    where: {
+      restaurantId: data.restaurantId || null,
+      purpose,
+      recipient,
+      accountId,
+      usedAt: null,
+      revokedAt: null,
+    },
     data: { revokedAt: now, pendingCipher: null },
   });
   const code = secret();
@@ -51,7 +58,7 @@ export async function discover(tx, { purpose, email, reference }) {
       deadline: quote.state === 'ISSUED' ? quote.revision.expiresAt : null,
     });
   }
-  const staff = purpose === 'STAFF';
+  const staff = purpose === 'STAFF' || purpose === 'STAFF_ENROLL';
   const model = staff ? tx.restaurantUser : tx.adminUser;
   const users = await model.findMany({
     where: {
@@ -67,7 +74,7 @@ export async function discover(tx, { purpose, email, reference }) {
   else await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id=${user.id} FOR UPDATE`;
   if (!(await model.findFirst({ where: { id: user.id, sessionVersion: user.sessionVersion } }))) return;
   return issueTicket(tx, {
-    purpose,
+    purpose: purpose === 'STAFF_ENROLL' ? 'ENROLL' : purpose,
     recipient: user.email,
     accountId: user.id,
     restaurantId: user.restaurantId || null,
@@ -83,13 +90,14 @@ export async function redeemSecurity(input) {
   if (!preliminary) throw blocked();
   const { purpose, accountId, recipient, sessionVersion, restaurantId } = preliminary;
   const enrolling = ['OPERATOR', 'ENROLL'].includes(purpose);
-  const staff = purpose === 'STAFF';
+  const staff = Boolean(restaurantId);
+  if (staff ? !['STAFF', 'ENROLL'].includes(purpose) : purpose === 'STAFF') throw blocked();
   const replacing = purpose === 'ENROLL';
   const begin = input.action === 'begin';
   if (begin && !enrolling) throw blocked();
   const passwordHash = begin || replacing ? null : await hashPassword(input.password);
   if (replacing && !begin) {
-    const prior = await prisma.adminUser.findUnique({ where: { id: accountId } });
+    const prior = await (staff ? prisma.restaurantUser : prisma.adminUser).findUnique({ where: { id: accountId } });
     if (
       !prior ||
       prior.sessionVersion !== sessionVersion ||
@@ -135,20 +143,24 @@ export async function redeemSecurity(input) {
     if (begin) {
       if (ticket.pendingCipher) throw blocked();
       const seed = newSeed();
-      await tx.securityTicket.update({ where, data: { pendingCipher: seal(seed, 'ticket:' + ticket.id) } });
+      await tx.securityTicket.update({ where, data: { pendingCipher: seal(seed, 'ticket:' + ticket.id, staff) } });
       return { seed };
     }
-    if (user && !staff && !(await challenge(tx, user, input.otp, now))) throw blocked();
+    if (user && !(await challenge(tx, user, input.otp, now, staff))) throw blocked();
     const id = accountId || randomUUID();
     const data = replacing ? {} : { passwordHash };
     let codes;
     if (enrolling) {
       if (!ticket.pendingCipher) throw blocked();
-      const seed = unseal(ticket.pendingCipher, 'ticket:' + ticket.id);
+      const seed = unseal(ticket.pendingCipher, 'ticket:' + ticket.id, staff);
       const counter = step(seed, input.confirm, now);
       if (counter === null) throw blocked();
       codes = Array.from({ length: 8 }, () => randomBytes(16).toString('hex'));
-      Object.assign(data, { mfaStep: counter, mfaCipher: seal(seed, id), backupHashes: codes.map(digest) });
+      Object.assign(data, {
+        mfaStep: counter,
+        mfaCipher: seal(seed, staff ? staffBinding(user) : id, staff),
+        backupHashes: codes.map(digest),
+      });
     }
     if (user) await model.update({ where: { id }, data });
     else {
@@ -161,7 +173,7 @@ export async function redeemSecurity(input) {
     }
     await tx.securityTicket.update({ where, data: { usedAt: now, pendingCipher: null } });
     await tx.securityTicket.updateMany({
-      where: { accountId: id, usedAt: null, revokedAt: null },
+      where: { restaurantId, accountId: id, usedAt: null, revokedAt: null },
       data: { revokedAt: now, pendingCipher: null },
     });
     await record(tx, id, id, purpose + '_COMPLETED', { ticketId: ticket.id }, restaurantId);

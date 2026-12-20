@@ -1,3 +1,4 @@
+import { sandbox } from './payment-boundary.js';
 import 'server-only';
 import { cache } from 'react';
 import { prisma } from './prisma';
@@ -6,12 +7,15 @@ import { publicRestaurant } from './tenant-policy';
 import { normalizeEnabledFeatures } from './features';
 
 export async function effectiveModules(db, restaurantId) {
+  const boundary=sandbox();
   const demo = restaurantId === 'demo-restaurant';
   const rows = await db.$queryRaw`SELECT m.*, g."moduleKey" IS NOT NULL AS granted,
     p."enabledFeatures" AS preferences
     FROM "CommercialModule" m
     LEFT JOIN "RestaurantProfile" p ON p."restaurantId"=${restaurantId}
     LEFT JOIN "ModuleGrant" g ON g."restaurantId"=${restaurantId} AND g."moduleKey"=m.key
+      AND (g.source<>'SANDBOX' OR EXISTS (SELECT 1 FROM "PaymentSandbox" s WHERE s.id=${boundary?.id||''}
+        AND s.merchant=${boundary?.merchant||''} AND s."databaseName"=current_database() AND s."databaseName"=${boundary?.databaseName||''}))
       AND g.state='ACTIVE' AND (g.source='DEMO')=${demo}
       AND g."startsAt" <= statement_timestamp()
       AND (g."expiresAt" IS NULL OR g."expiresAt" > statement_timestamp())`;

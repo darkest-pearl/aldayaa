@@ -1,7 +1,7 @@
 import { renderModules } from './entitlements';
 import { blocked, operationAllowed, routeOperation } from './module-policy';
 import { staffAccess } from './tenant-policy.js';
-import { getRestaurantStaffFromRequest, RESTAURANT_STAFF_ROLES } from './restaurant-staff-auth';
+import { requiredStaffFactor, getRestaurantStaffFromRequest, RESTAURANT_STAFF_ROLES } from './restaurant-staff-auth';
 import { prisma } from './prisma';
 
 export const RESTAURANT_STAFF_WRITE_ROLES = Object.freeze([
@@ -36,7 +36,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
   const currentStaff = await prisma.restaurantUser.findUnique({
     where: { id: staff.id },
     select: {
-      id: true, email: true, role: true, restaurantId: true, isActive: true, sessionVersion: true,
+      id: true, email: true, role: true, restaurantId: true, isActive: true, sessionVersion: true, mfaCipher:true,
       restaurant: {
         select: {
           id: true,
@@ -49,6 +49,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
 
   if (
     !currentStaff ||
+    ((currentStaff.mfaCipher || requiredStaffFactor(currentStaff.role)) && !staff.mfa) ||
     currentStaff.sessionVersion !== staff.sessionVersion ||
     currentStaff.role !== staff.role ||
     currentStaff.email.toLowerCase() !== staff.email ||

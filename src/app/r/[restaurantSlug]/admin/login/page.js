@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 export default function TenantRestaurantAdminLoginPage({ params: pendingParams }) {
   const params = use(pendingParams);
   const router = useRouter();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState({ email: '', password: '', otp: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -22,7 +22,7 @@ export default function TenantRestaurantAdminLoginPage({ params: pendingParams }
         body: JSON.stringify({
           restaurantSlug: params.restaurantSlug,
           email: form.email,
-          password: form.password,
+          password: form.password, otp: form.otp,
         }),
       });
       const payload = await response.json();
@@ -81,6 +81,12 @@ export default function TenantRestaurantAdminLoginPage({ params: pendingParams }
               className="rounded-md border border-neutral-200 px-3 py-2 text-sm font-normal outline-none transition focus:border-emerald-700"
             />
           </label>
+          <label className="grid gap-2 text-sm font-semibold">
+            Authenticator or recovery code if enrolled
+            <input type="password" autoComplete="one-time-code" name="otp" value={form.otp}
+              onChange={event=>setForm({...form,otp:event.target.value})} className="rounded-md border p-3" />
+          </label>
+          <a className="text-sm underline" href="/recovery">Set up an authenticator or recover access</a>
           <button
             type="submit"
             disabled={loading}

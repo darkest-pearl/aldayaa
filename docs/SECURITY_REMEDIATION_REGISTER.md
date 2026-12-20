@@ -100,3 +100,13 @@ See the [identity procedure](CUSTOMER_IDENTITY.md) and [onboarding runbook](ONBO
 | Lock contention | Shared lead reads, password hashing outside business locks, bounded job claims and cleanup | Staging contention and timing measurement |
 
 See [recovery](INVITATION_RECOVERY.md) and [integrated verification](INTEGRATION_76_80.md). Earlier entries describe their review revisions.
+
+## Batch 81 isolation and evidence
+
+| Risk | Implemented control | Outstanding evidence |
+| --- | --- | --- |
+| Forged or repeated financial success | Raw signed event intake, account and TEST checks, canonical capture, independent ledger uniqueness, no browser success action | Real sandbox delivery, ingress limits and key restoration |
+| Unauthorized access or refund | Scoped billing, five-minute MFA, second-person approval, locked reservations, evidence-bound grants and separate database marker | Review worker privileges, external adjustments, alerting and refund thresholds |
+| Staff credential recovery | Independent encrypted factors, scope-bound tickets, single-use recovery hashes, password and factor version revocation | Mandatory cutover approval and verified mail delivery |
+
+See the [financial response procedures](PAYMENT_INTEGRATION_81.md#intake-and-operations). Keep live secrets absent. Treat lost signing or encryption keys, mismatched merchant identity and unverified service as incidents. Stop the affected worker and preserve evidence before recovery.

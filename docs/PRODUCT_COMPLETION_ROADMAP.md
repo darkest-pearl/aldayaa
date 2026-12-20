@@ -1,10 +1,10 @@
 # Product completion roadmap
 
-Batch 80 builds on reviewed Batch 79 revision fdb2b93 and corrected Batch 78 revision ec9aea0, Batch 77 revision b0f772a and reviewed Batch 76 revision b5a5f0b. All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
+Batch 81 builds on reviewed Batch 80 revision 211378f and reviewed Batch 79 revision fdb2b93 and corrected Batch 78 revision ec9aea0, Batch 77 revision b0f772a and reviewed Batch 76 revision b5a5f0b. All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
 
 ## Commercial assessment
 
-The gateway accepts customized applications. Operators can review scope and issue immutable offers. A verified recipient can accept or decline and follow onboarding. The encrypted outbox and coordinated trial or manual activation are exercised locally. Live delivery, approved legal policy, checkout, payment reconciliation and renewal remain open.
+The gateway accepts customized applications. Operators can review scope and issue immutable offers. A verified recipient can accept or decline and follow onboarding. The encrypted outbox and coordinated trial or manual activation are exercised locally. Live delivery, approved legal policy, merchant testing, payout reconciliation and renewal remain open.
 
 The [original plan](MULTITENANT_ARCHITECTURE_PLAN.md) describes singleton demo data. The project has since adopted the slug routing option, a Restaurant root, tenant-specific profile/settings, RestaurantUser accounts, separate staff sessions and scoped operational APIs. Batch 77 adds database ownership enforcement, pending reconciliation and release. AdminUser now separates demo and platform permissions. The payment boundary, refund plan and provider checklist describe future contracts.
 
@@ -19,8 +19,8 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Platform packages | Implemented | OWNER or FINANCE creates, revises, publishes and archives immutable offers with exact setup, monthly and annual prices. |
 | Gateway editor and platform settings | Implemented | Versioned settings, public content, draft preview and restore. See [operations](PLATFORM_OPERATIONS.md). |
 | Custom quotation and acceptance | Implemented with synthetic delivery | [State matrix and pricing](QUOTATIONS_AND_AGREEMENTS.md). Requires reviewed legal text, discount and tax policies. |
-| Onboarding and provisioning | Partially implemented | [Paused preparation and first-owner invitation](ONBOARDING_RUNBOOK.md). Owner-authorized manual and trial activation. No payment or live sender. |
-| Admin and staff sign-in | Implemented | Live DB revalidation and two Chromium flows. Platform MFA and scoped recovery. Staff MFA and per-device sessions pending. |
+| Onboarding and provisioning | Partially implemented | [Paused preparation and first-owner invitation](ONBOARDING_RUNBOOK.md). Owner-authorized manual and trial activation. Verified sandbox payments can activate initial service. Live delivery remains gated. |
+| Admin and staff sign-in | Implemented | Live DB revalidation and two Chromium flows. Platform MFA and scoped recovery. Tenant MFA is opt-in. Mandatory cutover and per-device sessions are pending. |
 | Tenant identity and isolation | Partially implemented | Two-tenant tests exercise composite foreign keys, tenant-local SKUs and table slugs, scoped access, selective parent deletion and paused owner history. Live reconciliation and lifecycle approval remain open. |
 | Branding, settings, hours, public site, gallery and menu | Partially implemented | Slug context, content CRUD, demo announcements and tenant menu read/write tests. No domain mapping. Verify images, links, schedules and fallback copy. |
 | Module catalog, provisioning and upgrades | Partially implemented | [Catalog and grant controls](COMMERCIAL_ACCESS.md) enforce scoped manual, trial and demo access with dependencies and audit. Verified paid provisioning and upgrades remain open. |
@@ -34,8 +34,8 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Suppliers and purchase requests | Runtime verification required | Local tests exercise request creation and concurrent receiving with stock checks. Verify supplier edits, retries and reconciliation in staging. |
 | Purchase invoices and manual payments | Runtime verification required | Local tests cover invoice creation and concurrent payment recording. Verify voids and reconciliation. These record vendor obligations only. |
 | Reports and audit | Partially implemented | Period summaries and restricted audit/event lists. Coverage gaps, retention, tamper resistance, alerting and exports remain. |
-| Provider integration and refunds | Partially implemented | Planned/disabled settings and provider event uniqueness with read-only review. Signed webhook intake, processing, settlement, refund execution and reconciliation missing. |
-| SaaS purchase, renewal, proration and cancellation | Missing | No checkout, subscriptions, invoices for SaaS access, lifecycle scheduler or grace policy. |
+| Provider integration and refunds | Partially implemented | Signed commercial events, capture, approved refunds and reconciliation tested against a local contract. Merchant verification and payouts remain open. |
+| SaaS purchase, renewal, proration and cancellation | Partially implemented | First-period sandbox checkout. Renewal, invoices, cancellation, proration and grace decisions remain open. |
 | Communications | Partially implemented | Demo contact and ready-message code. Provider delivery unverified. No tenant notification service or retry queue. |
 | Staff payroll, attendance, cash reconciliation, tax reporting, AI ordering | Missing | Module keys do not supply workflows. |
 | Operational readiness | Partially implemented | CI, isolated regression suite and runbooks exist. Live recovery, scale, observability and incident response drills outstanding. |
@@ -47,5 +47,6 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 3. **Batch 78** requires reviewed per-restaurant transition mappings, commercial policy approval and isolated workload testing. Rehearse the [migration and access checks](COMMERCIAL_ACCESS.md). Keep branch deployment disabled.
 4. **Batch 79** needs review of commercial identity, delivery, quotation terms, pricing, retention and onboarding. See [invitation security](CUSTOMER_IDENTITY.md).
 5. **Batch 80** requires [integrated review](INTEGRATION_76_80.md), delegated access sign-off, a verified mail relay, MFA recovery drill, policy approvals and trial rules.
-6. **Batch 81** should implement the [payment contract](PAYMENT_INTEGRATION_81.md) against a sandbox first.
+6. **Batch 81** requires credentialed verification of the [sandbox contract](PAYMENT_INTEGRATION_81.md), independent worker and migration review, owner sign-off and a staff recovery drill.
+7. **Batch 82** covers the [subscription lifecycle](PAYMENT_INTEGRATION_81.md#batch-82-contract), renewal consent, period keys, cancellation, adjustment policy and payout comparison.
 7. Complete renewals, modifications, suspension, refunds, retention and support workflows. Run the full lifecycle, failure drills and limited pilot before general sale.

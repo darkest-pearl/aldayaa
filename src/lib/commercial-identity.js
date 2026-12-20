@@ -15,11 +15,8 @@ export async function authorizeAdmin(tx, request, id, permission) {
   if (current?.id !== id || current.role !== 'ADMIN') throw blocked();
 }
 
-export async function databaseTime(tx) {
-  const [row] = await tx.$queryRaw`SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint AS instant`;
-  return new Date(Number(row.instant));
-}
-
+import { databaseTime } from './database-time.js';
+export { databaseTime };
 export function record(tx, actorId, subject, action, detail = {}, restaurantId = null) {
   return tx.commercialAudit.create({ data: { actorId, subject, action, detail, restaurantId } });
 }

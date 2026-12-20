@@ -292,5 +292,6 @@ export async function testPlatform(t, { db, request, login, admin, passwordHash,
     await doIt({ action: 'access', id: user.id, groups: user.groups, active: false, version: user.sessionVersion });
     assert.equal((await get('customers', support)).status, 401);
   }
-  return { cookie, sales, onboarding, policies, activateTrial };
+  const finance=await enroll('finance@example.invalid','FINANCE');
+  return { cookie, finance,sales, onboarding, policies, activateTrial };
 }

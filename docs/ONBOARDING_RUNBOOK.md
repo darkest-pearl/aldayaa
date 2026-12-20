@@ -39,3 +39,7 @@ Use the [quotation console](../src/app/platform-admin/(protected)/quotations/Con
 | Activated with suspended, expired or revoked grants | Apply [lifecycle rules](COMMERCIAL_ACCESS.md) | Keep activation evidence and historical records. No automatic renewal |
 
 The onboarding checkpoint remains OWNER_READY. Activation is a distinct immutable row tied to that onboarding and restaurant. Inspect it together with live restaurant status and current grants. Check the inactive first owner, matching mailbox, customer verification, primary color, name, slug, currency, settings hours and empty preferences before approving. Lock order is operator, lead, configuration, restaurant and owner. Verify activation and grant audit events after completion. Neither manual nor trial access is payment evidence. There is no browser operation for paid activation.
+
+## Batch 81 payment path
+
+After approved issue, acceptance, paused provisioning and first-owner redemption, verify OWNER_READY. The verified recipient can start or resume checkout at `/customer`. Do not start a competing manual activation while collection is pending. Zero-cost offers and unsupported currencies do not create payment evidence. For trial conversion inspect the matched trial grants and the [conversion rules](PAYMENT_INTEGRATION_81.md#fulfillment-and-concurrency). After capture check PaidActivation, dates, owner login and exact modules. If service is pending, ask finance to inspect the exception and queue verification. Never request another payment for that capture.

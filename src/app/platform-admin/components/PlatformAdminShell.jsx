@@ -8,6 +8,7 @@ import { useState } from 'react';
 import ConfirmDialog from '../../admin/components/ConfirmDialog.jsx';
 
 const platformNavLinks = [
+  { href: '/platform-admin/billing', label: 'Sandbox Billing', permission:'billing' },
   { href: '/platform-admin', label: 'Platform Dashboard' },
   { href: '/platform-admin/leads', permission:'sales', label: 'Gateway Leads' },
   { href: '/platform-admin/customers', label: 'Customers', permission:'customers' },

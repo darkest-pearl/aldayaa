@@ -211,6 +211,9 @@ model AdminUser {
 }
 
 model RestaurantUser {
+  mfaCipher String?
+  mfaStep BigInt?
+  backupHashes String[] @default([])
   sessionVersion Int @default(0)
   id           String     @id @default(cuid())
   restaurantId String
@@ -548,7 +551,13 @@ model PaymentProviderEvent {
   restaurantId      String?
   restaurant        Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
 
-  @@unique([provider, providerMode, providerEventId])
+  merchant String @default("legacy")
+  domain String @default("RESTAURANT")
+  nextAt DateTime @default(now()) @db.Timestamptz(3)
+  tries Int @default(0)
+  payments VerifiedPayment[]
+  @@index([domain,status,nextAt])
+  @@unique([domain,provider, providerMode,merchant, providerEventId],map:"unique_merchant_event")
   @@index([provider])
   @@index([providerMode])
   @@index([eventType])
@@ -652,6 +661,9 @@ model PackageVersion {
 }
 
 model ModuleGrant {
+  paidActivationId String?
+  paidActivation PaidActivation? @relation(fields:[paidActivationId],references:[id],onDelete:Restrict)
+  @@unique([paidActivationId,moduleKey])
   id String @id @default(cuid())
   restaurantId String
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
@@ -775,6 +787,7 @@ model CommercialSession {
 }
 
 model Agreement {
+  checkout CheckoutIntent?
   id String @id @default(cuid())
   revisionId String @unique
   revision QuoteRevision @relation(fields:[revisionId,recipient],references:[id,recipient], onDelete:Restrict)
@@ -870,4 +883,126 @@ model Activation {
   modules String[]
   expiresAt DateTime? @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model PaymentSandbox {
+  id String @id
+  merchant String @unique
+  databaseName String @unique
+  intents CheckoutIntent[]
+}
+
+model CheckoutIntent {
+  @@unique([agreementId,revisionId])
+  id String @id @default(cuid())
+  agreementId String @unique
+  revisionId String
+  customerId String
+  agreement Agreement @relation(fields:[agreementId,revisionId], references:[id,revisionId],onDelete:Restrict)
+  restaurantId String @unique
+  merchant String
+  sandbox PaymentSandbox @relation(fields:[merchant],references:[merchant],onDelete:Restrict)
+  provider String @default("stripe")
+  providerMode String @default("TEST")
+  domain String @default("PLATFORM")
+  currency String
+  expected BigInt
+  interval String
+  modules String[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  attempts PaymentAttempt[]
+  payment VerifiedPayment?
+  @@index([customerId,revisionId])
+  @@index([createdAt,id])
+}
+
+model PaymentAttempt {
+  id String @id @default(cuid())
+  checkoutId String
+  checkout CheckoutIntent @relation(fields:[checkoutId],references:[id],onDelete:Restrict)
+  providerSession String? @unique
+  state String @default("CREATING")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  nextAt DateTime @default(now()) @db.Timestamptz(3)
+  tries Int @default(0)
+  payment VerifiedPayment?
+  @@index([checkoutId,createdAt])
+  @@index([state,nextAt])
+}
+
+model VerifiedPayment {
+  id String @id
+  checkout CheckoutIntent @relation(fields:[id],references:[id],onDelete:Restrict)
+  attemptId String @unique
+  attempt PaymentAttempt @relation(fields:[attemptId],references:[id],onDelete:Restrict)
+  providerIntent String @unique
+  providerCharge String @unique
+  eventId String?
+  event PaymentProviderEvent? @relation(fields:[eventId],references:[id],onDelete:Restrict)
+  captured BigInt
+  currency String
+  verifiedAt DateTime @default(now()) @db.Timestamptz(3)
+  period ServicePeriod?
+  requests RefundRequest[]
+  @@index([currency,verifiedAt])
+}
+
+model RefundRequest {
+  id String @id @default(cuid())
+  requestKey String @unique
+  paymentId String
+  payment VerifiedPayment @relation(fields:[paymentId],references:[id],onDelete:Restrict)
+  amount BigInt
+  reason String
+  requester String
+  approver String?
+  approvedAt DateTime? @db.Timestamptz(3)
+  requestedAt DateTime @default(now()) @db.Timestamptz(3)
+  state String @default("REQUESTED")
+  providerRefund String? @unique
+  nextAt DateTime @default(now()) @db.Timestamptz(3)
+  tries Int @default(0)
+  record RefundRecord?
+  @@index([paymentId,requestedAt])
+  @@index([state,nextAt])
+}
+
+model RefundRecord {
+  id String @id
+  request RefundRequest @relation(fields:[id],references:[id],onDelete:Restrict)
+  refunded BigInt
+  currency String
+  providerRefund String @unique
+  verifiedAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([currency,verifiedAt])
+}
+
+model BillingException {
+  id String @id @default(cuid())
+  kind String
+  reference String
+  openedAt DateTime @default(now()) @db.Timestamptz(3)
+  reviewedBy String?
+  reviewedAt DateTime? @db.Timestamptz(3)
+  lastSeen DateTime @updatedAt @db.Timestamptz(3)
+  @@unique([kind,reference])
+  @@index([lastSeen,id])
+}
+
+model ServicePeriod {
+  id String @id
+  payment VerifiedPayment @relation(fields:[id],references:[id],onDelete:Restrict)
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  activation PaidActivation?
+}
+
+model PaidActivation {
+  id String @id
+  period ServicePeriod @relation(fields:[id],references:[id],onDelete:Restrict)
+  restaurantId String @unique
+  modules String[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  grants ModuleGrant[]
 }

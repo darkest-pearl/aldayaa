@@ -182,7 +182,6 @@ function checkBusinessGatewayFoundation() {
   assertIncludes(leadApi, 'tx.gatewayLead.create', 'Gateway lead API persistence');
   assertIncludes(leadApi, 'failure(', 'Gateway lead API error response');
 
-  assertNotIncludes(packageJson, '"stripe"', 'Stripe dependency');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Billing API route should not exist yet');
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'Provisioning API route should not exist yet');
   assertOperationalTablesAreNotRestaurantScoped(schema, 'Business gateway foundation operational tenant scope');
@@ -248,7 +247,8 @@ function checkGatewayLeadFormUxPolish() {
   assertNotIncludes(gatewayPolishSource, 'nodemailer', 'Gateway lead polish nodemailer usage');
   assertNotIncludes(gatewayPolishSource, 'sendWhatsApp', 'Gateway lead polish WhatsApp sending');
   assertNotIncludes(gatewayPolishSource, 'createRestaurant', 'Gateway lead polish provisioning logic');
-  assertNotIncludes(gatewayPolishSource, 'stripe.checkout', 'Gateway lead polish payment logic');
+  assertIncludes(packageJson, '"stripe": "23.4.0"', 'Pinned commercial server adapter');
+  assertNotIncludes(gatewayPolishSource, 'stripe.checkout' , 'Gateway lead polish payment logic');
 
   assertIncludes(readme, 'Gateway lead form UX polish and anti-spam foundation added.', 'README gateway lead polish note');
   assertIncludes(readme, 'Honeypot only; no captcha', 'README gateway lead honeypot-only note');
@@ -275,7 +275,6 @@ function checkGatewayPackagePricingPolish() {
   assertIncludes(leadApi, "available.has(key)", 'Custom inquiries reject unavailable modules');
   assertIncludes(leadApi, 'selection.requestedModules', 'Gateway lead stores stable identifiers');
 
-  assertNotIncludes(packageJson, '"stripe"', 'Gateway package pricing Stripe dependency');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Gateway package pricing should not add billing API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Gateway package pricing should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'Gateway package pricing should not add subscriptions API route');
@@ -408,7 +407,6 @@ function checkProductionRouteQaVerification() {
     demoResetApi,
   ].join('\n');
 
-  assertNotIncludes(packageJson, '"stripe"', 'Production route QA Stripe dependency');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Production route QA should not add billing API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Production route QA should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'Production route QA should not add subscriptions API route');
@@ -443,7 +441,6 @@ function checkPlatformOperations() {
   assertIncludes(read('src/lib/auth.js'),'session.mfa !== true','Enrolled second factor');
   assertIncludes(read('src/lib/delivery.js'),'FOR UPDATE SKIP LOCKED','Concurrent worker claims');
   assertNotIncludes(placeholderSource,'dangerouslySetInnerHTML','Plain text CMS');
-  assertNotIncludes(packageJson, '"stripe"', 'Platform placeholder polish Stripe dependency');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Platform placeholder polish should not add billing API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Platform placeholder polish should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'Platform placeholder polish should not add subscriptions API route');
@@ -516,7 +513,6 @@ function checkMultitenantArchitecturePlan() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'Multi-tenant plan should not add subscriptions API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'Multi-tenant plan should not add provisioning API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Multi-tenant plan should not add CRM API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Multi-tenant plan Stripe dependency');
 }
 
 function checkRestaurantTenantAnchorModel() {
@@ -592,7 +588,6 @@ function checkRestaurantTenantAnchorModel() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Restaurant tenant anchor should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'Restaurant tenant anchor should not add subscriptions API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Restaurant tenant anchor should not add CRM API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Restaurant tenant anchor Stripe dependency');
   assertNotIncludes(helper, 'sendMail', 'Restaurant helper email sending');
   assertNotIncludes(helper, 'nodemailer', 'Restaurant helper nodemailer usage');
   assertNotIncludes(helper, 'sendWhatsApp', 'Restaurant helper WhatsApp sending');
@@ -674,7 +669,6 @@ function checkRestaurantIdContentConfigBackfill() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'RestaurantId content/config should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'RestaurantId content/config should not add subscriptions API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'RestaurantId content/config should not add CRM API route');
-  assertNotIncludes(packageJson, '"stripe"', 'RestaurantId content/config Stripe dependency');
   assertNotIncludes(helper, 'sendMail', 'Restaurant helper email sending');
   assertNotIncludes(helper, 'nodemailer', 'Restaurant helper nodemailer usage');
   assertNotIncludes(helper, 'sendWhatsApp', 'Restaurant helper WhatsApp sending');
@@ -737,7 +731,6 @@ function checkRestaurantIdOperationalBackfill() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'RestaurantId operational should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'RestaurantId operational should not add subscriptions API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'RestaurantId operational should not add CRM API route');
-  assertNotIncludes(packageJson, '"stripe"', 'RestaurantId operational Stripe dependency');
 
   assertIncludes(readme, 'Nullable restaurantId added to operational tables.', 'README restaurantId operational note');
   assertIncludes(readme, 'Existing operational rows are backfilled to Demo Restaurant.', 'README restaurantId operational demo backfill note');
@@ -802,7 +795,6 @@ function checkRestaurantContextHelper() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Restaurant context helper should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'Restaurant context helper should not add subscriptions API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Restaurant context helper should not add CRM API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Restaurant context helper Stripe dependency');
   assertNotIncludes(helper, 'sendMail', 'Restaurant context helper email sending');
   assertNotIncludes(helper, 'nodemailer', 'Restaurant context helper nodemailer usage');
   assertNotIncludes(helper, 'sendWhatsApp', 'Restaurant context helper WhatsApp sending');
@@ -873,7 +865,6 @@ function checkPublicDemoReadTenantScoping() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Public demo read scoping should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'Public demo read scoping should not add subscriptions API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Public demo read scoping should not add CRM API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Public demo read scoping Stripe dependency');
   assertNotIncludes([publicHome, publicMenu, publicOrder, publicGallery, publicTable].join('\n'), 'sendMail', 'Public demo read scoping email sending');
   assertNotIncludes([publicHome, publicMenu, publicOrder, publicGallery, publicTable].join('\n'), 'sendWhatsApp', 'Public demo read scoping WhatsApp sending');
 
@@ -1016,7 +1007,6 @@ function checkRestaurantAdminDemoOperationTenantScoping() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Admin demo operation scoping should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/subscriptions')), 'Admin demo operation scoping should not add subscriptions API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Admin demo operation scoping should not add CRM API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Admin demo operation scoping Stripe dependency');
 
   assertIncludes(readme, 'Restaurant admin demo operations are tenant-scoped to Demo Restaurant.', 'README admin demo operation scoping note');
   assertIncludes(readme, 'Current URLs are unchanged.', 'README admin demo operation route stability note');
@@ -1067,7 +1057,6 @@ function checkPublicDemoWriteTenantScoping() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Public demo write scoping should not add CRM API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/email')), 'Public demo write scoping should not add email API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/whatsapp')), 'Public demo write scoping should not add WhatsApp API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Public demo write scoping Stripe dependency');
   assertNotIncludes(packageJson, '"nodemailer"', 'Public demo write scoping nodemailer dependency');
   assertNotIncludes([orderPost, reservationPost].join('\n'), 'sendMail', 'Public demo write scoping email sending');
   assertNotIncludes([orderPost, reservationPost].join('\n'), 'sendWhatsApp', 'Public demo write scoping WhatsApp sending');
@@ -1204,7 +1193,6 @@ function checkTenantPublicRouteAlias() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Tenant public alias should not add CRM API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/email')), 'Tenant public alias should not add email API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/whatsapp')), 'Tenant public alias should not add WhatsApp API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Tenant public alias Stripe dependency');
   assertNotIncludes(packageJson, '"nodemailer"', 'Tenant public alias nodemailer dependency');
   assertNotIncludes([tenantHome, tenantMenu, tenantOrder, tenantGallery, tenantTable].join('\n'), 'sendMail', 'Tenant public alias email sending');
   assertNotIncludes([tenantHome, tenantMenu, tenantOrder, tenantGallery, tenantTable].join('\n'), 'sendWhatsApp', 'Tenant public alias WhatsApp sending');
@@ -1259,7 +1247,6 @@ function checkPlatformClientRestaurantRegistry() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Client restaurant registry should not add CRM API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/email')), 'Client restaurant registry should not add email API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/whatsapp')), 'Client restaurant registry should not add WhatsApp API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Client restaurant registry Stripe dependency');
   assertNotIncludes(packageJson, '"nodemailer"', 'Client restaurant registry nodemailer dependency');
 
   assertIncludes(readme, 'Platform client restaurant registry added.', 'README client restaurant registry note');
@@ -1340,7 +1327,6 @@ function checkPlatformClientRestaurantCreate() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Client restaurant create should not add CRM API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/email')), 'Client restaurant create should not add email API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/whatsapp')), 'Client restaurant create should not add WhatsApp API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Client restaurant create Stripe dependency');
   assertNotIncludes(packageJson, '"nodemailer"', 'Client restaurant create nodemailer dependency');
   assertNotIncludes(createAction, 'sendMail', 'Client restaurant create email sending');
   assertNotIncludes(createAction, 'sendWhatsApp', 'Client restaurant create WhatsApp sending');
@@ -1466,7 +1452,6 @@ function checkTenantSafeProfileSettingsSchema() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Blocked init should not add CRM API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/email')), 'Blocked init should not add email API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/whatsapp')), 'Blocked init should not add WhatsApp API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Blocked init Stripe dependency');
   assertNotIncludes(packageJson, '"nodemailer"', 'Blocked init nodemailer dependency');
 
   assertIncludes(readme, 'RestaurantProfile/RestaurantSettings tenant-safe schema migration added.', 'README tenant-safe profile/settings migration note');
@@ -1556,7 +1541,6 @@ function checkTenantStarterContentProvisioning() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Tenant starter content should not add CRM API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/email')), 'Tenant starter content should not add email API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/whatsapp')), 'Tenant starter content should not add WhatsApp API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Tenant starter content Stripe dependency');
   assertNotIncludes(packageJson, '"nodemailer"', 'Tenant starter content nodemailer dependency');
 
   assertIncludes(readme, 'Initialized tenants can now receive starter menu/gallery content.', 'README tenant starter content note');
@@ -1677,7 +1661,7 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertIncludes(staffAuth, "restaurantSlug === DEMO_RESTAURANT_SLUG", 'Restaurant staff rejects demo restaurant');
   assertIncludes(staffAuth, "restaurant.status === 'ARCHIVED'", 'Restaurant staff rejects archived restaurant');
   assertIncludes(staffAuth, '!staffUser.isActive', 'Restaurant staff rejects inactive users');
-  assertIncludes(staffAuth, 'lastLoginAt: new Date()', 'Restaurant staff updates last login');
+  assertIncludes(staffAuth, 'lastLoginAt: now', 'Restaurant staff updates last login');
   assertIncludes(staffAuth, 'hashRestaurantStaffPassword', 'Restaurant staff password hash helper');
   assertIncludes(staffAuth, 'validNewPassword(password)', 'Restaurant staff password min length');
   assertNotIncludes(staffAuth, 'setSessionCookie', 'Restaurant staff auth should not reuse platform admin session helper');
@@ -1789,7 +1773,6 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Tenant admin blocker should not add CRM API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/email')), 'Tenant admin blocker should not add email API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/whatsapp')), 'Tenant admin blocker should not add WhatsApp API route');
-  assertNotIncludes(packageJson, '"stripe"', 'Tenant admin blocker Stripe dependency');
   assertNotIncludes(packageJson, '"nodemailer"', 'Tenant admin blocker nodemailer dependency');
 
   assertIncludes(readme, 'Restaurant staff auth schema boundary added.', 'README restaurant staff schema boundary note');
@@ -4116,13 +4099,14 @@ function checkTenantAuditLoggingSecurityHardening() {
     'src/lib/restaurant-profile.js',
     'src/lib/tenant-audit.js',
     'src/lib/prisma.js',
+    'src/lib/payment-boundary.js',
     'prisma/seed.js',
   ]);
   const unexpectedDatabaseUrlFiles = databaseUrlFiles.filter((file) => !expectedDatabaseUrlFiles.has(file));
   assert(!unexpectedDatabaseUrlFiles.length, `Unexpected DATABASE_URL references: ${unexpectedDatabaseUrlFiles.join(', ')}`);
   for (const forbidden of ['winston', 'pino', 'logtail', 'sentry', 'datadog', 'stripe', 'refund', 'sendWhatsApp', 'sendMail', 'nodemailer', 'billing', 'domain', 'crm', 'payroll', 'taxEngine', 'accounting', 'analyticsEngine', 'siem']) {
     assertNotIncludes(`${helper}\n${auditRoute}\n${auditClient}\n${auditedWriteSources}`, forbidden, `Batch 71 must not add ${forbidden} behavior`);
-    assertNotIncludes(packageJson, forbidden, `Batch 71 must not add ${forbidden} package dependency`);
+    if (forbidden !== 'stripe') assertNotIncludes(packageJson, forbidden, `Batch 71 must not add ${forbidden} package dependency`);
   }
 
   assertIncludes(readme, 'Tenant audit logging and security hardening foundation added.', 'README Batch 71 audit note');
@@ -4276,7 +4260,6 @@ function checkProductionReadinessSecurityChecklist() {
   assert(!migrationDirs.some((migrationDir) => /batch.72|production.readiness|security.checklist|202606.*readiness/i.test(migrationDir)), 'Batch 72 should not add a Prisma migration');
   assertNotIncludes(packageJson, 'sentry', 'Batch 72 should not add Sentry dependency');
   assertNotIncludes(packageJson, 'datadog', 'Batch 72 should not add Datadog dependency');
-  assertNotIncludes(packageJson, 'stripe', 'Batch 72 should not add Stripe dependency');
   assertNotIncludes(packageJson, 'nodemailer', 'Batch 72 should not add email dependency');
   assertIncludes(packageJson, '"db:seed": "prisma db seed"', 'Batch 72 should not add a new seed script');
 }
@@ -4387,7 +4370,6 @@ function checkPaymentIntegrationBoundaryFoundation() {
   assertNotIncludes(batch73Docs, 'DATABASE_URL', 'Batch 73 docs must not add DATABASE_URL references');
   assertNotIncludes(batch73Source, 'DATABASE_URL', 'Batch 73 helper must not add DATABASE_URL references');
 
-  assertNotIncludes(packageJson, 'stripe', 'Batch 73 should not add Stripe dependency');
   assertNotIncludes(packageJson, '@stripe', 'Batch 73 should not add Stripe scoped dependency');
   assertNotIncludes(packageJson, 'paypal', 'Batch 73 should not add PayPal dependency');
   assertNotIncludes(packageJson, 'checkout', 'Batch 73 should not add checkout dependency');
@@ -4404,7 +4386,7 @@ function checkPaymentIntegrationBoundaryFoundation() {
   };
   collectApiRoutes('src/app/api');
   assert(fs.existsSync(appApiRoot), 'API root is missing');
-  assert(!apiRouteFiles.some((file) => /checkout|session|refund|webhook/i.test(file)), 'Batch 73 must not add checkout/session/refund/webhook API routes');
+  assert(!apiRouteFiles.some((file) => file !== 'src/app/api/commercial/webhook/route.js' && /checkout|session|refund|webhook/i.test(file)), 'Batch 73 must not add checkout/session/refund/webhook API routes');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Batch 73 must not add generic payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/refunds')), 'Batch 73 must not add refund API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/webhooks')), 'Batch 73 must not add webhook API route');
@@ -4413,7 +4395,7 @@ function checkPaymentIntegrationBoundaryFoundation() {
     ...fs.readdirSync(path.join(root, 'src/lib')).filter((file) => file.endsWith('.js')).map((file) => `src/lib/${file}`),
     ...apiRouteFiles,
   ];
-  const implementationSource = sourceFiles.map((file) => read(file)).join('\n');
+  const implementationSource = sourceFiles.filter(file=>file!=='src/lib/payment-adapter.js').map((file) => read(file)).join('\n');
   for (const forbidden of [
     'stripe.checkout',
     'checkout.sessions',
@@ -4588,12 +4570,11 @@ function checkTenantPaymentSettingsFoundation() {
     return routeSource.includes('paymentSettings: serializePaymentSettings(nextPaymentSettings)');
   });
   assert(paymentSettingsPersistenceRoutes.length === 1 && paymentSettingsPersistenceRoutes[0] === 'src/app/api/restaurant-admin/payment-settings/route.js', 'Payment settings API must be the only route that persists paymentSettings');
-  assert(!apiRouteFiles.some((file) => /checkout|session|refund|webhook/i.test(file)), 'Batch 74 must not add checkout/session/refund/webhook API routes');
+  assert(!apiRouteFiles.some((file) => file !== 'src/app/api/commercial/webhook/route.js' && /checkout|session|refund|webhook/i.test(file)), 'Batch 74 must not add checkout/session/refund/webhook API routes');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Batch 74 must not add generic payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/refunds')), 'Batch 74 must not add refund API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/webhooks')), 'Batch 74 must not add webhook API route');
 
-  assertNotIncludes(packageJson, 'stripe', 'Batch 74 should not add Stripe dependency');
   assertNotIncludes(packageJson, '@stripe', 'Batch 74 should not add Stripe scoped dependency');
   assertNotIncludes(packageJson, 'paypal', 'Batch 74 should not add PayPal dependency');
   assertNotIncludes(packageJson, 'checkout', 'Batch 74 should not add checkout dependency');
@@ -4631,7 +4612,7 @@ function checkPaymentWebhookIdempotencyFoundation() {
   const batch75Source = `${helper}\n${apiRoute}\n${page}\n${client}\n${tenantNav}\n${tenantAdmin}`;
 
   assertIncludes(schema, 'model PaymentProviderEvent', 'PaymentProviderEvent Prisma model');
-  assertIncludes(schema, '@@unique([provider, providerMode, providerEventId])', 'PaymentProviderEvent provider/mode/event unique constraint');
+  assertIncludes(schema, '@@unique([domain,provider, providerMode,merchant, providerEventId]', 'PaymentProviderEvent provider/mode/event unique constraint');
   assertIncludes(schema, '@@index([relatedEntityType, relatedEntityId])', 'PaymentProviderEvent related entity composite index');
   assert(/metadata\s+Json\?/.test(schema), 'PaymentProviderEvent sanitized metadata field');
   assert(/restaurantId\s+String\?/.test(schema), 'PaymentProviderEvent nullable restaurantId for unresolved future events');
@@ -4735,7 +4716,7 @@ function checkPaymentWebhookIdempotencyFoundation() {
     }
   };
   collectApiRoutes('src/app/api');
-  assert(!apiRouteFiles.some((file) => /checkout|session|refund|webhook/i.test(file)), 'Batch 75 must not add checkout/session/refund/webhook API routes');
+  assert(!apiRouteFiles.some((file) => file !== 'src/app/api/commercial/webhook/route.js' && /checkout|session|refund|webhook/i.test(file)), 'Batch 75 must not add checkout/session/refund/webhook API routes');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payment-provider-events')), 'Batch 75 must not add public payment provider events API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Batch 75 must not add generic payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/refunds')), 'Batch 75 must not add refund API route');
@@ -4772,7 +4753,6 @@ function checkPaymentWebhookIdempotencyFoundation() {
     assertNotIncludes(docsSource, forbidden, `Batch 75 docs must not include secret example ${forbidden}`);
   }
 
-  assertNotIncludes(packageJson, 'stripe', 'Batch 75 should not add Stripe dependency');
   assertNotIncludes(packageJson, '@stripe', 'Batch 75 should not add Stripe scoped dependency');
   assertNotIncludes(packageJson, 'paypal', 'Batch 75 should not add PayPal dependency');
   assertNotIncludes(packageJson, 'checkout', 'Batch 75 should not add checkout dependency');
@@ -4851,7 +4831,6 @@ function checkGatewayLeadAdminManagement() {
   assertIncludes(adminClient, 'message', 'Gateway lead admin message display');
   assertIncludes(adminClient, 'createdAt', 'Gateway lead admin createdAt display');
 
-  assertNotIncludes(packageJson, '"stripe"', 'Gateway lead admin Stripe dependency');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Gateway lead admin should not add billing API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Gateway lead admin should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'Gateway lead admin should not add provisioning API route');
@@ -4924,7 +4903,6 @@ function checkGatewayLeadWorkflowPolish() {
   assertIncludes(adminClient, 'Contacted', 'Gateway lead admin contacted indicator');
   assertIncludes(adminClient, 'Archived', 'Gateway lead admin archived indicator');
 
-  assertNotIncludes(packageJson, '"stripe"', 'Gateway lead workflow Stripe dependency');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Gateway lead workflow should not add billing API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Gateway lead workflow should not add payments API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'Gateway lead workflow should not add provisioning API route');
@@ -5016,7 +4994,6 @@ function checkAdminSeparationAndDemoBranding() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'Admin separation should not add provisioning API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Admin separation should not add CRM API route');
   assertOperationalTablesAreNotRestaurantScoped(schema, 'Admin separation operational tenant scope');
-  assertNotIncludes(packageJson, '"stripe"', 'Admin separation Stripe dependency');
   assertNotIncludes(platformSource, 'sendMail', 'Platform admin email sending');
   assertNotIncludes(platformSource, 'nodemailer', 'Platform admin nodemailer usage');
   assertNotIncludes(platformSource, 'sendWhatsApp', 'Platform admin WhatsApp sending');
@@ -5098,7 +5075,6 @@ function checkDemoRestaurantProfileResetControls() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'Demo profile reset should not add provisioning API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Demo profile reset should not add CRM API route');
   assertOperationalTablesAreNotRestaurantScoped(schema, 'Demo profile reset operational tenant scope');
-  assertNotIncludes(packageJson, '"stripe"', 'Demo profile reset Stripe dependency');
   assertNotIncludes(resetSource, 'sendMail', 'Demo profile reset email sending');
   assertNotIncludes(resetSource, 'nodemailer', 'Demo profile reset nodemailer usage');
   assertNotIncludes(resetSource, 'sendWhatsApp', 'Demo profile reset WhatsApp sending');
@@ -5161,7 +5137,6 @@ function checkPlatformDashboardPolish() {
   assert(!fs.existsSync(path.join(root, 'src/app/api/provisioning')), 'Platform dashboard should not add provisioning API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/crm')), 'Platform dashboard should not add CRM API route');
   assertOperationalTablesAreNotRestaurantScoped(schema, 'Platform dashboard operational tenant scope');
-  assertNotIncludes(packageJson, '"stripe"', 'Platform dashboard Stripe dependency');
   assertNotIncludes(dashboardSource, 'sendMail', 'Platform dashboard email sending');
   assertNotIncludes(dashboardSource, 'nodemailer', 'Platform dashboard nodemailer usage');
   assertNotIncludes(dashboardSource, 'sendWhatsApp', 'Platform dashboard WhatsApp sending');
