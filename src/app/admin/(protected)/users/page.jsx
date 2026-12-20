@@ -8,7 +8,7 @@ export const metadata = { title: 'Admin Users' };
 
 export default async function AdminUsersPage() {
   const admin = await getAdminFromRequest(await cookies());
-  if (!admin || admin.role !== 'ADMIN') {
+  if (!admin || admin.groups.length || admin.role !== 'ADMIN') {
     redirect('/admin/dashboard');
   }
 

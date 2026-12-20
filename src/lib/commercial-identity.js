@@ -1,15 +1,17 @@
+import { enqueue, deliveryReady } from './delivery';
+export { deliveryReady };
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { blocked } from './module-policy';
-import { getAdminFromRequest } from './auth';
+import { getOperator } from './auth';
 
 export const secret = () => randomBytes(32).toString('base64url');
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export const customerCookie = '__Host-commercial';
 
-export async function authorizeAdmin(tx, request, id) {
+export async function authorizeAdmin(tx, request, id, permission) {
   await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id=${id} FOR SHARE`;
-  const current = await getAdminFromRequest(request, tx);
+  const current = await getOperator(request, tx, permission);
   if (current?.id !== id || current.role !== 'ADMIN') throw blocked();
 }
 
@@ -22,27 +24,17 @@ export function record(tx, actorId, subject, action, detail = {}, restaurantId =
   return tx.commercialAudit.create({ data: { actorId, subject, action, detail, restaurantId } });
 }
 
-// The test runner is the only delivery adapter. No HTTP, URL, filesystem or log transport.
-export function deliveryReady(recipient) {
-  return process.env.COMMERCIAL_TEST_IPC === 'isolated' && typeof process.send === 'function' &&
-    /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.APP_ORIGIN || '') &&
-    /^postgresql:\/\/runner_[a-f0-9]{32}@127\.0\.0\.1:\d+\/postgres$/.test(process.env.DATABASE_URL || '') &&
-    /^[^@]+@example\.invalid$/.test(recipient);
-}
-
-export async function invite(tx, { purpose, revisionId = null, restaurantId = null, recipient, actorId, subject }) {
+export async function invite(tx, { purpose, revisionId = null, restaurantId = null, recipient, actorId, subject, recovery = false, deadline = null }) {
   if (!deliveryReady(recipient)) throw Object.assign(new Error('Secure delivery unavailable'), { code: 'NO_DELIVERY' });
   const now = await databaseTime(tx);
   const code = secret();
   const scope = { purpose, revisionId, restaurantId };
   await tx.commercialInvite.updateMany({ where: { ...scope, revokedAt: null, usedAt: null }, data: { revokedAt: now } });
-  if (purpose === 'QUOTE') await tx.commercialSession.updateMany({ where: { revisionId, revokedAt: null }, data: { revokedAt: now } });
+  if (purpose === 'QUOTE' && !recovery) await tx.commercialSession.updateMany({ where: { revisionId, revokedAt: null }, data: { revokedAt: now } });
   const invitation = await tx.commercialInvite.create({ data: { ...scope, recipient, digest: digest(code),
-    expiresAt: new Date(now.getTime() + 15 * 60000) } });
+    expiresAt: new Date(Math.min(now.getTime() + 15 * 60000,deadline?.getTime() ?? Infinity)) } });
   await record(tx, actorId, subject, purpose + '_INVITED', { invitationId: invitation.id, revisionId }, restaurantId);
-  // A failed transaction invalidates the code. Never return it to an administrator.
-  await new Promise((resolve, reject) => process.send({ type: 'isolated-invite', recipient, purpose, code },
-    error => error ? reject(new Error('Delivery failed')) : resolve()));
+  await enqueue(tx, invitation, code, subject);
 }
 
 export async function invalidate(tx, revisionId, now) {
@@ -50,9 +42,9 @@ export async function invalidate(tx, revisionId, now) {
   await tx.commercialSession.updateMany({ where: { revisionId, revokedAt: null }, data: { revokedAt: now } });
 }
 
-export async function lockLead(tx, id) {
+export async function lockLead(tx, id, shared = false) {
   await tx.$executeRaw`SET LOCAL TIME ZONE 'UTC'`;
-  const [lead] = await tx.$queryRaw`SELECT * FROM "GatewayLead" WHERE id=${id} FOR UPDATE`;
+  const [lead] = shared ? await tx.$queryRaw`SELECT * FROM "GatewayLead" WHERE id=${id} FOR SHARE` : await tx.$queryRaw`SELECT * FROM "GatewayLead" WHERE id=${id} FOR UPDATE`;
   if (!lead) throw blocked();
   return lead;
 }

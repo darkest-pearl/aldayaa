@@ -74,3 +74,9 @@ Run the above workflow against the exact head with 32 migrations, the generated 
 - Preserve the ordered 76 through 79 review stack and branch deployment suppression. Retain the production release hold.
 - Review [quote states](QUOTATIONS_AND_AGREEMENTS.md), operator roles, contact verification, identity recovery, delivery security, pricing, tax and terms before external use. Approve the accountable signer and accepted evidence.
 - Rehearse [recovery](ONBOARDING_RUNBOOK.md), owner activation and cancellation with independent synthetic accounts. Verify no paid grant or activation follows acceptance. Prove isolation, lock budgets, throttling and log redaction on the selected hosting stack.
+
+## Batch 80 review gates
+
+- Reproduce [the consolidated rehearsal](INTEGRATION_76_80.md) with pg_dump and pg_restore on PATH. Verify legacy records, immutable agreements, MFA replay and recovery, denied escalation, worker retries, activation rollback, tenant isolation and expiry behavior.
+- Require owner sign-off on operator assignments, terms, currency, discounts, tax, manual and trial authorization, contact verification, consent, retention and suspension. Complete staff MFA or explicitly resolve its launch risk.
+- Demonstrate independent hosted staging, secure ingress, runtime and worker database privileges, MFA vault restoration, relay redaction and deduplication, failure alerts, backup recovery and incident procedures before release. No paid activation approval is implied.

@@ -26,7 +26,7 @@ export default function AdminLogin() {
       const data = await res.json();
 
       if (data?.success) {
-        router.replace('/admin/dashboard');
+        router.replace(data.data.platform ? '/platform-admin' : '/admin/dashboard');
         return;
       }
 
@@ -41,7 +41,7 @@ export default function AdminLogin() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-lg space-y-6">
-        <AdminPageHeader title="Admin login" description="Access the Demo Restaurant admin dashboard." />
+        <AdminPageHeader title="Admin login" description="Enter your administrator credentials." />
         <AdminCard>
           <form className="space-y-4" onSubmit={submit}>
             <div className="space-y-2">
@@ -67,6 +67,11 @@ export default function AdminLogin() {
                 required
               />
             </div>
+            <label className="block text-sm font-semibold">Authenticator or recovery code (if enrolled)
+              <input className="mt-2 w-full rounded-lg border p-3" autoComplete="one-time-code" type="password"
+                onChange={e => setForm({...form,otp:e.target.value})} />
+            </label>
+            <a className="block text-sm underline" href="/recovery">Recover access or set up MFA</a>
             <button
               type="submit"
               disabled={loading}

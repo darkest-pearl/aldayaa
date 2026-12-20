@@ -111,19 +111,7 @@ export async function PUT(request, { params: pendingParams }) {
         }
 
         if (parsed.data.email && parsed.data.email !== targetStaffUser.email) {
-          const duplicateStaffUser = await tx.restaurantUser.findUnique({
-            where: {
-              restaurantId_email: {
-                restaurantId: staff.restaurantId,
-                email: parsed.data.email,
-              },
-            },
-            select: { id: true },
-          });
-
-          if (duplicateStaffUser && duplicateStaffUser.id !== targetStaffUser.id) {
-            throw createStaffManagementError('A staff user with this email already exists for this restaurant', 409);
-          }
+          throw createStaffManagementError('Recipient changes require separate verification', 403);
         }
 
         const staffUser = await tx.restaurantUser.update({

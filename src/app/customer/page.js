@@ -62,7 +62,7 @@ export default function Customer() {
             onClick={() => { mode(Boolean(i)); notice(''); }}>{label}</button>)}</div>
         <label className="block text-sm font-medium">Single-use code<input key={String(owner)} name="code" type="password" autoComplete="one-time-code" minLength={43} maxLength={43} required className={field} /></label>
         {owner && <label className="block text-sm">Choose your password<input name="password" type="password" minLength={12} required autoComplete="new-password" className={field}/>{PASSWORD_GUIDANCE}</label>}
-        <p className="text-sm text-neutral-600">Codes expire in 15 minutes. For a replacement, contact the team that prepared your offer.</p>
+        <p className="text-sm text-neutral-600">Codes expire in 15 minutes. <a href="/recovery" className="underline">Recover quotation access</a> or contact your onboarding team.</p>
         <button className={button}>{owner ? 'Create owner account' : 'View quotation'}</button>
       </form>}
       {busy && <p role="status">Checking access...</p>}
@@ -79,7 +79,7 @@ export default function Customer() {
           <div className="flex gap-5"><button className={button} disabled={busy}>Accept quotation</button>
             <button type="button" disabled={busy} onClick={() => window.confirm('Decline this quotation?') && act({ action: 'decline', revisionId: data.revision.id, confirm: true })}>Decline</button></div>
         </form>}
-        {data.agreement && <p className="rounded-lg bg-white p-5 print:hidden">Onboarding &middot; {data.agreement.onboarding?.state.replaceAll('_', ' ') || 'Awaiting preparation'}. No payment has been collected.</p>}
+        {data.agreement && <p className="rounded-lg bg-white p-5 print:hidden">Onboarding &middot; {data.agreement.onboarding?.activation ? 'Setup complete / '+data.agreement.onboarding.restaurant.status : data.agreement.onboarding?.state.replaceAll('_', ' ') || 'Awaiting preparation'}. No payment has been collected.</p>}
       </>}
     </div>
   </main>;

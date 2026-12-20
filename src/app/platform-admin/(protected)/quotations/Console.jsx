@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { QuoteSheet, QuotePrices } from '../../../../components/Quotation';
+import { can } from '../../../../lib/permissions';
 import { currencies } from '../../../../lib/money';
 
 const panel = 'min-w-0 space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-sm [overflow-wrap:anywhere]';
@@ -21,8 +22,9 @@ function Editor({ data, run, busy }) {
   const old = quote?.revision;
   const price = old?.pricing;
   const [product, select] = useState(packages.find(p => p.id === (old ? old.packageVersionId : lead.packageVersionId)));
-  const [interval, period] = useState(price?.interval || 'MONTHLY');
-  const [currency, denominate] = useState(price?.currency || product?.currency || 'AED');
+  const [interval, period] = useState(price?.interval || data.defaults?.intervals?.[0] || 'MONTHLY');
+  const [currency, denominate] = useState(price?.currency || product?.currency || data.defaults?.currency || 'AED');
+  const [expiry] = useState(()=>new Date(Date.now()+(data.defaults?.validDays || 1)*86400000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16));
   const [preview, show] = useState(null);
   const [editing, edit] = useState(Boolean(old));
   const initial = old?.modules || lead.requestedModules;
@@ -42,7 +44,7 @@ function Editor({ data, run, busy }) {
       key: m.key, setup: form['setup-' + m.key], recurring: form['recurring-' + m.key],
     }));
     const draft = { action: 'preview', currency, interval, packageVersionId: product?.id || null,
-      basisPoints: Number(form.rate), taxLabel: form.taxLabel, termsText: form.termsText, termsVersion: form.termsVersion,
+      termsPolicyId:form.TERMS,taxPolicyId:form.TAX,
       setupDiscount: form.setupDiscount, recurringDiscount: form.recurringDiscount, lines,
       expiresAt: new Date(form.expiry).toISOString() };
     const result = await run(draft);
@@ -62,7 +64,7 @@ function Editor({ data, run, busy }) {
           onChange={e => denominate(e.target.value)}>{currencies.map(c => <option key={c}>{c}</option>)}</select></label>
         <label className="text-sm">Billing interval<select className={field} value={interval}
           onChange={e => { period(e.target.value); edit(false); reset(n => n + 1); }}>
-          <option>MONTHLY</option><option>ANNUAL</option></select></label>
+          {data.defaults?.intervals.map(i=><option key={i}>{i}</option>)}</select></label>
       </div>
       <p className="text-xs text-neutral-600">Enter the agreed prices per service. Included package charges start on Website. Changing package or interval resets line prices. Currency changes never convert values.</p>
       <div key={generation} className="divide-y divide-neutral-100">
@@ -87,14 +89,16 @@ function Editor({ data, run, busy }) {
       <div className="grid grid-cols-2 gap-3">
         <Input label="Setup discount" name="setupDiscount" defaultValue={price?.setup.discount || '0'}/>
         <Input label="Recurring discount" name="recurringDiscount" defaultValue={price?.recurring.discount || '0'}/>
-        <Input label="Tax treatment" name="taxLabel" defaultValue={price?.taxLabel}/>
-        <Input label="Basis points (100 = 1%)" name="rate" type="number" min="0" max="10000" defaultValue={price?.basisPoints}/>
+        {['TERMS','TAX'].map(kind => <label className="text-sm" key={kind}>{kind} policy
+          <select key={currency} required className={field} name={kind}>
+            <option value="">Select approved version</option>
+            {data.policies.filter(p=>p.kind===kind && p.data.currency===currency).map(p=>
+              <option key={p.id} value={p.id}>{p.data.name} v{p.number} {kind==='TAX' && p.data.basisPoints+' bp'} / {p.data.from} to {p.data.until}</option>)}
+          </select></label>)}
       </div>
-      <Input label="Expires (local time)" name="expiry" type="datetime-local"/>
-      <Input label="Terms revision" name="termsVersion" defaultValue={old?.termsVersion}/>
-      <label className="block text-sm">Customer-visible service terms
-        <textarea required minLength={10} rows={5} name="termsText" className={field} defaultValue={old?.termsText}/>
-      </label>
+      <Input label="Expires (local time)" name="expiry" type="datetime-local" defaultValue={expiry}/>
+      {data.policies.filter(p=>p.kind==='TERMS' && p.data.currency===currency).map(p=><details key={p.id}>
+        <summary>{p.data.name} v{p.number}</summary><p className="whitespace-pre-wrap">{p.data.text}</p></details>)}
       <p className="text-xs">Use only reviewed terms and tax instructions. No tax or legal policy is supplied.</p>
       <button className={secondary}>Preview totals</button>
       {preview && <><QuotePrices pricing={preview.pricing}/>
@@ -125,7 +129,7 @@ function Setup({ agreement, lead, run, busy }) {
       {row && <button className={primary} disabled={busy} onClick={() => run({ action: 'provision', slug: row.slug, expected: row.updatedAt },
         'Create a paused restaurant for ' + row.slug + ' without grants?')}>Prepare approved site /{row.slug}</button>}
       {row?.state === 'RETRY' && <p>Slug already in use. Approve a different identity before retrying.</p>}
-    </> : <><p>{row.name} / {row.slug} &middot; Service activation pending</p>
+    </> : <><p>{row.name} / {row.slug} &middot; {row.activation ? 'Activated / '+row.activation.source : 'Service activation pending'}</p>
       {row.state !== 'OWNER_READY' && <button disabled={busy} className={primary}
         onClick={() => run({ action: 'owner' }, 'Replace any pending owner invitation for the verified recipient?')}>Invite first owner</button>}</>}
   </section>;
@@ -191,7 +195,7 @@ export default function Console({ leadId }) {
           <p className="text-sm">{data.existingCustomer ? 'Existing verified contact' : 'No verified contact on file'}</p>
           {data.matches.map(m => <a key={m.id} href={link(m.id)} className="block text-sm underline">Possible duplicate &middot; {m.restaurantName} / {m.commercialStage}</a>)}
           <p className="rounded bg-stone-100 p-3 text-sm">Internal notes &middot; {lead.internalNotes || 'None'}</p>
-          {!['DRAFT','REVIEWED','ISSUED','ACCEPTED'].includes(quote?.state) && lead.commercialStage !== 'CLOSED' ?
+          {can(data.permissions,'sales') && !['DRAFT','REVIEWED','ISSUED','ACCEPTED'].includes(quote?.state) && lead.commercialStage !== 'CLOSED' ?
             <form className="space-y-3" onSubmit={e => {
               e.preventDefault();
               run({ action: 'review', requirements: e.currentTarget.elements.requirements.value, stage: e.nativeEvent.submitter.value }, 'Update application review?');
@@ -204,7 +208,7 @@ export default function Console({ leadId }) {
               </div>
             </form> : <p className="text-sm">Internal requirements &middot; {lead.requirements}</p>}
         </section>
-        {quote && <section className={panel}>
+        {can(data.permissions,'control') && quote && <section className={panel}>
           <h2 className={heading}>Offer controls</h2>
           <div className="flex flex-wrap gap-2">
             {quote.state === 'DRAFT' && action('approve','Approve draft')}
@@ -214,9 +218,9 @@ export default function Console({ leadId }) {
             {['ISSUED','ACCEPTED'].includes(quote.state) && <>
               {action('invite','Issue new customer code')}{action('revoke','Revoke codes and sessions')}</>}
           </div>
-          <p className="text-sm">{data.delivery ? 'Isolated test delivery only' : 'Delivery unavailable. No invitations will be sent.'}</p>
+          <p className="text-sm">{data.delivery ? 'Delivery queue configured' : 'Delivery unavailable. No invitations will be sent.'}</p>
         </section>}
-        {data.agreement && <Setup agreement={data.agreement} lead={lead} run={run} busy={busy}/>}
+        {can(data.permissions,'prepare') && data.agreement && <Setup agreement={data.agreement} lead={lead} run={run} busy={busy}/>}
         <section className={panel}><h2 className={heading}>Application history</h2>
           {data.history.map(e => <details className="border-t pt-2 text-sm" key={e.id}>
             <summary>{date(e.createdAt)} &middot; {e.action} {e.detail.number || ''}</summary>
@@ -230,7 +234,7 @@ export default function Console({ leadId }) {
       </div>
       <div className="min-w-0 space-y-5">
         {quote && <QuoteSheet quote={{ ...quote, agreement: data.agreement }}/>}
-        {['REQUIREMENTS_CONFIRMED','QUOTED'].includes(lead.commercialStage) &&
+        {can(data.permissions,'sales') && (can(data.permissions,'control') || !['ISSUED','REVIEWED'].includes(quote?.state)) && ['REQUIREMENTS_CONFIRMED','QUOTED'].includes(lead.commercialStage) &&
           <Editor data={data} run={run} busy={busy}/>}
       </div>
     </div>}

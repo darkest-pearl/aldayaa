@@ -236,7 +236,6 @@ export default function TenantGalleryClient({ restaurantSlug, staffRole, readOnl
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {photos.length ? photos.map((photo) => (
             <div key={photo.id} className="rounded-md border border-neutral-100 p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo.imageUrl} alt={photo.title} className="aspect-[4/3] w-full rounded-md object-cover" />
               <div className="mt-3 flex items-start justify-between gap-3">
                 <div>

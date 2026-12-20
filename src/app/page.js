@@ -1,14 +1,21 @@
+import { prisma } from '../lib/prisma';
+import { published } from '../lib/platform-versions';
 import { demoModules } from '../lib/entitlements';
 import { publishedCatalog } from '../lib/commercial';
 export const dynamic = 'force-dynamic';
 import Link from 'next/link';
 import GatewayLeadForm from '../components/GatewayLeadForm';
 
-export const metadata = {
+const fallback = {
   title: 'Restaurant automation system | Platform gateway',
   description:
     'A restaurant automation gateway for digital menus, ordering, table QR, kitchen queue, inventory, recipes, and configurable restaurant operations.',
 };
+
+export async function generateMetadata() {
+  const site = await published(prisma, 'WEBSITE');
+  return site ? {title:site.seoTitle,description:site.seoDescription} : fallback;
+}
 
 const faqs = [
   {
@@ -42,12 +49,12 @@ function SectionHeading({ title, description }) {
   );
 }
 
-function GatewayNav() {
+function GatewayNav({brand,site}) {
   return (
     <header className="absolute inset-x-0 top-0 z-20">
       <div className="site-container flex items-center justify-between py-5 text-white">
         <Link href="/" className="text-lg font-semibold tracking-normal">
-          RestaurantOps Gateway
+          {brand}
         </Link>
         <nav className="hidden items-center gap-6 text-sm font-medium text-white/80 md:flex">
           <a className="transition hover:text-white" href="#modules">
@@ -64,7 +71,7 @@ function GatewayNav() {
           href="#request-demo"
           className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-secondary shadow-sm transition hover:bg-primary hover:text-white"
         >
-          Request customization
+          {site?.cta || 'Request customization'}
         </a>
       </div>
     </header>
@@ -73,13 +80,16 @@ function GatewayNav() {
 
 export default async function BusinessGatewayPage({ searchParams: pendingSearchParams = {} }) {
   const searchParams = await pendingSearchParams;
-  const { packages, modules } = await publishedCatalog();
+  const [{packages,modules},site,settings] = await Promise.all([
+    publishedCatalog(),published(prisma,'WEBSITE'),published(prisma,'SETTINGS'),
+  ]);
+  const brand = settings?.brand || 'RestaurantOps Gateway';
   const initialPackageInterest = packages.find(item => item.id === searchParams.package)?.id || '';
   const demoOpen = (await demoModules()).has('WEBSITE');
   const labels = Object.fromEntries(modules.map(m => [m.key, m.label]));
 
   return (
-    <main className="min-h-screen bg-[#f4f7f5] text-textdark">
+    <main className="min-h-screen [overflow-wrap:anywhere] bg-[#f4f7f5] text-textdark">
       <section
         className="relative min-h-[92vh] overflow-hidden bg-secondary text-white"
         style={{
@@ -89,15 +99,14 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
           backgroundSize: 'cover',
         }}
       >
-        <GatewayNav />
+        <GatewayNav brand={brand} site={site} />
         <div className="site-container relative z-10 flex min-h-[92vh] items-center pb-16 pt-28">
           <div className="max-w-3xl">
             <h1 className="max-w-2xl text-5xl font-semibold leading-[1.02] text-white sm:text-6xl lg:text-7xl">
-              Restaurant automation system
+              {site?.heading || 'Restaurant automation system'}
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-white/80 sm:text-xl">
-              A configurable operations platform for restaurants that need digital menus, online ordering, table QR,
-              staff-assisted orders, kitchen visibility, inventory, and recipe stock control.
+              {site?.description || 'A configurable operations platform for restaurants that need digital menus, online ordering, table QR, staff-assisted orders, kitchen visibility, inventory, and recipe stock control.'}
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               {demoOpen && <a
@@ -110,7 +119,7 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
                 href="#request-demo"
                 className="rounded-full border border-white/40 bg-white/12 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white hover:text-secondary"
               >
-                Request customization
+                {site?.cta || 'Request customization'}
               </a>
               <a
                 href="#modules"
@@ -124,6 +133,11 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
         <div className="absolute bottom-0 left-0 right-0 z-10 h-24 bg-gradient-to-t from-[#f4f7f5] to-transparent" />
       </section>
 
+      {site && <section className="site-container space-y-6 py-12 [overflow-wrap:anywhere]">
+        <h2 className="text-2xl font-semibold">{site.intro}</h2><p className="whitespace-pre-line">{site.services}</p>
+        {site.stories.filter(row=>row.publish).map((row,i)=><blockquote className="border-l-4 border-emerald-800 pl-4" key={i}>
+          <p>{row.text}</p><cite>{row.name}</cite></blockquote>)}
+      </section>}
       <section className="py-20">
         <div className="site-container grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
@@ -214,8 +228,8 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
             description="Learn how applications and demonstrations work."
           />
           <div className="mx-auto mt-12 max-w-4xl divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">
-            {faqs.map((item) => (
-              <article key={item.question} className="p-6">
+            {(site?.faq || faqs).map((item,i) => (
+              <article key={i} className="p-6">
                 <h3 className="text-lg font-semibold text-secondary">{item.question}</h3>
                 <p className="mt-3 text-sm leading-6 text-neutral-700">{item.answer}</p>
               </article>
@@ -227,15 +241,16 @@ export default async function BusinessGatewayPage({ searchParams: pendingSearchP
       <footer className="border-t border-neutral-200 bg-white py-10">
         <div className="site-container flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-base font-semibold text-secondary">RestaurantOps Gateway</p>
-            <p className="mt-1 text-sm text-neutral-600">Menus, orders and restaurant operations in one place.</p>
+            <p className="text-base font-semibold text-secondary">{brand}</p>
+            <p className="mt-1 text-sm text-neutral-600">{site?.contact || settings?.contact || 'Menus, orders and restaurant operations in one place.'}</p>
+            <p className="text-sm">{settings?.support}</p>
           </div>
           <div className="flex flex-wrap gap-3">
             {demoOpen && <a href="/public" className="rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold">
               Demo restaurant
             </a>}
             <a href="#request-demo" className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-white">
-              Request customization
+              {site?.cta || 'Request customization'}
             </a>
           </div>
         </div>

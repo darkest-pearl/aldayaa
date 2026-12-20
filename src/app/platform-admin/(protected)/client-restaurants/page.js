@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { publicModules } from '../../../../lib/entitlements';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getAdminFromRequest } from '../../../../lib/auth';
+import { getOperator } from '../../../../lib/auth';
 import Link from 'next/link';
 import { prisma } from '../../../../lib/prisma';
 import {
@@ -30,6 +30,7 @@ async function getClientRestaurants(page) {
     const restaurants = await prisma.restaurant.findMany({
       skip: page * 20, take: 21,
       include: {
+        onboarding: { select: { agreement: {select:{ revision:{select:{quotation:{select:{leadId:true}}}} }} } },
         _count: {
           select: {
             profiles: true,
@@ -40,7 +41,7 @@ async function getClientRestaurants(page) {
           },
         },
         restaurantUsers: {
-          where: { role: 'OWNER' },
+          where: { role: 'OWNER' }, take: 1,
           select: { id: true, email: true, name: true, isActive: true },
           orderBy: { createdAt: 'asc' },
         },
@@ -53,6 +54,7 @@ async function getClientRestaurants(page) {
 
     return restaurants.map((restaurant) => ({
       ...normalizeRestaurant(restaurant),
+      application: restaurant.onboarding?.agreement.revision.quotation.leadId,
       hasProfile: restaurant._count?.profiles > 0,
       hasSettings: restaurant._count?.settings > 0,
       hasStarterMenu: restaurant._count?.menuItems > 0,
@@ -476,7 +478,9 @@ function RestaurantCard({ restaurant }) {
             </div>
           </div>
           <div className="lg:max-w-md">
-            <StarterContentControls restaurant={restaurant} />
+            {restaurant.application ? <Link className="underline" href={'/platform-admin/quotations?lead='+encodeURIComponent(restaurant.application)}>
+              Review linked application and agreement
+            </Link> : <StarterContentControls restaurant={restaurant} />}
           </div>
         </div>
       </section>
@@ -518,7 +522,7 @@ function EmptyState() {
 }
 
 export default async function ClientRestaurantsRegistryPage({ searchParams: pendingSearchParams = {} }) {
-  const admin = await getAdminFromRequest(await cookies());
+  const admin = await getOperator(await cookies());
   if (!admin) redirect('/admin/login');
   if (admin.role !== 'ADMIN') redirect('/admin/dashboard');
   const searchParams = await pendingSearchParams;
@@ -536,7 +540,7 @@ export default async function ClientRestaurantsRegistryPage({ searchParams: pend
         <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Platform restaurant registry</p>
         <h1 className="mt-2 text-3xl font-semibold text-neutral-950">Client Restaurants</h1>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-neutral-600">
-          Review restaurant setup, owner access and enabled public pages.
+          Review restaurant setup, owner access and enabled public pages. <Link className="underline" href="/platform-admin/customers">Review agreement-linked customers and activation</Link>
         </p>
         <p className="mt-4 max-w-3xl rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm leading-6 text-neutral-700">
           Initialize the restaurant profile and settings, then review grants under Packages before adding starter content.

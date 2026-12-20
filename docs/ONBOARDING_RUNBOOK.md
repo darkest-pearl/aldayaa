@@ -17,7 +17,7 @@ Use the [quotation console](../src/app/platform-admin/(protected)/quotations/Con
 | RETRY | The unique slug was already taken. No existing restaurant is changed. Reconfirm a different slug. Repeated approval preserves previous attempt counts |
 | PREPARED | Prepare the approved site. In one transaction create a PAUSED client restaurant, profile with empty preferences, settings and the agreement link. Verify the registry and review the outstanding content and branding work |
 | INVITED | Issue a short-lived owner invitation to the verified channel. Reissue replaces the old code. Explicit revocation cancels access and returns outstanding owner setup to PREPARED |
-| OWNER_READY | One atomic redemption creates an inactive OWNER with a recipient-chosen password. Staff activation, publishing, grants and billing remain separate decisions |
+| OWNER_READY | One atomic redemption creates an inactive OWNER with a recipient-chosen password. A separate owner decision is required to activate |
 
 ## Failure handling
 
@@ -25,5 +25,17 @@ Use the [quotation console](../src/app/platform-admin/(protected)/quotations/Con
 - A database error during preparation rolls back the entire attempt. Reload the last committed checkpoint before retrying. A committed conflict increments attempts and appends SLUG_CONFLICT. Rolled-back attempts leave no partial data or committed event. Monitor operational failures separately with redacted telemetry. Never delete another tenant to clear a collision.
 - If a code is lost, expired, revoked or misdirected, stop onboarding, revoke access, confirm the intended channel and reissue under the [identity procedure](CUSTOMER_IDENTITY.md). Investigate any existing owner or matching account before trying again. Never link existing staff across restaurants automatically.
 - The legacy registry can invite a first owner for an initialized, active, non-demo restaurant outside this onboarding flow. It does not collect a password. The active restaurant path creates an active first owner on successful verification. A paused onboarding restaurant cannot use that path.
-- Before future activation, obtain separate owner approval for service, contact information, hours, branding, financial evidence and access scope. Use the [audited grant service](COMMERCIAL_ACCESS.md) for authorized manual or trial entitlements. No onboarding action activates a subscription.
+- Before activation, obtain separate owner approval for service, contact information, hours, branding, financial evidence and access scope. Use the [audited grant service](COMMERCIAL_ACCESS.md) for authorized manual or trial entitlements. No onboarding action activates a subscription.
 - Rehearse rollback on an isolated restore. Keep all traffic closed if a previous build lacks these controls. Preserve accepted versions, immutable audit events and ownership links. Prefer a reviewed forward repair over deleting evidence.
+
+## Activation state-transition matrix
+
+| Starting state | Authority and checks | Committed result |
+| --- | --- | --- |
+| ACCEPTED through INVITED | Onboarding operator or owner follows the checklist | Never confers access |
+| OWNER_READY, PAUSED, no activation | Platform OWNER selects Customers, verifies recipient, exact agreement, restaurant, settings and branding, checks authorized modules and records approval reference and reason | MANUAL creates non-expiring grants, or TRIAL calculates expiry from the published days. Both activate the tenant and first owner and configure only the approved dependency-complete set |
+| Same completed request | Same actor, source, reason, scope and ordered modules | Return prior activation ID. No new grants, extensions or reactivation |
+| Mismatch, unavailable dependency, maintenance, disabled trial, wrong provenance or partial failure | Deny or roll back | No partial access |
+| Activated with suspended, expired or revoked grants | Apply [lifecycle rules](COMMERCIAL_ACCESS.md) | Keep activation evidence and historical records. No automatic renewal |
+
+The onboarding checkpoint remains OWNER_READY. Activation is a distinct immutable row tied to that onboarding and restaurant. Inspect it together with live restaurant status and current grants. Check the inactive first owner, matching mailbox, customer verification, primary color, name, slug, currency, settings hours and empty preferences before approving. Lock order is operator, lead, configuration, restaurant and owner. Verify activation and grant audit events after completion. Neither manual nor trial access is payment evidence. There is no browser operation for paid activation.

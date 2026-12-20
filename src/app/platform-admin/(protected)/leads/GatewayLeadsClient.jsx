@@ -73,7 +73,7 @@ export default function GatewayLeadsClient() {
   const [followUpState, setFollowUpState] = useState('');
   const [search, setSearch] = useState('');
   const [selectedLeadId, setSelectedLeadId] = useState('');
-  const [notesDraft, setNotesDraft] = useState('');
+  const [draft, setDraft] = useState(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [notesSaving, setNotesSaving] = useState(false);
@@ -116,19 +116,8 @@ export default function GatewayLeadsClient() {
     return () => clearTimeout(timeout);
   }, [load]);
 
-  useEffect(() => {
-    if (!leads.length) {
-      setSelectedLeadId('');
-      return;
-    }
-    if (!leads.some((lead) => lead.id === selectedLeadId)) {
-      setSelectedLeadId(leads[0].id);
-    }
-  }, [leads, selectedLeadId]);
-
-  useEffect(() => {
-    setNotesDraft(selectedLead?.internalNotes || '');
-  }, [selectedLead?.id, selectedLead?.internalNotes]);
+  const notesDraft = draft && draft.id === selectedLead?.id && draft.original === selectedLead.internalNotes
+    ? draft.text : selectedLead?.internalNotes || '';
 
   const updateLead = async (id, payload) => {
     setUpdatingId(id);
@@ -419,7 +408,7 @@ export default function GatewayLeadsClient() {
                 <textarea
                   className="min-h-[150px] w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
                   value={notesDraft}
-                  onChange={(event) => setNotesDraft(event.target.value)}
+                  onChange={(event) => setDraft({id:selectedLead.id,original:selectedLead.internalNotes,text:event.target.value})}
                   placeholder="Add private admin notes about manual follow-up, requirements, or next conversation."
                   maxLength={2000}
                 />

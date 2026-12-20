@@ -7,7 +7,9 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { invite, deliveryReady, record } from '../../../../lib/commercial-identity';
 import { effectiveModules } from '../../../../lib/entitlements';
-import { getAdminFromRequest } from '../../../../lib/auth';
+import { databaseTime } from '../../../../lib/commercial-identity';
+import { flushSynthetic } from '../../../../lib/delivery';
+import { getOperator } from '../../../../lib/auth';
 import { FEATURE_KEYS } from '../../../../lib/features';
 import { prisma } from '../../../../lib/prisma';
 import {
@@ -116,10 +118,11 @@ async function provision(admin, restaurantId, operation, apply) {
   const jar = await cookies();
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id=${admin.id} FOR SHARE`;
-    const current = await getAdminFromRequest(jar, tx);
+    const current = await getOperator(jar, tx);
     if (current?.id !== admin.id || current.role !== 'ADMIN') redirectWithError('Administrator access changed.');
     if (restaurantId) {
       const [restaurant] = await tx.$queryRaw`SELECT status FROM "Restaurant" WHERE id=${restaurantId} FOR UPDATE`;
+      if (await tx.onboarding.findUnique({where:{restaurantId}})) redirectWithError('Use customer activation for agreement-linked restaurants.');
       if (restaurant?.status !== 'ACTIVE') redirectWithError('Provisioning requires an active restaurant.');
     }
     const result = await apply(tx);
@@ -132,7 +135,7 @@ async function provision(admin, restaurantId, operation, apply) {
 }
 
 export async function createClientRestaurant(formData) {
-  const admin = await getAdminFromRequest(await cookies());
+  const admin = await getOperator(await cookies());
 
   if (!admin || admin.role !== 'ADMIN') {
     redirectWithError('Only platform ADMIN users can create restaurant tenant anchors.');
@@ -173,7 +176,7 @@ export async function createClientRestaurant(formData) {
 }
 
 export async function initializeRestaurantBasics(formData) {
-  const admin = await getAdminFromRequest(await cookies());
+  const admin = await getOperator(await cookies());
 
   if (!admin || admin.role !== 'ADMIN') {
     redirectWithError('Only platform ADMIN users can initialize restaurant profile/settings.');
@@ -260,7 +263,7 @@ export async function initializeRestaurantBasics(formData) {
 }
 
 export async function provisionRestaurantStarterContent(formData) {
-  const admin = await getAdminFromRequest(await cookies());
+  const admin = await getOperator(await cookies());
 
   if (!admin || admin.role !== 'ADMIN') {
     redirectWithError('Only platform ADMIN users can provision starter menu/gallery content.');
@@ -407,7 +410,7 @@ export async function provisionRestaurantStarterContent(formData) {
 }
 
 export async function createTenantOwnerAccess(formData) {
-  const admin = await getAdminFromRequest(await cookies());
+  const admin = await getOperator(await cookies());
 
   if (!admin || admin.role !== 'ADMIN') {
     redirectWithError('Only platform ADMIN users can create tenant owner access.');
@@ -485,9 +488,11 @@ export async function createTenantOwnerAccess(formData) {
         await tx.onboarding.findUnique({ where: { restaurantId: restaurant.id } })) {
       redirectWithError('Review the existing owner or onboarding workflow.');
     }
+    const original = await tx.commercialInvite.findFirst({where:{restaurantId:restaurant.id,purpose:'OWNER'}});
+    if (!revoke && original && original.recipient!==parsed.data.email) redirectWithError('Recipient changes require separate verification.');
     if (revoke) {
       await tx.commercialInvite.updateMany({ where: { restaurantId: restaurant.id, purpose: 'OWNER', usedAt: null, revokedAt: null },
-        data: { revokedAt: new Date() } });
+        data: { revokedAt: await databaseTime(tx) } });
       await record(tx, admin.id, restaurant.id, 'OWNER_INVITATIONS_REVOKED', {}, restaurant.id);
     } else {
       await invite(tx, { purpose: 'OWNER', restaurantId: restaurant.id, recipient: parsed.data.email,
@@ -495,5 +500,6 @@ export async function createTenantOwnerAccess(formData) {
     }
   });
   revalidatePath('/platform-admin/client-restaurants');
+  if (!revoke) await flushSynthetic(prisma);
   redirectWithOwner(revoke ? 'Owner invitations revoked' : 'Owner invitation issued');
 }

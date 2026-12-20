@@ -132,7 +132,7 @@ export default function CommercialConsole() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-3xl font-semibold tracking-tight text-[#143a31]">Packages and access</h1>
       <a className="text-sm font-semibold text-emerald-800 underline" href="/platform-admin/quotations">Quotations</a>
-      <div className="flex gap-2">{['Packages', 'Restaurant access'].map((label, i) =>
+      <div className="flex gap-2">{(data?.control ? ['Packages', 'Restaurant access'] : ['Packages']).map((label, i) =>
         <button key={label} className={access === Boolean(i) ? primary : secondary} onClick={() => {
           setAccess(Boolean(i)); choose(null); setQuery({}); edit(null); notify('');
         }}>{label}</button>)}</div>
@@ -187,7 +187,7 @@ export default function CommercialConsole() {
               <p className="mt-2">{m.description}</p><small>{m.key} &middot; Requires {m.dependencies.join(', ') || 'no other module'}</small>
             </details>)}</section>}
       </div>
-      {(!access || tenant) && <section className={panel}><h2 className={title}>Audit history</h2>
+      {data.control && (!access || tenant) && <section className={panel}><h2 className={title}>Audit history</h2>
         {!data.audit.length && <p>No changes recorded.</p>}
         {data.audit.map(a => <p key={a.id} className="break-words border-t py-3 text-sm">
           {date(a.createdAt)} &middot; <strong>{a.action}</strong> {a.detail.name || a.detail.key || a.detail.keys?.join(', ') || a.subject} &middot; {a.detail.reason} &middot; Admin {a.actorId}

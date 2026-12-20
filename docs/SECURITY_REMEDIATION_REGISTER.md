@@ -89,3 +89,14 @@ The [commercial guide](COMMERCIAL_ACCESS.md) supersedes the earlier feature-only
 | Sensitive history exposure | Admin-only history, scoped customer projections, print isolation, no referrer and no-store on private surfaces | Review retention, DDL privileges and operational telemetry |
 
 See the [identity procedure](CUSTOMER_IDENTITY.md) and [onboarding runbook](ONBOARDING_RUNBOOK.md). Only the isolated synthetic adapter is implemented. No live acceptance, payment or provider readiness is inferred.
+
+## Batch 80 changes awaiting independent review
+
+| Concern | Implemented | Open gate |
+| --- | --- | --- |
+| Broad ADMIN authority | Explicit groups, MFA-bound versioned sessions, account locks, legacy isolation and owner protections | Review first-owner bootstrap, staff MFA rollout and lost-factor handling |
+| Delayed or replayed codes | Bound digest, encrypted outbox, leased retries, transactional cancellation and conditional claim | Relay and worker isolation, mailbox proof, scheduler, log and backup retention |
+| Stale terms and partial activation | Immutable approved policy references, role checks, serialized tenant setup and grant evidence | Real approvals, trial abuse controls and paid settlement design |
+| Lock contention | Shared lead reads, password hashing outside business locks, bounded job claims and cleanup | Staging contention and timing measurement |
+
+See [recovery](INVITATION_RECOVERY.md) and [integrated verification](INTEGRATION_76_80.md). Earlier entries describe their review revisions.

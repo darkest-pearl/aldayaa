@@ -1,11 +1,12 @@
+import { authorizeAdmin } from '../../../../lib/commercial-identity';
 import { z } from 'zod';
-import { requireAdmin, getAdminFromRequest } from '../../../../lib/auth';
+import { requireOperator } from '../../../../lib/auth';
 import { prisma } from '../../../../lib/prisma';
 import { success, failure, handleApiError } from '../../../../lib/api-response';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 import { packageData, present } from '../../../../lib/commercial';
 import { changeGrants, grantStatus } from '../../../../lib/grants';
-import { graph, blocked, invalid } from '../../../../lib/module-policy';
+import { graph, invalid } from '../../../../lib/module-policy';
 
 const id = z.string().trim().min(1).max(128);
 const money = z.string().max(24);
@@ -28,7 +29,8 @@ const change = z.union([
 
 export async function GET(request) {
   try {
-    await requireAdmin(request, ['ADMIN']);
+    const operator = await requireOperator(request, 'catalog');
+    const control = operator.groups.includes('OWNER');
     const query = new URL(request.url).searchParams;
     const restaurantId = query.get('restaurantId') || null;
     const search = query.get('search')?.trim().slice(0, 80);
@@ -38,16 +40,16 @@ export async function GET(request) {
       prisma.commercialModule.findMany({ orderBy: { key: 'asc' }, take: 100 }),
       prisma.commercialPackage.findMany({ take: 25, skip: page('packages'), orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
         include: { versions: { take: 1, orderBy: { number: 'desc' } } } }),
-      prisma.restaurant.findMany({ take: 25, where: search ? { OR: [
+      control ? prisma.restaurant.findMany({ take: 25, where: search ? { OR: [
         { slug: { contains: search, mode: 'insensitive' } }, { name: { contains: search, mode: 'insensitive' } }] } : {},
-        orderBy: { slug: 'asc' }, select: { id: true, name: true, slug: true, status: true } }),
-      restaurantId ? prisma.$transaction(async tx => {
+        orderBy: { slug: 'asc' }, select: { id: true, name: true, slug: true, status: true } }) : [],
+      control && restaurantId ? prisma.$transaction(async tx => {
         await tx.$executeRaw`SET LOCAL TIME ZONE 'UTC'`;
         return tx.moduleGrant.findMany({ where: { restaurantId }, ...history, skip: page('grants') });
       }) : [],
-      prisma.commercialAudit.findMany({ where: { restaurantId }, ...history, skip: page('audit') }),
+      control ? prisma.commercialAudit.findMany({ where: { restaurantId }, ...history, skip: page('audit') }) : [],
     ]);
-    return success({ modules, restaurants, audit,
+    return success({ control, modules, restaurants, audit,
       packages: products.map(row => ({ ...present(row.versions[0]), archived: row.archived })),
       grants: grants.map(g => ({ ...g, status: grantStatus(g) })) });
   } catch (error) { return handleApiError(error); }
@@ -57,7 +59,7 @@ export async function POST(request) {
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
-    const admin = await requireAdmin(request, ['ADMIN']);
+    const admin = await requireOperator(request, 'catalog');
     const raw = await readBody(request);
     if (raw instanceof Response) return raw;
     const parsed = change.safeParse(raw);
@@ -65,8 +67,7 @@ export async function POST(request) {
     const body = parsed.data;
     const result = await prisma.$transaction(async tx => {
       const actorId = admin.id;
-      await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id=${actorId} FOR SHARE`;
-      if ((await getAdminFromRequest(request, tx))?.role !== 'ADMIN') throw blocked();
+      await authorizeAdmin(tx, request, actorId, ['save','archive'].includes(body.action) ? 'catalog' : 'control');
       if (!['save','archive'].includes(body.action)) {
         await changeGrants(tx, body, actorId);
         return { saved: true };

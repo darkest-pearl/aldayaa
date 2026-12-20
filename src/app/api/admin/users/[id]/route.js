@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../../lib/password-policy';
 import { prisma } from '../../../../../lib/prisma';
-import { hashPassword, requireAdmin } from '../../../../../lib/auth';
+import { hashPassword, requireAdmin, lockDemoAdmin } from '../../../../../lib/auth';
 import { handleApiError, success, failure } from '../../../../../lib/api-response';
 
 const updateSchema = z.object({
@@ -16,7 +16,7 @@ export async function PUT(request, { params: pendingParams }) {
   if (denied) return denied;
   const params = await pendingParams;
   try {
-    await requireAdmin(request, ['ADMIN']);
+    if ((await requireAdmin(request, ['ADMIN'])).groups.length) return failure('Legacy accounts only',403);
     const body = await readBody(request);
     if (body instanceof Response) return body;
     const parsed = updateSchema.safeParse(body);
@@ -28,11 +28,12 @@ export async function PUT(request, { params: pendingParams }) {
       delete data.password;
     }
     return await prisma.$transaction(async (tx) => {
+      await lockDemoAdmin(tx,request,true);
       const existing = await tx.adminUser.findUnique({ where: { id: params.id } });
-      if (!existing) return failure('Admin user not found', 404);
+      if (!existing || existing.groups.length || existing.mfaCipher) return failure('Admin user not found', 404);
 
       if (existing.isActive && existing.role === 'ADMIN' && parsed.data.role && parsed.data.role !== 'ADMIN') {
-        const adminCount = await tx.adminUser.count({ where: { role: 'ADMIN', isActive: true } });
+        const adminCount = await tx.adminUser.count({ where: { role: 'ADMIN', isActive: true, groups:{isEmpty:true} } });
         if (adminCount <= 1) {
           return failure('Cannot demote the last remaining ADMIN user', 400);
         }
@@ -61,11 +62,12 @@ export async function DELETE(request, { params: pendingParams }) {
     }
 
     return await prisma.$transaction(async (tx) => {
+      await lockDemoAdmin(tx,request,true);
       const existing = await tx.adminUser.findUnique({ where: { id: params.id } });
-      if (!existing) return failure('Admin user not found', 404);
+      if (!existing || existing.groups.length || existing.mfaCipher) return failure('Admin user not found', 404);
 
       if (existing.isActive && existing.role === 'ADMIN') {
-        const adminCount = await tx.adminUser.count({ where: { role: 'ADMIN', isActive: true } });
+        const adminCount = await tx.adminUser.count({ where: { role: 'ADMIN', isActive: true, groups:{isEmpty:true} } });
         if (adminCount <= 1) {
           return failure('Cannot delete the last remaining ADMIN user', 400);
         }

@@ -1,12 +1,12 @@
 # Product completion roadmap
 
-Batch 79 builds on corrected Batch 78 revision ec9aea0, Batch 77 revision b0f772a and reviewed Batch 76 revision b5a5f0b. All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
+Batch 80 builds on reviewed Batch 79 revision fdb2b93 and corrected Batch 78 revision ec9aea0, Batch 77 revision b0f772a and reviewed Batch 76 revision b5a5f0b. All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
 
 ## Commercial assessment
 
-The gateway accepts customized applications. Operators can review scope and issue immutable offers. A verified recipient can accept or decline and follow onboarding. The isolated adapter supports tests only. Real delivery, approved terms, activation, checkout, payment reconciliation and renewal remain open.
+The gateway accepts customized applications. Operators can review scope and issue immutable offers. A verified recipient can accept or decline and follow onboarding. The encrypted outbox and coordinated trial or manual activation are exercised locally. Live delivery, approved legal policy, checkout, payment reconciliation and renewal remain open.
 
-The [original plan](MULTITENANT_ARCHITECTURE_PLAN.md) describes singleton demo data. The project has since adopted the slug routing option, a Restaurant root, tenant-specific profile/settings, RestaurantUser accounts, separate staff sessions and scoped operational APIs. Batch 77 adds database ownership enforcement, pending reconciliation and release. AdminUser still spans platform control and demo operations. The payment boundary, refund plan and provider checklist describe future contracts.
+The [original plan](MULTITENANT_ARCHITECTURE_PLAN.md) describes singleton demo data. The project has since adopted the slug routing option, a Restaurant root, tenant-specific profile/settings, RestaurantUser accounts, separate staff sessions and scoped operational APIs. Batch 77 adds database ownership enforcement, pending reconciliation and release. AdminUser now separates demo and platform permissions. The payment boundary, refund plan and provider checklist describe future contracts.
 
 ## Evidence by capability
 
@@ -15,12 +15,12 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Capability | Assessment | Evidence and limit |
 | --- | --- | --- |
 | Prospect application | Implemented | Gateway compares published revisions, prices options server-side and snapshots the selected version and requested keys. Chromium checks price tampering. |
-| Platform lead triage | Runtime verification required | GatewayLeadsClient and ADMIN collection/item handlers support filters, notes, follow-up and NEW through ARCHIVED. Exercise operator handoff in staging. |
-| Platform packages | Implemented | ADMIN creates, revises, publishes and archives immutable offers with exact setup, monthly and annual prices. |
-| Gateway editor and platform settings | Placeholder | Two roadmap pages remain. |
+| Platform lead triage | Runtime verification required | GatewayLeadsClient and sales-authorized collection/item handlers support filters, notes, follow-up and NEW through ARCHIVED. Exercise operator handoff in staging. |
+| Platform packages | Implemented | OWNER or FINANCE creates, revises, publishes and archives immutable offers with exact setup, monthly and annual prices. |
+| Gateway editor and platform settings | Implemented | Versioned settings, public content, draft preview and restore. See [operations](PLATFORM_OPERATIONS.md). |
 | Custom quotation and acceptance | Implemented with synthetic delivery | [State matrix and pricing](QUOTATIONS_AND_AGREEMENTS.md). Requires reviewed legal text, discount and tax policies. |
-| Onboarding and provisioning | Partially implemented | [Paused preparation and first-owner invitation](ONBOARDING_RUNBOOK.md). No paid activation or production delivery. |
-| Admin and staff sign-in | Implemented | Live DB revalidation and two Chromium flows. No self-service recovery, MFA or per-device session management. |
+| Onboarding and provisioning | Partially implemented | [Paused preparation and first-owner invitation](ONBOARDING_RUNBOOK.md). Owner-authorized manual and trial activation. No payment or live sender. |
+| Admin and staff sign-in | Implemented | Live DB revalidation and two Chromium flows. Platform MFA and scoped recovery. Staff MFA and per-device sessions pending. |
 | Tenant identity and isolation | Partially implemented | Two-tenant tests exercise composite foreign keys, tenant-local SKUs and table slugs, scoped access, selective parent deletion and paused owner history. Live reconciliation and lifecycle approval remain open. |
 | Branding, settings, hours, public site, gallery and menu | Partially implemented | Slug context, content CRUD, demo announcements and tenant menu read/write tests. No domain mapping. Verify images, links, schedules and fallback copy. |
 | Module catalog, provisioning and upgrades | Partially implemented | [Catalog and grant controls](COMMERCIAL_ACCESS.md) enforce scoped manual, trial and demo access with dependencies and audit. Verified paid provisioning and upgrades remain open. |
@@ -46,6 +46,6 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 2. **Batch 77** requires a separate approved real-data audit, evidence-based reconciliation, lock measurements, recovery practice and approval of the PAUSED owner read policy. Follow the [tenant runbook](TENANT_INTEGRITY_RUNBOOK.md).
 3. **Batch 78** requires reviewed per-restaurant transition mappings, commercial policy approval and isolated workload testing. Rehearse the [migration and access checks](COMMERCIAL_ACCESS.md). Keep branch deployment disabled.
 4. **Batch 79** needs review of commercial identity, delivery, quotation terms, pricing, retention and onboarding. See [invitation security](CUSTOMER_IDENTITY.md).
-5. **Batch 80** should add a reviewed delivery adapter with a durable retry queue, verification and recovery operations, an approved terms and tax policy library, and onboarding readiness checks. Keep activation separately authorized.
+5. **Batch 80** requires [integrated review](INTEGRATION_76_80.md), delegated access sign-off, a verified mail relay, MFA recovery drill, policy approvals and trial rules.
 6. **Batch 81** should implement the [payment contract](PAYMENT_INTEGRATION_81.md) against a sandbox first.
 7. Complete renewals, modifications, suspension, refunds, retention and support workflows. Run the full lifecycle, failure drills and limited pilot before general sale.

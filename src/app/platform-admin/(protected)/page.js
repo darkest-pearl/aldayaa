@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getAdminFromRequest } from '../../../lib/auth';
+import { getOperator } from '../../../lib/auth';
 import Link from 'next/link';
 import {
   GATEWAY_LEAD_STATUSES,
@@ -90,9 +90,9 @@ function QuickAction({ title, description, href }) {
 }
 
 export default async function PlatformDashboardPage() {
-  const admin = await getAdminFromRequest(await cookies());
+  const admin = await getOperator(await cookies(),undefined,'customers');
   if (!admin) redirect('/admin/login');
-  if (admin.role !== 'ADMIN') redirect('/admin/dashboard');
+  if (!admin.groups.includes('OWNER')) redirect('/platform-admin/customers');
   const [leadOverview, profile, demoRestaurant] = await Promise.all([
     getLeadOverview(),
     getRestaurantProfile(),
@@ -144,6 +144,8 @@ export default async function PlatformDashboardPage() {
   ];
 
   const quickActions = [
+    {title:'Customer management',href:'/platform-admin/customers',description:'Review applications, agreements and activation tasks.'},
+    {title:'Administration',href:'/platform-admin/operations',description:'Manage operators, policy approvals and delivery.'},
     {
       title: 'View gateway leads',
       href: '/platform-admin/leads',
@@ -154,7 +156,7 @@ export default async function PlatformDashboardPage() {
       href: '/public',
       description: 'Inspect the public demo restaurant website and customer flows.',
     },
-    {
+    ...(admin.groups.includes('DEMO') ? [{
       title: 'Reset demo profile',
       href: '/platform-admin/demo-restaurant',
       description: 'Return demo branding and contact fields to neutral defaults.',
@@ -163,7 +165,7 @@ export default async function PlatformDashboardPage() {
       title: 'Open restaurant admin',
       href: '/admin',
       description: 'Jump to the demo restaurant operations admin.',
-    },
+    }] : []),
     {
       title: 'View public gateway',
       href: '/',

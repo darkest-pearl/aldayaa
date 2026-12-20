@@ -329,7 +329,7 @@ function checkProductionRouteQaVerification() {
   const demoResetApi = read('src/app/api/platform/demo-profile/reset/route.js');
   const publicHomeClient = read('src/app/public/HomeClient.jsx');
 
-  assertIncludes(platformLayout, 'getAdminFromRequest(await cookies())', 'Platform admin logged-in check');
+  assertIncludes(platformLayout, "getOperator(await cookies(),undefined,'customers')", 'Platform admin logged-in check');
   assertIncludes(platformLayout, "redirect('/admin/login')", 'Platform admin unauthenticated redirect');
   assertIncludes(platformLayout, "admin.role !== 'ADMIN'", 'Platform admin ADMIN-only role check');
   assertIncludes(platformLayout, "redirect('/admin/dashboard')", 'Platform admin non-ADMIN redirect');
@@ -350,7 +350,7 @@ function checkProductionRouteQaVerification() {
   assertIncludes(demoResetApi, "await requireAdmin(request, ['ADMIN'])", 'Platform demo reset API ADMIN-only guard');
   assertNotIncludes(demoResetApi, "'MANAGER'", 'Platform demo reset API manager access');
   assertNotIncludes(demoResetApi, "'SUPPORT'", 'Platform demo reset API support access');
-  assertIncludes(adminLeadApi, "await requireAdmin(request, ['ADMIN'])", 'Gateway lead admin API ADMIN-only guard');
+  assertIncludes(adminLeadApi, "await requireOperator(request, 'sales')", 'Gateway lead admin API ADMIN-only guard');
 
   assertNotIncludes(publicLeadApi, 'requireAdmin', 'Public gateway lead API admin guard');
   assertIncludes(publicLeadApi, 'leadSchema.safeParse', 'Public gateway lead API validation');
@@ -426,68 +426,17 @@ function checkProductionRouteQaVerification() {
   assertIncludes(readme, 'No billing/provisioning/multi-tenancy', 'README production route QA scope note');
 }
 
-function checkPlatformPlaceholderPagePolish() {
+function checkPlatformOperations() {
   const packageJson = read('package.json');
   const schema = read('prisma/schema.prisma');
-  const readme = read('README.md');
-  const componentPath = path.join(root, 'src/app/platform-admin/components/PlatformRoadmapPlaceholder.jsx');
-  const gatewayWebsitePath = path.join(root, 'src/app/platform-admin/(protected)/gateway-website/page.js');
-  const packagesPath = path.join(root, 'src/app/platform-admin/(protected)/packages/page.js');
-  const settingsPath = path.join(root, 'src/app/platform-admin/(protected)/settings/page.js');
-
-  assert(fs.existsSync(componentPath), 'Platform roadmap placeholder component is missing');
-  assert(fs.existsSync(gatewayWebsitePath), 'Platform gateway website placeholder page is missing');
-  assert(fs.existsSync(packagesPath), 'Platform packages placeholder page is missing');
-  assert(fs.existsSync(settingsPath), 'Platform settings placeholder page is missing');
-
-  const component = read('src/app/platform-admin/components/PlatformRoadmapPlaceholder.jsx');
-  const gatewayWebsite = read('src/app/platform-admin/(protected)/gateway-website/page.js');
-  const packages = read('src/app/platform-admin/(protected)/packages/page.js');
-  const settings = read('src/app/platform-admin/(protected)/settings/page.js');
-  const placeholderSource = [component, gatewayWebsite, packages, settings].join('\n');
-
-  assertIncludes(component, 'Current actions', 'Platform placeholder current actions section');
-  assertIncludes(component, 'Future scope', 'Platform placeholder future scope section');
-  assertIncludes(component, 'Not implemented yet', 'Platform placeholder scope boundary section');
-
-  for (const expected of [
-    'manage public gateway content',
-    'Current public gateway is code-managed',
-    'View public gateway',
-    'View demo restaurant',
-    'View gateway leads',
-    "href: '/'",
-    "href: '/public'",
-    "href: '/platform-admin/leads'",
-    'edit hero copy',
-    'edit package copy',
-    'manage FAQ',
-    'manage public CTA text',
-    'No CMS/editor has been added yet',
-  ]) {
-    assertIncludes(gatewayWebsite, expected, `Gateway Website placeholder copy ${expected}`);
-  }
-
-  assertIncludes(packages, 'CommercialConsole', 'Packages admin management');
-  const commercial = read('src/app/api/platform/commercial/route.js');
-  assertIncludes(commercial, "requireAdmin(request, ['ADMIN'])", 'Platform-only catalog writes');
-  assertIncludes(commercial, 'changeGrants(tx', 'Transactional grants');
-  for (const expected of [
-    'control platform-wide settings',
-    'Current settings remain code-managed or restaurant-specific',
-    'Open demo profile reset',
-    'Open restaurant admin settings',
-    "href: '/platform-admin/demo-restaurant'",
-    "href: '/admin/settings'",
-    'platform brand name',
-    'gateway contact email/phone',
-    'package display defaults',
-    'notification preferences later',
-    'No email/WhatsApp sending or notification automation exists yet',
-  ]) {
-    assertIncludes(settings, expected, `Platform Settings placeholder copy ${expected}`);
-  }
-
+  const placeholderSource = read('src/app/platform-admin/components/Operations.jsx');
+  for (const view of ['WEBSITE','SETTINGS','customers','operators','delivery','TAX','TERMS']) assertIncludes(placeholderSource,view,'Operational controls');
+  const operations=read('src/app/api/platform/operations/route.js');
+  assertIncludes(operations,'authorizeAdmin(tx','Operator revalidation');
+  assertIncludes(read('src/app/api/platform/commercial/route.js'),"requireOperator(request, 'catalog')",'Catalog permission');
+  assertIncludes(read('src/lib/auth.js'),'session.mfa !== true','Enrolled second factor');
+  assertIncludes(read('src/lib/delivery.js'),'FOR UPDATE SKIP LOCKED','Concurrent worker claims');
+  assertNotIncludes(placeholderSource,'dangerouslySetInnerHTML','Plain text CMS');
   assertNotIncludes(packageJson, '"stripe"', 'Platform placeholder polish Stripe dependency');
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Platform placeholder polish should not add billing API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Platform placeholder polish should not add payments API route');
@@ -502,9 +451,6 @@ function checkPlatformPlaceholderPagePolish() {
   assertNotIncludes(placeholderSource, 'stripe.checkout', 'Platform placeholder polish payment logic');
   assertNotIncludes(placeholderSource, 'createRestaurant', 'Platform placeholder polish provisioning logic');
 
-  assertIncludes(readme, 'Platform placeholder pages polished.', 'README platform placeholder polish note');
-  assertIncludes(readme, 'Roadmap placeholders only.', 'README platform placeholder roadmap-only note');
-  assertIncludes(readme, 'No DB models/billing/provisioning/multi-tenancy added.', 'README platform placeholder scope note');
 }
 
 function checkMultitenantArchitecturePlan() {
@@ -1344,7 +1290,7 @@ function checkPlatformClientRestaurantCreate() {
     assertIncludes(page, fieldName, `Client restaurant create form field ${fieldName}`);
   }
 
-  assertIncludes(createAction, 'getAdminFromRequest(await cookies())', 'Client restaurant create ADMIN auth lookup');
+  assertIncludes(createAction, 'getOperator(await cookies())', 'Client restaurant create ADMIN auth lookup');
   assertIncludes(createAction, "admin.role !== 'ADMIN'", 'Client restaurant create ADMIN-only role guard');
   assertIncludes(createAction, 'name.length < 2', 'Client restaurant create name validation');
   assertIncludes(createAction, 'validateRestaurantSlug(rawSlug)', 'Client restaurant create reserved slug validation');
@@ -1465,7 +1411,7 @@ function checkTenantSafeProfileSettingsSchema() {
 
   const initAction = getExportedFunctionSource(action, 'initializeRestaurantBasics');
   assertIncludes(action, 'initializeRestaurantBasics', 'Client restaurant profile/settings init action');
-  assertIncludes(initAction, 'getAdminFromRequest(await cookies())', 'Client restaurant init ADMIN auth lookup');
+  assertIncludes(initAction, 'getOperator(await cookies())', 'Client restaurant init ADMIN auth lookup');
   assertIncludes(initAction, "admin.role !== 'ADMIN'", 'Client restaurant init ADMIN-only role guard');
   assertIncludes(initAction, 'prisma.restaurant.findUnique', 'Client restaurant init target Restaurant lookup');
   assertIncludes(initAction, 'prisma.restaurantProfile.findUnique', 'Client restaurant init profile restaurantId lookup');
@@ -1545,7 +1491,7 @@ function checkTenantStarterContentProvisioning() {
   }
 
   assertIncludes(action, 'provisionRestaurantStarterContent', 'Tenant starter content provisioning action exists');
-  assertIncludes(provisionAction, 'getAdminFromRequest(await cookies())', 'Tenant starter content provisioning ADMIN auth lookup');
+  assertIncludes(provisionAction, 'getOperator(await cookies())', 'Tenant starter content provisioning ADMIN auth lookup');
   assertIncludes(provisionAction, "admin.role !== 'ADMIN'", 'Tenant starter content provisioning ADMIN-only guard');
   assertIncludes(provisionAction, 'prisma.restaurant.findUnique', 'Tenant starter content provisioning Restaurant lookup');
   assertIncludes(provisionAction, 'restaurant.slug === DEMO_RESTAURANT_SLUG', 'Tenant starter content provisioning rejects Demo Restaurant');
@@ -1693,7 +1639,7 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertNotIncludes(adminUserBlock, 'restaurantId', 'Tenant admin blocker AdminUser remains unscoped');
   assertNotIncludes(gatewayLeadBlock, 'restaurantId', 'Tenant admin blocker GatewayLead remains unscoped');
   assertIncludes(platformLayout, "admin.role !== 'ADMIN'", 'Tenant admin blocker platform ADMIN-only guard remains');
-  assertIncludes(auth, 'signSession({ tokenType: ADMIN_TYPE, id, email, role, sessionVersion }', 'Tenant admin blocker token has no tenant scope');
+  assertIncludes(auth, 'signSession({ tokenType: ADMIN_TYPE, id, email, role, sessionVersion, mfa }', 'Tenant admin blocker token has no tenant scope');
   assertNotIncludes(auth, 'restaurantId', 'Tenant admin blocker auth payload remains unscoped');
 
   assertIncludes(envExample, 'RESTAURANT_STAFF_JWT_SECRET', 'Restaurant staff JWT secret env example');
@@ -1799,7 +1745,7 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertIncludes(page, 'restaurant.slug !== DEMO_RESTAURANT_SLUG', 'Client restaurant owner creation non-demo UI guard');
   assertIncludes(action, 'createTenantOwnerAccess', 'Tenant owner creation action exists');
   const ownerAction = getExportedFunctionSource(action, 'createTenantOwnerAccess');
-  assertIncludes(ownerAction, 'getAdminFromRequest(await cookies())', 'Tenant owner creation platform admin auth lookup');
+  assertIncludes(ownerAction, 'getOperator(await cookies())', 'Tenant owner creation platform admin auth lookup');
   assertIncludes(ownerAction, "admin.role !== 'ADMIN'", 'Tenant owner creation platform ADMIN-only guard');
   assertIncludes(ownerAction, 'restaurant.slug === DEMO_RESTAURANT_SLUG', 'Tenant owner creation rejects Demo Restaurant');
   assertIncludes(ownerAction, "restaurant.status === 'ARCHIVED'", 'Tenant owner creation rejects archived restaurants');
@@ -2104,7 +2050,7 @@ function checkTenantStaffManagementFoundation() {
   assertIncludes(itemRoute, 'prisma.$transaction', 'Tenant staff PUT uses Prisma transaction');
   assertIncludes(itemRoute, 'Prisma.TransactionIsolationLevel.Serializable', 'Tenant staff PUT uses serializable transaction isolation');
   assertIncludes(itemRoute, 'tx.restaurantUser.findFirst', 'Tenant staff PUT target lookup happens inside transaction');
-  assertIncludes(itemRoute, 'tx.restaurantUser.findUnique', 'Tenant staff PUT duplicate email check happens inside transaction');
+  assertIncludes(itemRoute, 'Recipient changes require separate verification', 'Reject staff recipient changes inside transaction');
   assertIncludes(itemRoute, 'tx.restaurantUser.update', 'Tenant staff PUT updates RestaurantUser inside transaction');
   assertIncludes(itemRoute, 'tx.restaurantUser.count', 'Tenant staff PUT verifies active owners inside transaction');
   assertIncludes(itemRoute, 'findFirst', 'Tenant staff PUT rejects cross-tenant id access');
@@ -4153,7 +4099,7 @@ function checkTenantAuditLoggingSecurityHardening() {
   scanDatabaseUrl('src');
   scanDatabaseUrl('prisma');
   const expectedDatabaseUrlFiles = new Set([
-    'src/lib/commercial-identity.js', // restrict synthetic delivery to the disposable loopback runner
+    'src/lib/delivery.js', // restrict synthetic delivery to the disposable loopback runner
     'src/app/api/gateway/leads/route.js',
     'src/app/platform-admin/(protected)/client-restaurants/page.js',
     'src/app/platform-admin/(protected)/page.js',
@@ -4872,7 +4818,7 @@ function checkGatewayLeadAdminManagement() {
   assertIncludes(adminPage, "redirect('/platform-admin/leads')", 'Gateway Leads old admin route redirect');
   assertIncludes(platformPage, '<GatewayLeadsClient />', 'Gateway Leads platform page client render');
 
-  assertIncludes(collectionRoute, "await requireAdmin(request, ['ADMIN'])", 'Gateway lead collection API role guard');
+  assertIncludes(collectionRoute, "await requireOperator(request, 'sales')", 'Gateway lead collection API role guard');
   assertIncludes(collectionRoute, 'prisma.gatewayLead.findMany', 'Gateway lead collection API list query');
   assertIncludes(collectionRoute, "orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]", 'Gateway lead collection API newest first');
   assertIncludes(collectionRoute, 'searchParams.get', 'Gateway lead collection API filters');
@@ -4882,7 +4828,7 @@ function checkGatewayLeadAdminManagement() {
   assertIncludes(collectionRoute, 'email', 'Gateway lead collection API email search');
   assertIncludes(collectionRoute, 'normalizeGatewayLead', 'Gateway lead collection API safe normalization');
 
-  assertIncludes(itemRoute, "await requireAdmin(request, ['ADMIN'])", 'Gateway lead item API role guard');
+  assertIncludes(itemRoute, "await requireOperator(request, 'sales')", 'Gateway lead item API role guard');
   assertIncludes(itemRoute, 'z.object', 'Gateway lead item API Zod schema');
   assertIncludes(itemRoute, 'status: z.enum(GATEWAY_LEAD_STATUSES)', 'Gateway lead status update validation');
   assertIncludes(itemRoute, 'updateSchema.safeParse', 'Gateway lead update validation usage');
@@ -5056,8 +5002,8 @@ function checkAdminSeparationAndDemoBranding() {
   assertIncludes(rootPage, 'Package comparison', 'Gateway package placeholder copy retained');
   assertIncludes(rootPage, 'separate quotation', 'Gateway pricing placeholder copy retained');
 
-  assertIncludes(collectionRoute, "await requireAdmin(request, ['ADMIN'])", 'Gateway lead collection ADMIN-only platform API');
-  assertIncludes(itemRoute, "await requireAdmin(request, ['ADMIN'])", 'Gateway lead item ADMIN-only platform API');
+  assertIncludes(collectionRoute, "await requireOperator(request, 'sales')", 'Gateway lead collection ADMIN-only platform API');
+  assertIncludes(itemRoute, "await requireOperator(request, 'sales')", 'Gateway lead item ADMIN-only platform API');
 
   assert(!fs.existsSync(path.join(root, 'src/app/api/billing')), 'Admin separation should not add billing API route');
   assert(!fs.existsSync(path.join(root, 'src/app/api/payments')), 'Admin separation should not add payments API route');
@@ -5123,7 +5069,7 @@ function checkDemoRestaurantProfileResetControls() {
 
   assertIncludes(resetRoute, "await requireAdmin(request, ['ADMIN'])", 'Demo profile reset ADMIN-only guard');
   assertIncludes(resetRoute, 'getNeutralDemoRestaurantProfile', 'Demo profile reset neutral defaults usage');
-  assertIncludes(resetRoute, 'prisma.restaurantProfile.upsert', 'Demo profile reset singleton upsert');
+  assertIncludes(resetRoute, 'tx.restaurantProfile.upsert', 'Demo profile reset transactional upsert');
   assertIncludes(resetRoute, 'enabledFeatures: existingProfile.enabledFeatures', 'Demo profile reset preserves enabledFeatures');
   assertIncludes(resetRoute, 'setRestaurantProfileCache', 'Demo profile reset cache refresh');
   assertIncludes(resetRoute, 'return success({ profile:', 'Demo profile reset normalized response');
@@ -6034,7 +5980,7 @@ const checks = [
   checkGatewayLeadFormUxPolish,
   checkGatewayPackagePricingPolish,
   checkProductionRouteQaVerification,
-  checkPlatformPlaceholderPagePolish,
+  checkPlatformOperations,
   checkMultitenantArchitecturePlan,
   checkRestaurantTenantAnchorModel,
   checkRestaurantIdContentConfigBackfill,

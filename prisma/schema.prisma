@@ -197,6 +197,10 @@ model OrderItem {
 }
 
 model AdminUser {
+  groups String[] @default([])
+  mfaCipher String?
+  mfaStep BigInt?
+  backupHashes String[] @default([])
   isActive      Boolean @default(true)
   sessionVersion Int @default(0)
   id           String   @id @default(cuid())
@@ -692,6 +696,7 @@ model CommercialCustomer {
 }
 
 model Quotation {
+  recoveryEnabled Boolean @default(false)
   id String @id @default(cuid())
   reference String @unique
   leadId String @unique
@@ -704,6 +709,10 @@ model Quotation {
 }
 
 model QuoteRevision {
+  termsPolicyId String?
+  taxPolicyId String?
+  termsPolicy PlatformVersion? @relation("Terms",fields:[termsPolicyId],references:[id],onDelete:Restrict)
+  taxPolicy PlatformVersion? @relation("Tax",fields:[taxPolicyId],references:[id],onDelete:Restrict)
   id String @id @default(cuid())
   quotationId String
   quotation Quotation @relation(fields:[quotationId], references:[id], onDelete:Restrict)
@@ -734,6 +743,7 @@ model QuoteRevision {
 }
 
 model CommercialInvite {
+  @@index([expiresAt])
   id String @id @default(cuid())
   digest String @unique
   purpose String
@@ -751,6 +761,7 @@ model CommercialInvite {
 }
 
 model CommercialSession {
+  @@index([expiresAt])
   digest String @id
   customerId String
   recipient String
@@ -780,6 +791,8 @@ model Agreement {
 }
 
 model Onboarding {
+  activation Activation?
+  @@unique([id,restaurantId],map:"onboarding_identity")
   id String @id @default(cuid())
   agreementId String @unique
   revisionId String @unique
@@ -795,4 +808,66 @@ model Onboarding {
   updatedAt DateTime @updatedAt
   @@unique([revisionId,restaurantId])
   @@unique([agreementId,revisionId])
+}
+
+model SecurityTicket {
+  id String @id @default(cuid())
+  digest String @unique
+  purpose String
+  recipient String
+  accountId String?
+  sessionVersion Int?
+  restaurantId String?
+  groups String[] @default([])
+  pendingCipher String?
+  sponsor String?
+  expiresAt DateTime @db.Timestamptz(3)
+  usedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  @@index([recipient,purpose])
+  @@index([expiresAt])
+}
+
+model DeliveryJob {
+  id String @id @default(cuid())
+  digest String @unique
+  purpose String
+  subject String
+  ciphertext String?
+  state String @default("QUEUED")
+  lease String?
+  attempts Int @default(0)
+  nextAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([state,nextAt])
+  @@index([expiresAt])
+  @@index([subject,createdAt])
+}
+
+model PlatformVersion {
+  id String @id @default(cuid())
+  kind String
+  number Int
+  state String @default("DRAFT")
+  data Json
+  actorId String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  terms QuoteRevision[] @relation("Terms")
+  taxes QuoteRevision[] @relation("Tax")
+  @@unique([kind,number])
+  @@index([kind,state])
+}
+
+model Activation {
+  id String @id @default(cuid())
+  onboardingId String @unique
+  onboarding Onboarding @relation(fields:[onboardingId],references:[id],onDelete:Restrict)
+  restaurantId String @unique
+  actorId String
+  source String
+  reason String
+  modules String[]
+  expiresAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 }

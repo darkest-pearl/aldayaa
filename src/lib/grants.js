@@ -10,7 +10,7 @@ export function grantStatus(row, now = new Date()) {
 }
 
 // All grant changes serialize on this same row before touching configuration or grants.
-export async function changeGrants(tx, body, actorId) {
+export async function changeGrants(tx, body, actorId, activation = false) {
   await tx.$executeRaw`SET LOCAL TIME ZONE 'UTC'`;
   const restaurantId = body.restaurantId;
   const [tenant] = await tx.$queryRaw`SELECT id,status,slug FROM "Restaurant" WHERE id=${restaurantId} FOR UPDATE`;
@@ -25,9 +25,11 @@ export async function changeGrants(tx, body, actorId) {
   let subject;
   let detail;
   if (body.action === 'grant') {
+    if (!activation && await tx.onboarding.findUnique({where:{restaurantId}})) throw blocked();
     if ((body.source === 'DEMO') !== demo || !['ACTIVE','DEMO'].includes(tenant.status)) throw blocked();
     const startsAt = body.startsAt ? new Date(body.startsAt) : now;
     const expiresAt = body.expiresAt ? new Date(body.expiresAt) : null;
+    if (!activation && await tx.onboarding.findUnique({where:{restaurantId}})) throw blocked();
     if ((body.source === 'TRIAL' && !expiresAt) || (expiresAt && (expiresAt <= startsAt || expiresAt <= now))) {
       invalid('Choose a future expiry after the start. Trials require expiry.');
     }
