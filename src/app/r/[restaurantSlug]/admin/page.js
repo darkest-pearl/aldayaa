@@ -95,14 +95,14 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
       where: { restaurantId: staff.restaurantId },
       select: {
         status: true,
-        totalAmount: true,
+        currency: true, totalAmount: true,
         payments: {
           where: {
             restaurantId: staff.restaurantId,
             status: PURCHASE_INVOICE_PAYMENT_STATUSES.RECORDED,
           },
           select: {
-            amount: true,
+            currency: true, amount: true,
             status: true,
           },
         },

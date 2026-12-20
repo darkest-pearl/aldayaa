@@ -525,11 +525,11 @@ async function buildPaymentSummary({ restaurantId, range }) {
       where: { restaurantId },
       select: {
         status: true,
-        totalAmount: true,
+        currency: true, totalAmount: true,
         payments: {
           where: { restaurantId },
           select: {
-            amount: true,
+            currency: true, amount: true,
             status: true,
           },
         },
