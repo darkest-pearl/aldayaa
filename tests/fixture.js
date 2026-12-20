@@ -1,3 +1,4 @@
+import { contract } from './provider-contract.js';
 import { assertCatalog, rehearseIntegrityMigration } from './tenant-integrity.js';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -95,7 +96,7 @@ export async function fixture(t) {
     await copy.connect();
     try {
       await assertCatalog(copy);
-      for (const table of ['Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
+      for (const table of ['CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
         const sql='SELECT id FROM "'+table+'" ORDER BY id';
         assert.deepEqual((await copy.query(sql)).rows,(await db.query(sql)).rows);
       }
@@ -109,11 +110,15 @@ export async function fixture(t) {
   const origin = `http://127.0.0.1:${httpPort}`;
   const env = {
     PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: tmpdir(), TMP: tmpdir(),
+    STAFF_MFA_ENCRYPTION_KEY:secret(),PAYMENT_MODE:'TEST',PAYMENT_ENVIRONMENT:'ISOLATED',
+    PAYMENT_SANDBOX_ID:secret().slice(0,32),STRIPE_TEST_KEY:'sk_test_'+secret(),STRIPE_TEST_WEBHOOK:'whsec_'+secret(),
+    STRIPE_TEST_ACCOUNT:'acct_'+secret().slice(0,16),
     DELIVERY_PUBLIC_KEY:publicKey, DELIVERY_PRIVATE_KEY:privateKey, MFA_ENCRYPTION_KEY:mfaKey,
     COMMERCIAL_ISSUANCE_APPROVED:'true', COMMERCIAL_TEST_IPC: 'isolated', NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: connectionString,
     ADMIN_JWT_SECRET: secret(), RESTAURANT_STAFF_JWT_SECRET: secret(), RATE_LIMIT_SECRET: secret(),
     TRUSTED_CLIENT_IP_HEADER: 'x-fixture-ip', APP_ORIGIN: origin,
   };
+  const provider=await contract(t,env,db);
   app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(httpPort)],
     { env, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
   const inbox = [];
@@ -121,7 +126,7 @@ export async function fixture(t) {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (app.exitCode !== null) throw new Error('Test server failed to start');
     const ready = await fetch(origin + '/admin/login').catch(() => null);
-    if (ready?.ok) return { db, origin, inbox, restore };
+    if (ready?.ok) return { db, origin, inbox, restore,provider };
     await delay(150);
   }
   throw new Error('Local test server unavailable');

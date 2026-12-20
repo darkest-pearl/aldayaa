@@ -87,6 +87,7 @@ export async function GET(request) {
     const where = { restaurantId: staff.restaurantId };
 
     Object.assign(where, getReceivedAtWhere(searchParams));
+    where.domain = 'RESTAURANT';
     if (provider) where.provider = provider;
     if (providerMode) {
       if (!isValidPaymentProviderMode(providerMode)) return failure('Invalid provider mode filter', 400);

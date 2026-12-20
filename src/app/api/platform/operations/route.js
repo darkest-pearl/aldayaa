@@ -99,6 +99,7 @@ async function customers(query, actor, page) {
                 select: {
                   id: true,
                   acceptedAt: true,
+                  checkout: { select: { payment: { select: { period: { select: { endsAt: true } } } } } },
                   customer: detail ? { select: { verifiedAt: true } } : false,
                   onboarding: {
                     select: {
@@ -157,7 +158,8 @@ async function customers(query, actor, page) {
       const agreement = revision?.agreements[0];
       const setup = agreement?.onboarding;
       const tenant = setup?.restaurant;
-      const task = setup?.activation
+      const paidPeriod = agreement?.checkout?.payment?.period;
+      const task = paidPeriod || setup?.activation
         ? 'Review access'
         : {
             OWNER_READY: 'Authorize activation',
@@ -187,7 +189,7 @@ async function customers(query, actor, page) {
         restaurantId: detail ? setup?.restaurantId : undefined,
         slug: tenant?.slug,
         status: tenant?.status,
-        activation: detail ? setup?.activation : undefined,
+        activation: detail ? (paidPeriod ? {source:'SANDBOX',expiresAt:paidPeriod.endsAt} : setup?.activation) : undefined,
         grants: tenant?.grants?.map((g) => ({ ...g, state: grantStatus(g) })),
         events: events.filter((e) => e.subject === lead.id).slice(0, 8),
         jobs: jobs

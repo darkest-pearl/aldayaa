@@ -11,6 +11,7 @@ import {
 const loginSchema = z.object({
   restaurantSlug: z.string().min(1).max(160),
   email: z.string().email().max(254),
+  otp: z.string().max(64).optional(),
   password: z.string().min(10).max(1024),
 });
 
@@ -33,6 +34,7 @@ export async function POST(request) {
       parsed.data.restaurantSlug,
       parsed.data.email,
       parsed.data.password,
+      parsed.data.otp,
     );
 
     if (!staff) {

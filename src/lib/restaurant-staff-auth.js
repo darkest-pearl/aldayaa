@@ -1,3 +1,4 @@
+import { databaseTime } from './database-time.js';
 import { staffAccess } from './tenant-policy.js';
 import { validNewPassword, PASSWORD_GUIDANCE } from './password-policy.js';
 import { STAFF_COOKIE_NAME, STAFF_TYPE, setCookie, signSession, verifySession } from './session.js';
@@ -38,6 +39,7 @@ export function createRestaurantStaffTokenPayload(staffUser) {
   }
 
   return {
+    mfa: staffUser.mfa === true,
     tokenType: 'restaurant_staff',
     id: staffUser.id,
     sessionVersion: staffUser.sessionVersion,
@@ -66,25 +68,24 @@ export function clearRestaurantStaffSessionCookie(response) {
 }
 
 export async function getRestaurantStaffFromRequest(request) {
-  const cookieSource = request?.cookies?.get
-    ? request.cookies
-    : request?.get
-      ? request
-      : null;
+  const cookieSource = request?.cookies?.get ? request.cookies : request?.get ? request : null;
 
   const token = cookieSource?.get?.(RESTAURANT_STAFF_COOKIE_NAME)?.value;
   return verifyRestaurantStaffToken(token);
 }
 
-export async function authenticateRestaurantStaff(restaurantSlug, email, password) {
-  const [{ default: bcrypt }, { prisma }] = await Promise.all([
-    import('bcryptjs'),
-    import('./prisma'),
-  ]);
+export async function authenticateRestaurantStaff(restaurantSlug, email, password, otp) {
+  const [{ default: bcrypt }, { prisma }] = await Promise.all([import('bcryptjs'), import('./prisma')]);
   const cleanSlug = typeof restaurantSlug === 'string' ? restaurantSlug.trim().toLowerCase() : '';
   const cleanEmail = normalizeRestaurantStaffEmail(email);
 
-  if (!cleanSlug || restaurantSlug === DEMO_RESTAURANT_SLUG || cleanSlug === DEMO_RESTAURANT_SLUG || !cleanEmail || !password) {
+  if (
+    !cleanSlug ||
+    restaurantSlug === DEMO_RESTAURANT_SLUG ||
+    cleanSlug === DEMO_RESTAURANT_SLUG ||
+    !cleanEmail ||
+    !password
+  ) {
     return null;
   }
 
@@ -106,7 +107,12 @@ export async function authenticateRestaurantStaff(restaurantSlug, email, passwor
     },
   });
 
-  if (!staffUser || !staffUser.isActive || !isValidRestaurantStaffRole(staffUser.role) || !staffAccess(restaurant.status, staffUser.role)) {
+  if (
+    !staffUser ||
+    !staffUser.isActive ||
+    !isValidRestaurantStaffRole(staffUser.role) ||
+    !staffAccess(restaurant.status, staffUser.role)
+  ) {
     return null;
   }
 
@@ -115,20 +121,35 @@ export async function authenticateRestaurantStaff(restaurantSlug, email, passwor
     return null;
   }
 
-  await prisma.restaurantUser.update({
-    where: { id: staffUser.id, restaurantId: restaurant.id, sessionVersion: staffUser.sessionVersion },
-    data: { lastLoginAt: new Date() },
-  });
-
-  return createRestaurantStaffTokenPayload({
-    id: staffUser.id,
-    sessionVersion: staffUser.sessionVersion,
-    restaurantId: staffUser.restaurantId,
-    restaurantSlug: restaurant.slug,
-    email: staffUser.email,
-    role: staffUser.role,
+  const { challenge } = await import('./mfa.js');
+  return prisma.$transaction(async (tx) => {
+    const [tenant] = await tx.$queryRaw`SELECT slug,status FROM "Restaurant" WHERE id=${restaurant.id} FOR SHARE`;
+    await tx.$queryRaw`SELECT id FROM "RestaurantUser" WHERE id=${staffUser.id} FOR UPDATE`;
+    const user = await tx.restaurantUser.findFirst({
+      where: {
+        id: staffUser.id,
+        restaurantId: restaurant.id,
+        isActive: true,
+        sessionVersion: staffUser.sessionVersion,
+      },
+    });
+    if (
+      !user ||
+      tenant?.slug !== cleanSlug ||
+      !staffAccess(tenant.status, user.role) ||
+      (requiredStaffFactor(user.role) && !user.mfaCipher)
+    )
+      return null;
+    const now = await databaseTime(tx);
+    const verified = await challenge(tx, user, otp, now, true);
+    if (!verified) return null;
+    await tx.restaurantUser.update({ where: { id: user.id }, data: { lastLoginAt: now } });
+    return createRestaurantStaffTokenPayload({ ...verified, restaurantSlug: tenant.slug, mfa: !!user.mfaCipher });
   });
 }
+
+export const requiredStaffFactor = (role) =>
+  process.env.STAFF_MFA_REQUIRED === 'true' && ['OWNER', 'MANAGER'].includes(role);
 
 export async function hashRestaurantStaffPassword(password) {
   const { default: bcrypt } = await import('bcryptjs');

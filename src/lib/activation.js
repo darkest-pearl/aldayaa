@@ -35,6 +35,7 @@ export async function activate(tx, body, actorId) {
       throw blocked();
     return { id: prior.id, duplicate: true };
   }
+  if (await tx.checkoutIntent.findUnique({where:{agreementId:agreement.id}})) throw blocked();
   await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(8071)`;
   const config = await published(tx, 'SETTINGS');
   if (!config || config.maintenance || (source === 'TRIAL' && !config.trialDays)) throw blocked();

@@ -1,6 +1,6 @@
 # Administrator operating manual
 
-These procedures cover the Batch 80 review build. Use synthetic operators and isolated recipients until the [release gates](RELEASE_ACCEPTANCE_CRITERIA.md) are signed off.
+These procedures cover the Batch 81 review build. Use synthetic operators and isolated recipients until the [release gates](RELEASE_ACCEPTANCE_CRITERIA.md) are signed off.
 
 ## Permissions matrix
 
@@ -8,10 +8,10 @@ Each person has one dedicated AdminUser. Assign only the necessary combination. 
 
 | Group | Allowed work | Limits |
 | --- | --- | --- |
-| OWNER | Commercial dashboard, full customer review, quotes, invitations and revocation, setup, registry, catalog, grants, activation, all publications, operator access and job retry | Cannot alter own access or remove the last active owner. Demo changes need DEMO |
+| OWNER | Commercial dashboard, full customer review, quotes, invitations and revocation, setup, registry, catalog, grants, activation, all publications, operator access, job retry, billing and second-person refund approval | Cannot alter own access or remove the last active owner. Demo changes need DEMO |
 | SALES | Leads, requirements, customer and quote review, preview and draft | Cannot supersede a reviewed or issued offer, issue, approve, invite, activate or grant |
 | ONBOARDING | Customer and quotation review, prepare identity, provision paused restaurant, invite or reinvite first owner | Cannot link an existing restaurant, issue quotes or activate |
-| FINANCE | Customer and quotation review, package publication and archival, terms and tax drafts | Cannot publish policies, manage grants or activate |
+| FINANCE | Customer and quotation review, package publication and archival, terms and tax drafts, billing review, retry and refund requests | Cannot approve refunds, publish policies, manage grants or activate |
 | SUPPORT | Customers list with business name, stage, setup, status, tasks and delivery progress | No contact, notes, amounts, terms, grants, delivery contents or operational records |
 | DEMO | Demo administration using the legacy ADMIN operational scope | No platform rights from DEMO, no legacy account management. Use /admin/dashboard |
 
@@ -38,3 +38,13 @@ The commercial groups have no tenant staff authority. RestaurantUser roles apply
 Search Customers by business, exact email or quote reference and filter by stage. Support can search only business names. The list summarizes current tasks, identity, latest grants and recent events. Open the application to inspect the full quote history, original request and agreement. Review ledger pages in Packages for all grant history. Use the [activation matrix](ONBOARDING_RUNBOOK.md) only when the selected restaurant and authority have been independently confirmed. Escalate delivery problems using job IDs. Never paste customer messages or credentials into reason fields.
 
 Results use bounded pages of 15 for operations, 20 for quotations and registry, and 25 for packages and grant history. Search is limited to 80 characters. Customer summaries sample recent jobs and events across the page and up to 50 grants per restaurant. Check a specific application or the delivery queue before assuming no activity. Approved policy selectors show up to 100 versions. Retire unused versions before exceeding this limit.
+
+## Sandbox billing
+
+Use [Sandbox Billing](../src/app/platform-admin/components/Billing.jsx) for exact reference search, currency totals, refund requests, event retry and audit. Reauthenticate within five minutes before a write. A different owner approves each refund. Check [states and incident procedures](PAYMENT_INTEGRATION_81.md) before retrying. Acknowledging an exception leaves all payment facts unchanged.
+
+## Restaurant staff MFA rollout
+
+Use `/recovery`, choose restaurant authenticator enrollment and enter the registered email and restaurant slug. Deliver the ticket only to that account. Prove the ticket, current password and a fresh code from the new authenticator. Existing enrollment also requires the old factor or one unused recovery code. Store the eight recovery codes privately on first display. Enrollment, replacement, recovery code use and password reset revoke older sessions. Self-service resets require an existing factor when enrolled. An OWNER-assisted password change preserves the factor and replay counter. Do not remove factors for a lost-device request. Escalate loss of both recovery methods for a separately approved identity process.
+
+Use independent STAFF_MFA_ENCRYPTION_KEY and platform MFA_ENCRYPTION_KEY values, each 32 random bytes represented by 64 lowercase hex digits. Keep the staff key in environment-specific secure storage and prove restore. Leave STAFF_MFA_REQUIRED false during opt-in. Verify mail delivery, recovery, enrolled OWNER and MANAGER coverage, support readiness and break-glass procedures for each tenant. Obtain owner approval before setting it true for those privileged roles. Turning enforcement off again keeps existing factors mandatory.

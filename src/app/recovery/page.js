@@ -10,7 +10,8 @@ export default function Recovery() {
   const [message, notify] = useState('');
   const [result, show] = useState({});
   const [busy, wait] = useState(false);
-  const enrollment = ['OPERATOR', 'ENROLL'].includes(purpose);
+  const replacing = ['ENROLL', 'STAFF_ENROLL'].includes(purpose);
+  const enrollment = replacing || purpose === 'OPERATOR';
   async function submit(e) {
     e.preventDefault();
     const body = {
@@ -56,6 +57,7 @@ export default function Recovery() {
           }}
         >
           <option value="STAFF">Restaurant staff or owner password</option>
+          <option value="STAFF_ENROLL">Enroll or replace a restaurant staff authenticator</option>
           <option value="QUOTE">Customer quotation access</option>
           <option value="ADMIN">Administrator password</option>
           <option value="ENROLL">Enroll or replace an administrator authenticator</option>
@@ -68,9 +70,9 @@ export default function Recovery() {
             Registered email
             <input className={input} name="email" type="email" required />
           </label>
-          {['STAFF', 'QUOTE'].includes(purpose) && (
+          {['STAFF', 'STAFF_ENROLL', 'QUOTE'].includes(purpose) && (
             <label className="block">
-              {purpose === 'STAFF' ? 'Restaurant URL slug' : 'Quotation reference'}
+              {purpose.startsWith('STAFF') ? 'Restaurant URL slug' : 'Quotation reference'}
               <input className={input} name="reference" required />
             </label>
           )}
@@ -96,9 +98,13 @@ export default function Recovery() {
               ))}
             </>
           )}
-          <a href="/admin/login" className="underline">
-            Administrator login
-          </a>
+          {purpose.startsWith('STAFF') ? (
+            <p>Return to your restaurant sign-in page.</p>
+          ) : (
+            <a href="/admin/login" className="underline">
+              Administrator login
+            </a>
+          )}
         </div>
       ) : (
         <form method="post" onSubmit={submit} className="space-y-4 rounded-xl border p-5" key={purpose}>
@@ -134,18 +140,18 @@ export default function Recovery() {
                   </label>
                 </>
               )}
-              {purpose !== 'ENROLL' && <p>{PASSWORD_GUIDANCE}</p>}
+              {!replacing && <p>{PASSWORD_GUIDANCE}</p>}
               <label className="block">
-                {purpose === 'ENROLL' ? 'Current' : 'New'} password
+                {replacing ? 'Current' : 'New'} password
                 <input
                   className={input}
                   name="password"
                   type="password"
                   required
-                  autoComplete={purpose === 'ENROLL' ? 'current-password' : 'new-password'}
+                  autoComplete={replacing ? 'current-password' : 'new-password'}
                 />
               </label>
-              {['ADMIN', 'ENROLL'].includes(purpose) && (
+              {purpose !== 'OPERATOR' && (
                 <label className="block">
                   Existing authenticator or recovery code if enrolled
                   <input className={input} name="otp" type="password" autoComplete="off" />

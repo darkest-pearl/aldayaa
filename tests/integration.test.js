@@ -12,7 +12,7 @@ import { chromium } from 'playwright';
 import { fixture } from './fixture.js';
 
 test('isolated production build', async (t) => {
-  const { db, origin, inbox, restore } = await fixture(t);
+  const { db, origin, inbox, restore, provider } = await fixture(t);
   const password = randomBytes(20).toString('hex');
   const passwordHash = await bcrypt.hash(password, 4);
   const admin = { email: 'admin@example.invalid', password };
@@ -170,7 +170,7 @@ test('isolated production build', async (t) => {
 
   const platform=await testPlatform(t,{db,request,login,admin,passwordHash,origin,inbox});
   await testCommercial(t, { cookie:platform.cookie, db, request, login, admin, passwordHash, origin });
-  await testQuotes(t, { db, origin, request, login, admin, inbox, ...platform });
+  await testQuotes(t, { db, origin, request, login, admin, inbox, provider, ...platform });
   await t.test("Batch 75 upgrade and synthetic backup restore",restore);
   await testTenantIntegrity(t, { db, request, login, staff });
 

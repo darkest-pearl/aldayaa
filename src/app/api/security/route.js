@@ -9,7 +9,7 @@ const code = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const schema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('request'),
-    purpose: z.enum(['STAFF', 'ADMIN', 'ENROLL', 'QUOTE']),
+    purpose: z.enum(['STAFF_ENROLL','STAFF', 'ADMIN', 'ENROLL', 'QUOTE']),
     email: z.email().max(254).toLowerCase(),
     reference: z.string().max(128).default(''),
   }),

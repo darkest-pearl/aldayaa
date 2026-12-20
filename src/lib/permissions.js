@@ -1,11 +1,11 @@
 export const groups = ['OWNER', 'SALES', 'FINANCE', 'ONBOARDING', 'SUPPORT', 'DEMO'];
 const permissions = {
   SALES: ['customers', 'sales', 'quotes'],
-  FINANCE: ['customers', 'quotes', 'catalog', 'policy'],
+  FINANCE: ['billing', 'customers', 'quotes', 'catalog', 'policy'],
   ONBOARDING: ['customers', 'quotes', 'prepare'],
   SUPPORT: ['customers'],
   DEMO: ['demo'],
-  OWNER: ['customers', 'sales', 'quotes', 'catalog', 'policy', 'prepare', 'control'],
+  OWNER: ['billing', 'customers', 'sales', 'quotes', 'catalog', 'policy', 'prepare', 'control'],
 };
 export function can(list, permission) {
   return list?.some((key) => groups.includes(key) && permissions[key].includes(permission)) || false;

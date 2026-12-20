@@ -1,9 +1,10 @@
+import { billingTests } from './billing.js';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-export async function testQuotes(t, { cookie, sales, onboarding, policies, activateTrial, db, origin, request, login, admin, inbox }) {
+export async function testQuotes(t, { cookie, finance, provider,sales, onboarding, policies, activateTrial, db, origin, request, login, admin, inbox }) {
   const adminPath = 'platform/quotations';
   const contact = 'buyer@example.invalid';
   async function data(response) {
@@ -16,8 +17,8 @@ export async function testQuotes(t, { cookie, sales, onboarding, policies, activ
     action:'save',name:'Synthetic journey package',description:'Fixture website and menu',currency:'KWD',included:['WEBSITE','MENU'],
     setup:'10.001',monthly:'20.050',annual:'200.000',options:{},available:true,published:true,
   }}));
-  const issue = async email => {
-    const { lead } = await data(await request('gateway/leads', { ip: '192.0.2.201', body: {
+  const issue = async (email,ip='192.0.2.201') => {
+    const { lead } = await data(await request('gateway/leads', { ip, body: {
       versionId: email===contact?product.id:undefined, restaurantName: 'Saffron Table', contactName: 'Buyer', phone: '555000123', email, interestedModules: ['WEBSITE','MENU'],
     } }));
     const scope = { leadId: lead.id, revisionId: null };
@@ -235,4 +236,5 @@ export async function testQuotes(t, { cookie, sales, onboarding, policies, activ
       assert.equal((await flow.read()).agreement, null);
     } finally { await browser.close(); }
   });
+  await billingTests(t,{db,provider,request,login,inbox,password:admin.password,cookie,finance,sales,issue,policies,data,nextCode});
 }

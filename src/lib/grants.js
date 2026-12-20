@@ -25,6 +25,7 @@ export async function changeGrants(tx, body, actorId, activation = false) {
   let subject;
   let detail;
   if (body.action === 'grant') {
+    if (!['TRIAL','DEMO','MANUAL'].includes(body.source)) throw blocked();
     if (!activation && await tx.onboarding.findUnique({where:{restaurantId}})) throw blocked();
     if ((body.source === 'DEMO') !== demo || !['ACTIVE','DEMO'].includes(tenant.status)) throw blocked();
     const startsAt = body.startsAt ? new Date(body.startsAt) : now;
@@ -69,6 +70,7 @@ export async function changeGrants(tx, body, actorId, activation = false) {
     const state = { suspend: 'SUSPENDED', resume: 'ACTIVE', revoke: 'REVOKED' }[body.action];
     if (!state || state === grant.state) invalid('Invalid state change');
     if (state === 'ACTIVE') {
+      if (grant.source === 'SANDBOX') throw blocked();
       if (!['ACTIVE','DEMO'].includes(tenant.status) || !catalog.has(grant.moduleKey)) throw blocked();
       const parents = await tx.moduleGrant.findMany({ where: {
         restaurantId, state: 'ACTIVE', startsAt: { lte: grant.startsAt > now ? grant.startsAt : now },
