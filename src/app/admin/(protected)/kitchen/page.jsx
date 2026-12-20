@@ -10,7 +10,7 @@ import { getRestaurantProfile } from '../../../../lib/restaurant-profile';
 export const metadata = { title: 'Kitchen queue' };
 
 export default async function AdminKitchenPage() {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
   if (!admin || !['ADMIN', 'MANAGER'].includes(admin.role)) {
     redirect('/admin/dashboard');
   }

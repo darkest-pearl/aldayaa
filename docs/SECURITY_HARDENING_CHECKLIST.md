@@ -7,7 +7,7 @@ This checklist captures the current production-readiness baseline before commerc
 - Tenant/staff auth boundaries: restaurant staff use `aldayaa_restaurant_staff`, route through `/r/[restaurantSlug]/admin/login`, and must match the route restaurantSlug.
 - Platform admin separation: platform admin users use `aldayaa_admin` and remain separate from RestaurantUser records.
 - Tenant operational APIs use DB-backed `requireRestaurantStaffAccess` so the current RestaurantUser, restaurantId, restaurantSlug, role, active state, and tenant status are revalidated.
-- Middleware remains lightweight and does not import Prisma.
+- Next proxy checks session claims. Protected server paths revalidate current account access in PostgreSQL.
 - The middleware remains lightweight and does not import Prisma.
 - Tenant APIs must not use platform `requireAdmin` or `AdminUser`; no AdminUser usage in tenant APIs.
 - Platform admin APIs must not use restaurant staff auth.
@@ -23,7 +23,7 @@ Session cookies should keep these properties:
 - `sameSite`
 - `secure in production`
 - `path scoping`
-- domain scoping only through the configured cookie domain when needed
+- Host-only cookies. COOKIE_DOMAIN is ignored. See the [Batch 76 configuration](SECURITY_REMEDIATION_REGISTER.md).
 
 ## Audit Logging
 

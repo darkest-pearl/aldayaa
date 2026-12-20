@@ -9,7 +9,7 @@ import { getRestaurantProfile, toPublicRestaurantProfile } from '../../../../lib
 export const metadata = { title: 'Restaurant Settings' };
 
 export default async function AdminSettingsPage() {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
   if (!admin || admin.role !== 'ADMIN') {
     redirect('/admin/dashboard');
   }

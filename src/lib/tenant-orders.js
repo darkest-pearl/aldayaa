@@ -5,6 +5,7 @@ export const TENANT_ORDER_INCLUDE = Object.freeze({
   table: {
     select: {
       id: true,
+      restaurantId: true,
       label: true,
       slug: true,
       zone: true,

@@ -1,44 +1,43 @@
-# Deployment Runbook
+# Coordinated Batch 76 deployment
 
-This runbook covers safe deployment for the current Next.js, Prisma, and PostgreSQL application. It assumes the PR has already passed review and CI-equivalent local checks.
+**Hold PR #76. Treat a merge into main as an immediate production release until the project owner proves otherwise.** This runbook grants no approval to merge, change settings, rotate credentials, migrate or deploy.
 
-## PR Merge Gate
+## Hosting evidence and open checks
 
-Every production deploy starts with a PR merge gate:
+GitHub recorded successful Vercel deployments for `darkest-pearl/aldayaa` to [project aldayaa](https://vercel.com/musabs-projects-f4c6bd96/aldayaa). Production deployment `5057824197` matches main merge `b1bda89`. Preview `8601443341` matches PR revision `a96f24e`. These are historical observations. [Vercel Git integration](https://vercel.com/docs/git) normally deploys production branch merges. The connected team did not list the project. Direct project, deployment, domain and environment metadata requests returned 404. No local Vercel project link or CLI session was available. Deployment labels alone cannot establish current settings or isolation.
 
-- Confirm the target PR is open.
-- Confirm the expected PR head SHA.
-- Confirm GitHub reports the PR mergeable.
-- Merge using the repository default merge method.
-- Fetch origin main.
-- Switch to local `main`.
-- fast-forward local main with `git merge --ff-only origin/main`.
-- Confirm the local main HEAD matches origin main.
-- Confirm the worktree is clean.
+The owner must use the linked project's dashboard or grant project-scoped read access. Record pass/fail, revision, environment and reviewer. Check variable names and target scopes only. Keep values, cookies and raw logs out of reports.
 
-## Application Deploy Sequence
+| Owner check before merge | Required evidence |
+| --- | --- |
+| Git and environments | Confirm repository, production branch, automatic builds, ignored build rules, protection of generated URLs, domain auto-assignment and any promotion gate. Verify preview, staging and production have separate databases, roles, JWT keys, limiter keys, origins and integration accounts. Check branch overrides. Never point a PR deployment at production data. |
+| Build and runtime | Confirm root directory, Next.js preset and any command overrides. Reproduce CI with `npm ci` (postinstall runs `prisma generate`), then `npm run build`. No migrations or seed in install/build. [Vercel supports Node 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions). Verify actual build and function versions satisfy `>=24.24.0 <25` and the lockfile installs cleanly. The local pin is 24.24.0. |
+| Required configuration | Check presence per target of `DATABASE_URL`, `ADMIN_JWT_SECRET`, `RESTAURANT_STAFF_JWT_SECRET`, `RATE_LIMIT_SECRET`, `APP_ORIGIN`, `TRUSTED_CLIENT_IP_HEADER` and public link setting `NEXT_PUBLIC_BASE_URL`. Supply integration-specific settings only where enabled. Keep seed credentials out of runtime. |
+| Public origin | **Exact production APP_ORIGIN is unverified.** Confirm the canonical HTTPS domain in Domains and verify exact origin equality there, including any nonstandard port, without path or final slash. Do not infer it from the unique deployment hostname. Redirect aliases before login. Set an independent stable staging origin and matching build-time public URL. A preview needs its own exact origin. Preserve Origin and Host. |
+| Trusted ingress | [Vercel request headers](https://vercel.com/docs/headers/request-headers) describe overwriting X-Forwarded-For and the related x-vercel-forwarded-for. Confirm actual CDN, proxy and Trusted Proxy settings. Use a header only after isolated staging proves the ingress replaces supplied values with one authentic client IP. A proxy peer can collapse all users into one bucket. Verify unwanted direct, generated, preview, historical and alternate-domain routes cannot bypass that ingress or reach protected data. Restrict them before release. No header name alone establishes trust. |
+| Database | The [Prisma 7 pg adapter](https://www.prisma.io/docs/orm/v7/prisma-client/setup-and-configuration/databases-connections) uses Node and TCP PostgreSQL. Verify provider network reachability, CA and hostname verification, transaction support, pooler compatibility and privileges in staging. Runtime needs application permissions and RequestLimit read/insert/update. Reserve a direct migration connection with DDL and trigger permissions. The app allows five connections per pool with a 5 s connect timeout. Budget five times peak concurrent pools across functions, overlap and replicas, plus maintenance headroom, against actual provider limits. Cap concurrency or use a tested pooler. |
+| Limiter cleanup | Confirm an owner, schedule and alerts. Prefer an hourly provider database job or private worker with a maintenance role running the [expired-row cleanup](SECURITY_REMEDIATION_REGISTER.md#required-deployment-configuration). Check backlog, job failures, locks and duration. Limit batch size at scale. [Vercel Cron](https://vercel.com/docs/cron-jobs) would require a supported schedule and an authenticated HTTP handler. This repository ships neither a cleanup endpoint nor a cron schedule. Expiry is enforced independently of deletion. |
 
-- Confirm the deploy commit SHA.
-- Install dependencies with `npm ci` in the build environment.
-- Run `npx prisma generate`.
-- Run `npm run lint`.
-- Run `npm run build`.
-- Deploy the application artifact through the hosting provider.
-- Do not run seed unless explicitly planned and reviewed.
+## PR merge gate and rehearsal
 
-## Migration Deploy Sequence
+1. Freeze the reviewed head, verify CI, mergeability, the [security register](SECURITY_REMEDIATION_REGISTER.md) and [acceptance gates](RELEASE_ACCEPTANCE_CRITERIA.md). Recheck after any change. Name a release owner and rollback operator. Arrange a maintenance window and an independently controlled traffic hold.
+2. Restore a recent backup into an isolated, sanitized staging database. Verify restore time, point-in-time coverage, row counts and access with the database owner. Disable real notifications and external writes. Rehearse from the previous schema as well as on a clean cluster. Test the previous artifact before and after migration under isolation.
+3. Run `npx prisma migrate status` with the reviewed CLI and a direct process-scoped connection. Compare migration names, checksums, failed or unfinished rows and actual schema with source. Expect only `20261216000000_session_revocation_and_throttling` on an up-to-date Batch 75 database. Inspect every pending SQL file. Stop on unexplained drift, extra changes, partial execution or missing permissions. Measure lock duration and check long transactions.
+4. The transaction adds defaulted active/version columns, two update triggers and indexed RequestLimit. Old clients can omit the columns and continue ordinary writes. **Old code ignores revocation and still accepts reference-only requests.** Drain it and restrict previous deployment URLs. New code needs the migration before traffic. Never rely on old and new instances enforcing the same controls. No reference rewrite or second migration is required.
+5. Rehearse the sequence below, including cookie transition and failure handling. Test real edge behavior on staging, two tenants, platform and staff login, copied and stale sessions, password boundaries, cross-origin denial, verified and denied order support, limiter 429 and outage 503, and parallel database load. Confirm logs redact bodies, cookies, tokens and connection details. Practice restoration and roll-forward before authorizing production.
 
-Run migrations only in a deploy gate.
+## Release order under separate approval
 
-- Fetch origin and fast-forward local main.
-- Confirm main HEAD is the expected merge commit or newer intended commit.
-- Confirm the migration directory exists.
-- Run `npx prisma generate`.
-- Read `DATABASE_URL` into the current process only.
-- Run `npx prisma migrate deploy`.
-- If the Windows npx shim fails, retry only the deploy command with `npx.cmd prisma migrate deploy`.
-- Run read-only verification checks.
-- Clear the process variable with `Remove-Item Env:DATABASE_URL`.
+1. Reconfirm the exact head, configuration and backup. Take a fresh recoverable backup and record its restore point. Pause writes, drain traffic and prevent unreviewed promotion. Prepare the [rotation plan](SECRETS_ROTATION_RUNBOOK.md) in the secret manager. Generate independent random signing and limiter keys of at least 32 bytes each. Stage them consistently for the new deployment. Expect forced login and fresh limiter budgets. Coordinate database credential rotation with pool draining. Never expose production secrets to previews or CI.
+2. **If merging can auto-deploy**, the owner must hold production traffic and either verify [staged promotion](https://vercel.com/docs/deployments/promoting-a-deployment) before merge or complete and verify migration from the frozen, approved PR tree **before merge**. If neither is possible, block merge. For a confirmed manual or staged release, merge only after rehearsal and the hold are verified. Keep the build inaccessible to users until migration completes.
+3. Under the hold, repeat migration inspection on the intended database. Run `npx prisma migrate deploy` once using the reviewed migration tree and dedicated role. On Windows use `npx.cmd prisma migrate deploy` if the shim cannot start. Verify committed history, both triggers, defaults, table and expiry index before permitting any new traffic. Stop on failure. Never run db push or production seed.
+4. Complete the approved merge if still pending. Fetch origin and fast-forward local main with `git merge --ff-only origin/main` on a clean main checkout. Compare the merge tree, migration checksums and deployed SHA with the approved revision. Verify install, generated client, build and production-target settings. Release only the verified artifact. Retire old instances, revoke superseded credentials and confirm old deployment URLs stay protected.
+5. Before fresh login, clear legacy domain cookies for both `aldayaa_admin` and `aldayaa_restaurant_staff`. Inventory old Domain and Path scopes privately. From an eligible HTTPS host expire each legacy tuple using separate Set-Cookie headers with the original Domain and Path, empty value, Max-Age=0, past Expires, HttpOnly, Secure and SameSite=Lax. Use a reviewed edge transition or managed browser cleanup. Remove the temporary rule after verification. Leave COOKIE_DOMAIN unset. Host-only deletion cannot reliably remove parent-domain duplicates. Check a returning browser has only the new host-only cookies at path /.
+6. Under controlled access confirm canonical HTTPS, public pages, expected build SHA, database health, authorized test-account login and logout for both roles, denial of stale sessions and mismatched origins, and tenant isolation. Use approved synthetic fixtures for order checks. Keep destructive, outage and load drills in staging. Monitor database connections, limiter cleanup, 401/403, 429, 5xx and latency. Reopen traffic gradually only after sign-off.
+
+## Failure recovery
+
+Keep traffic held on migration errors, inconsistent versions, unexpected access, TLS or pool failures, or persistent 403/503. Preserve sanitized evidence. Inspect transaction state and migration history before any retry. Never edit migration history directly. Prefer a corrected forward release. If needed, switch to a rehearsed compatible secure artifact with the additive schema intact. Keep maintenance mode if the only fallback bypasses these controls. Do not restore compromised keys. For data loss, have the database owner restore to a separate target, verify integrity and reconcile post-backup writes before controlled cutover. Repeat smoke and access checks before reopening.
 
 ## Safe PowerShell DATABASE_URL Pattern
 
@@ -76,11 +75,4 @@ Do not print secrets while verifying database state.
 
 ## No-Seed Boundary
 
-No seed unless explicitly planned. Production seed actions must name exact rows, ownership boundaries, rollback steps, and verification checks before execution.
-
-## Rollback
-
-- Prefer reverting application code first.
-- Do not manually edit `_prisma_migrations`.
-- If a migration fails, preserve the failed state for inspection.
-- Use corrective forward migrations for schema changes unless a reviewed database rollback is safer.
+No seed unless explicitly planned for an isolated test environment. Production seed is excluded from this release.

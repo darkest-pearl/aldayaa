@@ -1,5 +1,7 @@
 'use client';
 
+import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../lib/password-policy';
+import NewPasswordInput from '../../../../components/NewPasswordInput';
 import { useEffect, useState } from 'react';
 import AdminCard from '../../components/AdminCard.jsx';
 import AdminForm from '../../components/AdminForm.jsx';
@@ -17,6 +19,7 @@ async function apiRequest(url, options = {}) {
 }
 
 export default function AdminUsersClient() {
+  const [resetId, setResetId] = useState(null);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -55,11 +58,15 @@ export default function AdminUsersClient() {
     load();
   };
 
-  const resetPassword = async (id) => {
-    const password = prompt('Enter a new password for this admin');
-    if (!password) return;
-    await apiRequest(`/api/admin/users/${id}`, { method: 'PUT', body: JSON.stringify({ password }) });
-    load();
+  const resetPassword = async (id, password) => {
+    if (!validNewPassword(password)) return setError(PASSWORD_GUIDANCE);
+    try {
+      await apiRequest(`/api/admin/users/${id}`, { method: 'PUT', body: JSON.stringify({ password }) });
+      setResetId(null);
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const deleteUser = async (id) => {
@@ -72,6 +79,20 @@ export default function AdminUsersClient() {
       <AdminPageHeader title="Admin users" description="Manage admin, manager, and support accounts." />
 
       {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+
+      {resetId && (
+        <form className="space-y-3 rounded-lg bg-white p-4" onSubmit={(event) => {
+          event.preventDefault();
+          resetPassword(resetId, new FormData(event.currentTarget).get('password'));
+        }} key={resetId}>
+          <label className="block text-sm font-semibold">
+            New password for {users.find(user => user.id === resetId)?.email}
+            <NewPasswordInput name="password" required className="block w-full rounded-lg border p-2" />
+          </label>
+          <button className="mr-4 text-primary" type="submit">Save password</button>
+          <button type="button" onClick={() => setResetId(null)}>Cancel</button>
+        </form>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <AdminCard title="Invite new admin" description="Create a new account with a defined role.">
@@ -87,8 +108,7 @@ export default function AdminUsersClient() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-semibold text-neutral-800">Password</label>
-              <input
-                type="password"
+              <NewPasswordInput
                 className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -143,7 +163,7 @@ export default function AdminUsersClient() {
               header: 'Actions',
               render: (_val, row) => (
                 <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                  <button className="text-primary" onClick={() => resetPassword(row.id)}>
+                  <button className="text-primary" onClick={() => setResetId(row.id)}>
                     Reset password
                   </button>
                   <ConfirmDialog

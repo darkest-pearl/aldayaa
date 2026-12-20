@@ -1,13 +1,14 @@
 export const dynamic = 'force-dynamic';
 
 import Link from 'next/link';
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../lib/features';
 import Section from '../../../components/Section';
 import { prisma } from '../../../lib/prisma';
 import { getTenantContentWhere, getTenantRestaurantContext } from './tenant-route';
 
 async function getTenantHomeSummary(context) {
   const [recommendedDishes, galleryPhotosCount] = await Promise.all([
-    prisma.menuItem.findMany({
+    isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.MENU) ? prisma.menuItem.findMany({
       where: getTenantContentWhere(context, { recommended: true }),
       select: {
         id: true,
@@ -16,16 +17,17 @@ async function getTenantHomeSummary(context) {
         price: true,
       },
       take: 6,
-    }),
-    prisma.photo.count({
+    }) : [],
+    isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.GALLERY) ? prisma.photo.count({
       where: getTenantContentWhere(context),
-    }),
+    }) : 0,
   ]);
 
   return { recommendedDishes, galleryPhotosCount };
 }
 
-export default async function TenantHomePage({ params }) {
+export default async function TenantHomePage({ params: pendingParams }) {
+  const params = await pendingParams;
   const context = await getTenantRestaurantContext(params);
   const { recommendedDishes, galleryPhotosCount } = await getTenantHomeSummary(context);
   const hasMenuContent = recommendedDishes.length > 0;

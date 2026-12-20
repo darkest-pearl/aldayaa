@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { z } from 'zod';
@@ -53,9 +54,13 @@ function isPrismaUniqueConstraintError(error) {
   return error?.code === 'P2002';
 }
 
-export async function PUT(request, { params }) {
+export async function PUT(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) {
       return failure('Invalid inventory item payload', 400, { details: parsed.error.flatten() });
@@ -122,7 +127,10 @@ export async function PUT(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     const restaurantSlug = getRestaurantSlugFromRequest(request);
     const staff = await requireRestaurantStaffAccess(request, restaurantSlug, { write: true });

@@ -18,6 +18,6 @@ export async function sendWhatsAppMessage(recipientPhone, message) {
   });
 
   if (!res.ok) {
-    console.error("WhatsApp Cloud API error:", await res.text());
+    console.error("WhatsApp Cloud API error:", res.status);
   }
 }

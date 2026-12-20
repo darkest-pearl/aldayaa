@@ -54,7 +54,7 @@ export function normalizeWorkingHoursByDay(workingHoursByDay, fallbackOpeningTim
         const parsed = JSON.parse(workingHoursByDay);
         if (Array.isArray(parsed)) return parsed;
       } catch (error) {
-        console.warn("Unable to parse working hours JSON", error);
+        console.warn("Unable to parse working hours JSON");
       }
     }
     return [];
@@ -105,7 +105,7 @@ function parseDisplayHours(displayHours, openingTime, closingTime) {
         const parsed = JSON.parse(displayHours);
         if (parsed && typeof parsed === "object") return parsed;
       } catch (error) {
-        console.warn("Unable to parse display hours JSON", error);
+        console.warn("Unable to parse display hours JSON");
         return {};
       }
     }
@@ -172,7 +172,7 @@ export async function getRestaurantSettings() {
 
     return { ...settings, workingHoursByDay, displayHours };
   } catch (error) {
-    console.error("Failed to load restaurant settings", error);
+    console.error("Failed to load restaurant settings");
     throw error;
   }
 }

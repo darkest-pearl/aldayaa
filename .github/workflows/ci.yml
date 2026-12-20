@@ -1,0 +1,39 @@
+name: Release checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: postgresql://127.0.0.1:1/aldayaa_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx prisma validate
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/smoke-hardening.js
+      - name: Compare route documentation and build manifest
+        run: |
+          npm run routes -- --build
+          git diff --exit-code -- docs/ROUTE_INVENTORY.md
+      - name: Prepare disposable PostgreSQL and Chromium
+        run: |
+          echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
+          npx playwright install --with-deps chromium
+      - run: npm run test:integration
+      - run: npm audit

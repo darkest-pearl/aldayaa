@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model Restaurant {
@@ -191,6 +190,8 @@ model OrderItem {
 }
 
 model AdminUser {
+  isActive      Boolean @default(true)
+  sessionVersion Int @default(0)
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
@@ -199,6 +200,7 @@ model AdminUser {
 }
 
 model RestaurantUser {
+  sessionVersion Int @default(0)
   id           String     @id @default(cuid())
   restaurantId String
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
@@ -577,4 +579,12 @@ model GatewayLead {
   @@index([status])
   @@index([createdAt])
   @@index([lastContactedAt])
+}
+
+model RequestLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
 }

@@ -1,3 +1,6 @@
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../lib/features';
+import { getRestaurantProfile } from '../../../lib/restaurant-profile';
+import { checkOrigin, readBody } from '../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { prisma } from '../../../lib/prisma';
@@ -8,14 +11,14 @@ import { handleApiError, success, failure } from '../../../lib/api-response';
 import { DEMO_RESTAURANT_SLUG, withDemoRestaurantData, withDemoRestaurantWhere } from '../../../lib/restaurants';
 
 const createSchema = z.object({
-  name: z.string().min(2),
-  phone: z.string().min(4),
-  email: z.string().email().optional().nullable(),
-  date: z.string().min(1),
-  time: z.string().min(1),
-  guests: z.number().int().min(1),
-  specialRequests: z.string().optional().nullable(),
-  restaurantSlug: z.string().trim().optional().nullable(),
+  name: z.string().trim().min(2).max(160),
+  phone: z.string().trim().min(4).max(60),
+  email: z.string().email().max(254).optional().nullable(),
+  date: z.iso.date(),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  guests: z.number().int().min(1).max(1000),
+  specialRequests: z.string().max(1200).optional().nullable(),
+  restaurantSlug: z.string().trim().min(1).max(160).optional().nullable(),
 });
 
 const RESERVATION_STATUSES = ['PENDING', 'CONFIRMED', 'CANCELLED', 'NO_SHOW'];
@@ -82,6 +85,7 @@ async function resolveReservationCreationContext(restaurantSlug) {
     return {
       isDemoRestaurant: true,
       restaurantId: DEMO_RESTAURANT_SLUG,
+      profile: await getRestaurantProfile({ fallbackOnError: false }),
       settings: await getRestaurantSettings(),
     };
   }
@@ -100,7 +104,7 @@ async function resolveReservationCreationContext(restaurantSlug) {
   const [profile, settings] = await Promise.all([
     prisma.restaurantProfile.findUnique({
       where: { restaurantId: restaurant.id },
-      select: { id: true },
+      select: { id: true, enabledFeatures: true },
     }),
     prisma.restaurantSettings.findUnique({
       where: { restaurantId: restaurant.id },
@@ -116,6 +120,7 @@ async function resolveReservationCreationContext(restaurantSlug) {
   return {
     isDemoRestaurant: false,
     restaurantId: restaurant.id,
+    profile,
     settings,
   };
 }
@@ -129,19 +134,20 @@ export async function GET(request) {
     });
     return success({ reservations: reservations.map(serializeReservation) });
   } catch (error) {
-    console.error('Reservations GET error:', error);
+    console.error('Reservations GET error:');
     return handleApiError(error);
   }
 }
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    const body = await readBody(request, 'reservations');
+    if (body instanceof Response) return body;
     const parsed = createSchema.safeParse({
       ...body,
       guests: Number(body.guests),
-      email: body.email?.trim() || null,
-      restaurantSlug: body.restaurantSlug?.trim() || null,
+      email: body.email === "" ? null : body.email,
+      restaurantSlug: body.restaurantSlug,
     });
 
     if (!parsed.success) return failure('Invalid reservation data', 400, { details: parsed.error.flatten() });
@@ -149,6 +155,9 @@ export async function POST(request) {
     const reservationContext = await resolveReservationCreationContext(parsed.data.restaurantSlug);
     if (reservationContext.error) return reservationContext.error;
 
+    if (!isFeatureEnabled(reservationContext.profile.enabledFeatures, FEATURE_KEYS.RESERVATIONS)) {
+      return failure('Reservations are not available', 403);
+    }
     const settings = reservationContext.settings;
     const workingHoursByDay = normalizeWorkingHoursByDay(
       settings.workingHoursByDay,
@@ -216,15 +225,18 @@ export async function POST(request) {
 
     return success({ reservation: serializedReservation, reference });
   } catch (error) {
-    console.error('Reservations POST error:', error);
+    console.error('Reservations POST error:');
     return failure('Unable to create reservation', 500);
   }
 }
 
 export async function PUT(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) return failure('Invalid reservation update', 400, { details: parsed.error.flatten() });
 
@@ -235,7 +247,7 @@ export async function PUT(request) {
     if (!existing) return failure('Reservation not found', 404);
 
     const reservation = await prisma.reservation.update({
-      where: { id: parsed.data.id },
+      where: { id: parsed.data.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({ status: parsed.data.status }),
     });
     return success({ reservation: serializeReservation(reservation) });
@@ -245,9 +257,12 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ['ADMIN']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = deleteSchema.safeParse(body);
     if (!parsed.success) return failure('Invalid reservation id', 400);
     const deleted = await prisma.reservation.deleteMany({

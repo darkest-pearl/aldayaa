@@ -6,7 +6,8 @@ import { getTenantRestaurantContext } from './tenant-route';
 
 export const dynamic = 'force-dynamic';
 
-export default async function TenantPublicLayout({ children, params }) {
+export default async function TenantPublicLayout({ children, params: pendingParams }) {
+  const params = await pendingParams;
   const context = await getTenantRestaurantContext(params);
   const announcement = context.isDemoRestaurant ? await getActiveAnnouncement() : null;
   const announcementData = announcement

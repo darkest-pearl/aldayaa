@@ -4,43 +4,50 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=18 <=22"
+    "node": ">=24.24.0 <25"
   },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "smoke:hardening": "node scripts/smoke-hardening.js",
     "prisma": "prisma",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "postinstall": "prisma generate",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "test": "node --test tests/unit.test.js",
+    "routes": "node scripts/routes.js",
+    "test:integration": "node --test tests/integration.test.js"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.1",
+    "@prisma/client": "7.10.1",
     "autoprefixer": "10.4.20",
-    "bcryptjs": "2.4.3",
+    "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
-    "cookie": "0.6.0",
-    "framer-motion": "11.3.24",
-    "jsonwebtoken": "9.0.2",
-    "next": "14.2.5",
+    "framer-motion": "12.43.0",
+    "jsonwebtoken": "9.0.3",
+    "next": "16.5.2",
     "pg": "^8.16.3",
-    "postcss": "8.4.41",
-    "prisma": "^6.19.1",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "postcss": "8.5.35",
+    "prisma": "7.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "tailwindcss": "3.4.9",
-    "uuid": "9.0.1",
-    "ws": "^8.18.3",
-    "zod": "^4.1.13"
+    "zod": "4.6.7",
+    "@prisma/adapter-pg": "7.10.1",
+    "dotenv": "^17.2.3"
   },
   "devDependencies": {
-    "@types/ws": "^8.18.1",
-    "cross-env": "^10.1.0",
-    "eslint": "^8.57.0",
-    "eslint-config-next": "^14.2.5"
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.2",
+    "playwright": "1.66.0",
+    "typescript": "^6.0.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
   }
 }

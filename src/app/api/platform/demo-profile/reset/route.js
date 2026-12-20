@@ -1,3 +1,4 @@
+import { checkOrigin } from '../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 
 import { handleApiError, success } from '../../../../../lib/api-response';
@@ -12,6 +13,8 @@ import {
 import { DEMO_RESTAURANT_ID, withDemoRestaurantData } from '../../../../../lib/restaurants';
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
     await requireAdmin(request, ['ADMIN']);
 

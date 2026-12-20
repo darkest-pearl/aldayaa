@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { z } from 'zod';
@@ -114,8 +115,11 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = recipeCreateSchema.safeParse(body);
     if (!parsed.success) {
       return failure('Invalid recipe payload', 400, { details: parsed.error.flatten() });

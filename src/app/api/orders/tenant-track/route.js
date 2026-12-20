@@ -1,3 +1,4 @@
+import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 
 import { z } from 'zod';
@@ -7,9 +8,9 @@ import { prisma } from '../../../../lib/prisma';
 import { DEMO_RESTAURANT_SLUG } from '../../../../lib/restaurants';
 
 const tenantOrderSupportSchema = z.object({
-  restaurantSlug: z.string().trim().min(1),
-  reference: z.string().trim().min(3),
-  phone: z.string().trim().min(4),
+  restaurantSlug: z.string().trim().min(1).max(160),
+  reference: z.string().trim().min(3).max(100),
+  phone: z.string().trim().min(4).max(60),
 });
 
 function normalizeTenantOrderSupportSlug(value) {
@@ -75,7 +76,8 @@ async function resolveTenantOrderSupportContext(restaurantSlug) {
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    const body = await readBody(request, 'tracking');
+    if (body instanceof Response) return body;
     const parsed = tenantOrderSupportSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -107,7 +109,7 @@ export async function POST(request) {
       order: normalizeTenantPublicOrder(order),
     });
   } catch (error) {
-    console.error('Tenant order tracking error:', error);
+    console.error('Tenant order tracking error:');
     return failure('Unable to track order', 500);
   }
 }

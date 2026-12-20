@@ -7,11 +7,12 @@ import TenantPurchaseRequestsClient from './TenantPurchaseRequestsClient';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Tenant Purchase Requests' };
 
-export default async function TenantPurchaseRequestsPage({ params }) {
+export default async function TenantPurchaseRequestsPage({ params: pendingParams }) {
+  const params = await pendingParams;
   let staff;
 
   try {
-    staff = await requireRestaurantStaffAccess(cookies(), params.restaurantSlug);
+    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug);
   } catch (error) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);
   }

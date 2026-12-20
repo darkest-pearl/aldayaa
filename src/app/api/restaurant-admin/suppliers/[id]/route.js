@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
 import { z } from 'zod';
@@ -60,7 +61,8 @@ function getSupplierUpdateSummary(supplier, existingSupplier) {
   return `Updated supplier ${supplier.name}`;
 }
 
-export async function GET(request, { params }) {
+export async function GET(request, { params: pendingParams }) {
+  const params = await pendingParams;
   try {
     const restaurantSlug = getRestaurantSlugFromRequest(request);
     const staff = await requireRestaurantStaffAccess(request, restaurantSlug);
@@ -79,9 +81,13 @@ export async function GET(request, { params }) {
   }
 }
 
-export async function PUT(request, { params }) {
+export async function PUT(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = supplierUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return failure('Invalid supplier payload', 400, { details: parsed.error.flatten() });

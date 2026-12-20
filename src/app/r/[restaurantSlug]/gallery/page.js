@@ -1,3 +1,5 @@
+import { FEATURE_KEYS, isFeatureEnabled } from '../../../../lib/features';
+import { notFound } from 'next/navigation';
 export const dynamic = 'force-dynamic';
 
 import Section from '../../../../components/Section';
@@ -23,8 +25,10 @@ async function getTenantGallery(context) {
   });
 }
 
-export default async function TenantGalleryPage({ params }) {
+export default async function TenantGalleryPage({ params: pendingParams }) {
+  const params = await pendingParams;
   const context = await getTenantRestaurantContext(params);
+  if (!isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.GALLERY)) notFound();
   const categories = await getTenantGallery(context);
   const hasPhotos = categories.some((category) => category.photos.length > 0);
 

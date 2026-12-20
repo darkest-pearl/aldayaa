@@ -1,3 +1,7 @@
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getAdminFromRequest } from '../../../../lib/auth';
+import { withDemoRestaurantWhere } from '../../../../lib/restaurants';
 export const dynamic = "force-dynamic";
 
 // src/app/admin/(protected)/dashboard/page.jsx
@@ -38,36 +42,38 @@ async function getStats() {
 
   const [reservationsToday, ordersToday, menuCount, photoCount] = await Promise.all([
     prisma.reservation.count({
-      where: {
+      where: withDemoRestaurantWhere({
         date: {
           gte: startUtc,
           lte: endUtc,
         },
-      },
+      }),
     }),
     prisma.order.count({
-      where: {
+      where: withDemoRestaurantWhere({
         createdAt: {
           gte: startUtc,
           lte: endUtc,
         },
-      },
+      }),
     }),
 
-    prisma.menuItem.count(),
-    prisma.photo.count(),
+    prisma.menuItem.count({ where: withDemoRestaurantWhere() }),
+    prisma.photo.count({ where: withDemoRestaurantWhere() }),
   ]);
 
   const latestReservations = await prisma.reservation.findMany({
+    where: withDemoRestaurantWhere(),
     orderBy: { createdAt: 'desc' },
     take: 5,
   });
 
   const latestOrders = await prisma.order.findMany({
+    where: withDemoRestaurantWhere(),
     orderBy: { createdAt: 'desc' },
     take: 5,
     include: {
-      items: true,
+      items: { where: withDemoRestaurantWhere() },
     },
   });
 
@@ -97,6 +103,8 @@ async function getStats() {
 }
 
 export default async function DashboardPage() {
+  const admin = await getAdminFromRequest(await cookies());
+  if (!admin) redirect('/admin/login');
   const stats = await getStats();
   return <DashboardClient stats={stats} />;
 }

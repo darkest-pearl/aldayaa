@@ -4,7 +4,7 @@ import PlatformAdminShell from '../components/PlatformAdminShell.jsx';
 import { getAdminFromRequest } from '../../../lib/auth';
 
 export default async function ProtectedPlatformAdminLayout({ children }) {
-  const admin = await getAdminFromRequest(cookies());
+  const admin = await getAdminFromRequest(await cookies());
 
   if (!admin) {
     redirect('/admin/login');

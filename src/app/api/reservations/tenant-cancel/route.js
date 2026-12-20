@@ -1,3 +1,4 @@
+import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 
 import { z } from 'zod';
@@ -7,9 +8,9 @@ import { prisma } from '../../../../lib/prisma';
 import { DEMO_RESTAURANT_SLUG } from '../../../../lib/restaurants';
 
 const tenantReservationSupportSchema = z.object({
-  restaurantSlug: z.string().trim().min(1),
-  reference: z.string().trim().min(3),
-  phone: z.string().trim().min(4),
+  restaurantSlug: z.string().trim().min(1).max(160),
+  reference: z.string().trim().min(3).max(100),
+  phone: z.string().trim().min(4).max(60),
 });
 
 const RESTAURANT_TIME_ZONE = 'Asia/Dubai';
@@ -113,7 +114,8 @@ async function resolveTenantReservationSupportContext(restaurantSlug) {
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    const body = await readBody(request, 'cancellation');
+    if (body instanceof Response) return body;
     const parsed = tenantReservationSupportSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -150,7 +152,7 @@ export async function POST(request) {
     }
 
     const updated = await prisma.reservation.updateMany({
-      where: { id: reservation.id, restaurantId: context.restaurantId },
+      where: { id: reservation.id, restaurantId: context.restaurantId, status: reservation.status },
       data: { status: 'CANCELLED' },
     });
 
@@ -173,7 +175,7 @@ export async function POST(request) {
       reservation: normalizeTenantPublicReservation(cancelledReservation || { ...reservation, status: 'CANCELLED' }),
     });
   } catch (error) {
-    console.error('Tenant reservation cancellation error:', error);
+    console.error('Tenant reservation cancellation error:');
     return failure('Unable to cancel reservation', 500);
   }
 }

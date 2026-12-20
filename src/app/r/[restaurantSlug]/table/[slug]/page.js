@@ -20,7 +20,7 @@ async function findActiveTenantTable(context, slug, token) {
       where: { restaurantId: context.restaurant.id, slug, qrToken: token, isActive: true },
     });
   } catch (error) {
-    console.error('Failed to load tenant restaurant table', error);
+    console.error('Failed to load tenant restaurant table');
     return null;
   }
 }
@@ -45,7 +45,9 @@ function UnavailableMessage({ context, title, message }) {
   );
 }
 
-export default async function TenantTablePage({ params, searchParams = {} }) {
+export default async function TenantTablePage({ params: pendingParams, searchParams: pendingSearchParams = {} }) {
+  const params = await pendingParams;
+  const searchParams = await pendingSearchParams;
   const context = await getTenantRestaurantContext(params);
   const slug = typeof params?.slug === 'string' ? params.slug : '';
   const token = typeof searchParams.token === 'string' ? searchParams.token : '';

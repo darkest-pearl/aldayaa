@@ -1,3 +1,4 @@
+import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
 import { requireAdmin } from '../../../../../../lib/auth';
@@ -30,10 +31,14 @@ async function requireRecipeFeature(request, roles) {
   requireFeatureEnabled(profile, FEATURE_KEYS.RECIPE_CONSUMPTION);
 }
 
-export async function PUT(request, { params }) {
+export async function PUT(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     await requireRecipeFeature(request, ['ADMIN', 'MANAGER']);
-    const body = await request.json();
+    const body = await readBody(request);
+    if (body instanceof Response) return body;
     const parsed = updateSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -66,7 +71,7 @@ export async function PUT(request, { params }) {
     }
 
     const ingredient = await prisma.menuItemIngredient.update({
-      where: { id: params.id },
+      where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({
         ...(parsed.data.inventoryItemId !== undefined ? { inventoryItemId: parsed.data.inventoryItemId } : {}),
         ...(parsed.data.quantity !== undefined ? { quantity: parsed.data.quantity } : {}),
@@ -82,7 +87,10 @@ export async function PUT(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, { params: pendingParams }) {
+  const denied = checkOrigin(request);
+  if (denied) return denied;
+  const params = await pendingParams;
   try {
     await requireRecipeFeature(request, ['ADMIN', 'MANAGER']);
     const existing = await prisma.menuItemIngredient.findFirst({

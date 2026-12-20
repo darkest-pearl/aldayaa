@@ -8,7 +8,8 @@ import { getRestaurantProfile } from '../../../../../../lib/restaurant-profile';
 import { calculateRecipeConsumptionForOrder } from '../../../../../../lib/recipes';
 import { getDemoRestaurantFilter, withDemoRestaurantWhere } from '../../../../../../lib/restaurants';
 
-export async function GET(request, { params }) {
+export async function GET(request, { params: pendingParams }) {
+  const params = await pendingParams;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const profile = await getRestaurantProfile({ fallbackOnError: false });
