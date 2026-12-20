@@ -22,8 +22,9 @@ export async function onboardingStep(tx, actorId, quote, input) {
   }
   if (row?.restaurantId) return { state: row.state, unchanged: true };
   if (input.action === 'prepare') {
-    const { name, slug, color } = input;
-    if (!validateRestaurantSlug(slug).valid || slug === DEMO_RESTAURANT_SLUG) invalid('Invalid or reserved restaurant slug');
+    const { name, color } = input;
+    const { valid, slug } = validateRestaurantSlug(input.slug);
+    if (!valid || slug === DEMO_RESTAURANT_SLUG) invalid('Invalid or reserved restaurant slug');
     const data = { name, slug, color, state: 'PENDING' };
     if (row && row.name === name && row.slug === slug && row.color === color && row.state === 'PENDING') return { unchanged: true };
     await tx.onboarding.upsert({ where: { agreementId: agreement.id }, create: { ...data, agreementId: agreement.id, revisionId }, update: data });

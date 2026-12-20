@@ -107,7 +107,9 @@ export async function testQuotes(t, { db, origin, request, login, admin, inbox }
     await assert.rejects(db.query('UPDATE "QuoteRevision" SET "termsText"=$1 WHERE id=$2',['change',scope.revisionId]), /immutable/);
     assert.equal((await read()).agreement.onboarding, null);
     const identity = { name: 'Saffron Table', slug: 'alpha', color: '#143a31' };
-    await perform('prepare', identity);
+    assert.equal((await post('prepare', { ...identity, slug: ' demo-restaurant ' })).status, 400);
+    await perform('prepare', { ...identity, slug: ' alpha ' });
+    assert.equal((await read()).agreement.onboarding.slug, 'alpha');
     const provision = async slug => {
       const expected = (await read()).agreement.onboarding.updatedAt;
       return Promise.all([1,2].map(() => perform('provision', { slug, expected })));
