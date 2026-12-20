@@ -6,7 +6,9 @@
       "batch-78-commercial-entitlements": false,
       "batch-79-commercial-quotations-onboarding": false,
       "batch-80-platform-administration-activation": false,
-      "batch-81-sandbox-payments-activation": false
+      "batch-81-sandbox-payments-activation": false,
+      "main": false,
+      "batch-82-subscription-lifecycle": false
     }
   }
 }

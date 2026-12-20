@@ -4395,10 +4395,15 @@ function checkPaymentIntegrationBoundaryFoundation() {
     ...fs.readdirSync(path.join(root, 'src/lib')).filter((file) => file.endsWith('.js')).map((file) => `src/lib/${file}`),
     ...apiRouteFiles,
   ];
-  const implementationSource = sourceFiles.filter(file=>file!=='src/lib/payment-adapter.js').map((file) => read(file)).join('\n');
+  const recurringAdapter = read('src/lib/recurring-adapter.js');
+  for (const required of ['client.subscriptions.list', 'client.invoices.list', 'confirm: false', 'off_session: true', 'ch.livemode === false', 'idempotencyKey:']) {
+    assertIncludes(recurringAdapter, required, 'Recurring collection boundary');
+  }
+  const implementationSource = sourceFiles.filter(file=>!['src/lib/payment-adapter.js','src/lib/recurring-adapter.js'].includes(file)).map((file) => read(file)).join('\n');
   for (const forbidden of [
     'stripe.checkout',
     'checkout.sessions',
+    'paymentIntents.confirm',
     'paymentIntents.create',
     'refunds.create',
     'webhooks.constructEvent',
@@ -4537,6 +4542,7 @@ function checkTenantPaymentSettingsFoundation() {
   for (const forbidden of [
     'stripe.checkout',
     'checkout.sessions',
+    'paymentIntents.confirm',
     'paymentIntents.create',
     'refunds.create',
     'webhooks.constructEvent',
@@ -4725,6 +4731,7 @@ function checkPaymentWebhookIdempotencyFoundation() {
   for (const forbidden of [
     'stripe.checkout',
     'checkout.sessions',
+    'paymentIntents.confirm',
     'paymentIntents.create',
     'refunds.create',
     'webhooks.constructEvent',

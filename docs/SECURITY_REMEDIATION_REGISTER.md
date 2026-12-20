@@ -2,6 +2,12 @@
 
 Reviewed 16 December 2026 from b1bda89cd732425a55242e0603d2d7810c2fd182. Coverage included the tracked tree (317 files, 250 JS/JSX files, 25 existing migrations), source and config scans, schema and query review, and selected runtime journeys. The [route matrix](ROUTE_INVENTORY.md) is generated from source. The [test gates](RELEASE_ACCEPTANCE_CRITERIA.md) distinguish these checks from behavior. This baseline covered source and local behavior. Later hosting checks used project metadata and anonymous static-path requests. Production records and secret values were excluded.
 
+## Batch 82 changes
+
+* Deployment separation now uses production tracking, project-level preview suppression and All Deployments protection. Recheck after every merge. Historical release warnings below describe earlier conditions.
+* Recurring access requires isolated test configuration, current customer or operator scope, immutable agreements, fresh financial MFA and a canonical capture. Signed risk signals persist by merchant and charge. Generic grant management cannot mint or resume paid access. Lost responses reuse the same provider object. The owner archive permits scoped reads of prior orders and reservations after module expiry.
+* Residual risk includes in-flight provider requests at cancellation, delayed external disputes, incomplete merchant exports, insufficient worker privileges or excessive database access, and compromised delivery. Monitor holds and uncertain captures independently. Do not erase observations to restore service. Require role rehearsal, private ingress, recovery, credentialed sandbox verification and owner decisions in the [runbook](PAYMENT_INTEGRATION_81.md#batch-82-contract).
+
 ## Framework and supply chain
 
 | Component | Baseline lock or host | Batch 76 |

@@ -1,3 +1,4 @@
+import { upgrade81 } from './upgrade81.js';
 import { contract } from './provider-contract.js';
 import { assertCatalog, rehearseIntegrityMigration } from './tenant-integrity.js';
 import { spawn, execFileSync } from 'node:child_process';
@@ -53,6 +54,7 @@ export async function fixture(t) {
   const migrations=readdirSync('prisma/migrations', { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   assert.equal(migrations[25],'20261216000000_session_revocation_and_throttling');
+  await upgrade81(db,connectionString,migrations);
   await db.query('CREATE DATABASE fresh');
   const fresh=new pg.Client({connectionString:connectionString.replace('/postgres','/fresh')});
   await fresh.connect();
@@ -96,8 +98,8 @@ export async function fixture(t) {
     await copy.connect();
     try {
       await assertCatalog(copy);
-      for (const table of ['CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
-        const sql='SELECT id FROM "'+table+'" ORDER BY id';
+      for (const table of ['Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
+        const sql='SELECT * FROM "'+table+'" ORDER BY id';
         assert.deepEqual((await copy.query(sql)).rows,(await db.query(sql)).rows);
       }
       await assert.rejects(copy.query('DELETE FROM "Activation"'),/immutable/);

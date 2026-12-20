@@ -59,7 +59,19 @@ export default function Billing() {
         five minutes.
       </p>
       <nav className="flex flex-wrap gap-2">
-        {['payments', 'refunds', 'exceptions', 'events', 'audit'].map((v) => (
+        {[
+          'payments',
+          'refunds',
+          'exceptions',
+          'events',
+          'subscriptions',
+          'trials',
+          'collections',
+          'changes',
+          'holds',
+          'settlement',
+          'audit',
+        ].map((v) => (
           <button
             className={button + ' capitalize ' + (view === v ? 'bg-emerald-900 text-white' : 'bg-white')}
             key={v}
@@ -81,6 +93,17 @@ export default function Billing() {
         <button className={button}>Search or refresh</button>
       </form>
       <p role="status">{notice}</p>
+      {data?.metrics?.map((m) => (
+        <p key={m} className="rounded-lg bg-emerald-50 p-4">
+          {m}
+        </p>
+      ))}
+      {view === 'settlement' && (
+        <p>
+          Stripe test observations in minor units. Payout status requires independent bank reconciliation. Match
+          payout members to balance references.
+        </p>
+      )}
       {data?.totals.map((t) => (
         <p key={t.currency} className="rounded-lg bg-emerald-100 p-4 font-semibold">
           All {t.currency} captures {t.captured} &middot; Refunded {t.refunded}
@@ -91,7 +114,7 @@ export default function Billing() {
         <article key={r.id} className="space-y-4 rounded-xl border bg-white p-5">
           <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
             {Object.entries(r)
-              .filter(([, v]) => v != null)
+              .filter(([, v]) => v != null && typeof v !== 'object')
               .map(([k, v]) => (
                 <div key={k}>
                   <dt className="font-semibold capitalize">{k}</dt>
@@ -119,6 +142,42 @@ export default function Billing() {
               </button>
             ))}
           </div>
+          {r.trial && data.owner && (
+            <div className="space-y-2">
+              <p>
+                Compare trial grants before authorizing replacement by verified paid access. {r.trial.description}
+              </p>
+              <button
+                disabled={busy}
+                className={button}
+                onClick={() => act('reviewTrial', r.checkout, { snapshot: r.trial.hash })}
+              >
+                Approve reviewed trial conversion
+              </button>
+            </div>
+          )}
+          {r.editor?.allowed && <Change row={r} data={data} act={act} busy={busy} />}
+          {view === 'subscriptions' && data.owner && r.state !== 'STOPPED' && (
+            <form
+              className="flex flex-wrap gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                act('stopNow', r.id, { reason: new FormData(e.currentTarget).get('reason') });
+              }}
+            >
+              <input
+                required
+                name="reason"
+                className={field}
+                maxLength={128}
+                placeholder="Reason for immediate stop"
+                aria-label="Reason for immediate stop"
+              />
+              <button className={button} disabled={busy}>
+                Stop paid modules immediately
+              </button>
+            </form>
+          )}
           {r.verified && view === 'payments' && (
             <form
               className="flex flex-wrap gap-2"
@@ -162,5 +221,91 @@ export default function Billing() {
         </button>
       </div>
     </main>
+  );
+}
+
+function Change({ row: r, data, act, busy }) {
+  const { pricing: p, base } = r.editor;
+  return (
+    <details>
+      <summary className="cursor-pointer font-semibold">Propose a revised agreement</summary>
+      <form
+        className="mt-4 space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const lines = data.modules
+            .filter((m) => f.get(m.key) !== '')
+            .map((m) => ({ key: m.key, recurring: f.get(m.key) }));
+          act('propose', r.id, {
+            base,
+            lines,
+            interval: f.get('interval'),
+            packageVersionId: f.get('packageVersionId') || null,
+            recurringDiscount: f.get('discount'),
+            termsPolicyId: f.get('TERMS'),
+            taxPolicyId: f.get('TAX'),
+          });
+        }}
+      >
+        <p>
+          Enter tailored recurring prices in {p.currency}. Leave a module blank to exclude it. Setup is never
+          repeated. The customer must approve this offer before renewal.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <select aria-label="Package" className={field} name="packageVersionId">
+            <option value="">Custom</option>
+            {data.packages
+              .filter((v) => v.currency === p.currency)
+              .map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name} v{v.number}
+                </option>
+              ))}
+          </select>
+          <select className={field} name="interval" defaultValue={p.interval} aria-label="Interval">
+            <option>MONTHLY</option>
+            <option>ANNUAL</option>
+          </select>
+          {['TERMS', 'TAX'].map((k) => (
+            <select className={field} key={k} name={k} required aria-label={k}>
+              <option value="">Select {k}</option>
+              {data.policies
+                .filter((v) => v.kind === k && v.data.currency === p.currency)
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.data.name}
+                  </option>
+                ))}
+            </select>
+          ))}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {data.modules.map((m) => (
+            <label key={m.key}>
+              {m.label}
+              <input
+                name={m.key}
+                className={field + ' block w-full'}
+                defaultValue={p.items.find((l) => l.key === m.key)?.recurring}
+                inputMode="decimal"
+              />
+            </label>
+          ))}
+          <label>
+            Discount
+            <input
+              name="discount"
+              className={field + ' block w-full'}
+              required
+              defaultValue={p.recurring.discount}
+            />
+          </label>
+        </div>
+        <button className={button} disabled={busy}>
+          Send proposal to portal
+        </button>
+      </form>
+    </details>
   );
 }

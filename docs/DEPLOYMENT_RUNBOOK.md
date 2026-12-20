@@ -1,18 +1,18 @@
-# Coordinated Batch 76 deployment
+# Production release controls
 
-**Hold PR #76. Treat a merge into main as an immediate production release until the project owner proves otherwise.** This runbook grants no approval to merge, change settings, rotate credentials, migrate or deploy.
+Source integrates on main. Vercel tracks production at the original b1bda89 baseline with preview deployments disabled and All Deployments authentication retained. Verify these controls before publishing changes. Production branch updates can deploy automatically. This document grants no release authorization. See [development workflow](DEVELOPMENT.md). Rebuild the release inventory and rehearse every included migration before authorizing a new candidate.
 
-## Hosting evidence and open checks
+## Historical Batch 76 rehearsal only
 
 Use the exact reviewed Batch 76 checkout at `b5a5f0b41019d126ed08ada2cd95c081c6374a5f` for this release. The Batch 77 through 81 trees include additional gated migrations. Keep those out of the Batch 76 release.
 
-The authenticated CLI verified the expected repository, main production branch, automatic promotion and canonical origin `https://aldayaa.vercel.app`. After enabling [All Deployments authentication](https://vercel.com/docs/deployment-protection), anonymous static requests received Vercel authentication redirects on eight deployment URLs and six aliases. Review exceptions, automation grants and shareable links separately. All 13 shared entries were restricted to Production. Existing deployments keep their previous environment. Retire old credentials only with coordinated approval. The root [Vercel configuration](../vercel.json) disables Git deployments separately for batch-77-tenant-data-integrity, batch-78-commercial-entitlements, batch-79-commercial-quotations-onboarding and batch-80-platform-administration-activation. Retain all four rules during review. Independent Preview signing and limiter keys are configured. The hosted database, origin and trusted ingress are still pending.
+At the time of Batch 76 the authenticated CLI verified the expected repository, main production branch, automatic promotion and canonical origin `https://aldayaa.vercel.app`. After enabling [All Deployments authentication](https://vercel.com/docs/deployment-protection), anonymous static requests received Vercel authentication redirects on eight deployment URLs and six aliases. Review exceptions, automation grants and shareable links separately. All 13 shared entries were restricted to Production. Existing deployments keep their previous environment. Retire old credentials only with coordinated approval. The root [Vercel configuration](../vercel.json) disables Git deployments separately for batch-77-tenant-data-integrity, batch-78-commercial-entitlements, batch-79-commercial-quotations-onboarding and batch-80-platform-administration-activation. Retain all four rules during review. Independent Preview signing and limiter keys are configured. The hosted database, origin and trusted ingress are still pending.
 
 Use an empty isolated PostgreSQL 15+ project with distinct migration and runtime roles, TLS verification and synthetic fixtures. Rehearse the exact Batch 76 checkout first. Use separate disposable targets for later migration sets. Keep All Deployments protection and verify trusted IP forwarding only on a newly authorized protected staging deployment. Do not exercise historical deployments or reuse production credentials.
 
 Record pass/fail, revision, environment and reviewer. Check variable names and target scopes only. Keep values, cookies and raw logs out of reports.
 
-| Owner check before merge | Required evidence |
+| Owner check before release | Required evidence |
 | --- | --- |
 | Git and environments | Confirm repository, production branch, automatic builds, ignored build rules, protection of generated URLs, domain auto-assignment and any promotion gate. Verify preview, staging and production have separate databases, roles, JWT keys, limiter keys, origins and integration accounts. Check branch overrides. Never point a PR deployment at production data. |
 | Build and runtime | Confirm root directory, Next.js preset and any command overrides. Reproduce CI with `npm ci` (postinstall runs `prisma generate`), then `npm run build`. No migrations or seed in install/build. [Vercel supports Node 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions). Verify actual build and function versions satisfy `>=24.24.0 <25` and the lockfile installs cleanly. The local pin is 24.24.0. |

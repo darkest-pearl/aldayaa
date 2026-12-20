@@ -70,7 +70,7 @@ export async function changeGrants(tx, body, actorId, activation = false) {
     const state = { suspend: 'SUSPENDED', resume: 'ACTIVE', revoke: 'REVOKED' }[body.action];
     if (!state || state === grant.state) invalid('Invalid state change');
     if (state === 'ACTIVE') {
-      if (grant.source === 'SANDBOX') throw blocked();
+      if (['SANDBOX','RENEWAL'].includes(grant.source)) throw blocked();
       if (!['ACTIVE','DEMO'].includes(tenant.status) || !catalog.has(grant.moduleKey)) throw blocked();
       const parents = await tx.moduleGrant.findMany({ where: {
         restaurantId, state: 'ACTIVE', startsAt: { lte: grant.startsAt > now ? grant.startsAt : now },

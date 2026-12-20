@@ -1,3 +1,4 @@
+import { hold } from '../../../../lib/subscription';
 import { prisma } from '../../../../lib/prisma';
 import { approved, scope } from '../../../../lib/payment-boundary';
 import { signedEvent } from '../../../../lib/payment-adapter';
@@ -31,9 +32,20 @@ export async function POST(request) {
       return reply(400);
     }
     if (data)
-      await prisma.paymentProviderEvent.createMany({
-        data: [{ ...scope(c), ...data, status: 'QUEUED' }],
-        skipDuplicates: true,
+      await prisma.$transaction(async (tx) => {
+        const { riskCharge, ...event } = data;
+        if (riskCharge)
+          await hold(
+            tx,
+            c,
+            riskCharge,
+            event.eventType === 'charge.refunded' ? 'REFUND_ACCESS_REVIEW' : 'DISPUTE_REVIEW',
+            event.relatedEntityId
+          );
+        await tx.paymentProviderEvent.createMany({
+          data: [{ ...scope(c), ...event, status: 'QUEUED' }],
+          skipDuplicates: true,
+        });
       });
     return reply(204);
   } catch {

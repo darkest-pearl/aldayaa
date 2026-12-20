@@ -1,3 +1,4 @@
+import { nextBoundary, prorate } from '../src/lib/subscription.js';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -67,7 +68,15 @@ export async function billingTests(
       });
     assert.equal((await activate('SANDBOX')).status, 400);
     if (trial) await data(await activate('TRIAL'));
-    return { view, pay, agreementId, restaurantId, staff: { restaurantSlug: slug, email, password } };
+    return {
+      token,
+      change: (body) => request('customer', { body, cookie: token, ip: '198.51.100.' + n }),
+      view,
+      pay,
+      agreementId,
+      restaurantId,
+      staff: { restaurantSlug: slug, email, password },
+    };
   }
   let first, session, payment, attempt;
   await t.test('exact calendar boundaries, provider minimums and isolated checkout retry', async () => {
@@ -393,6 +402,243 @@ export async function billingTests(
         before
       );
       assert.equal((await trial.view()).billing.receipt.amount, '15.00');
+      if (mode === 'revoked') {
+        const row = (await data(await request('platform/billing?q=' + s.metadata.attempt, { cookie }))).rows[0];
+        const action = { action: 'reviewTrial', id: row.checkout, snapshot: row.trial.hash };
+        assert.equal((await send(action)).status, 403);
+        await financeAction(action, cookie);
+        await f.run();
+        assert.ok((await trial.view()).billing.subscription);
+      }
     });
   }
+  await t.test('anchored month ends, leap years and integer proration', () => {
+    const jan = new Date('2024-01-31T18:00:00Z');
+    const feb = nextBoundary(jan, 'MONTHLY');
+    assert.equal(nextBoundary(feb, 'MONTHLY', jan).toISOString(), '2024-03-31T18:00:00.000Z');
+    let anniversary = feb;
+    for (let i = 0; i < 4; i++) anniversary = nextBoundary(anniversary, 'ANNUAL', feb);
+    assert.equal(anniversary.getUTCDate(), 29);
+    assert.equal(prorate(999999999999999n, new Date(0), new Date(100), new Date(50)), 500000000000000n);
+  });
+  let account;
+  const current = async () => (await account.view()).billing.subscription;
+  const change = async (action, s = undefined, extra = {}) => {
+    s ||= await current();
+    return account.change({
+      action,
+      subscriptionId: s.id,
+      plan: action === 'acceptChange' ? s.proposal.id : (s.scheduled || s.current).id,
+      boundary: s.through,
+      confirm: true,
+      ...extra,
+    });
+  };
+  const tick = (time, offset = 0) =>
+    f.run({ FIXTURE_BILLING_TIME: new Date(Date.parse(time) + offset).toISOString() });
+  const query = async (view, q = '') =>
+    data(await request('platform/billing?view=' + view + '&q=' + q, { cookie: finance }));
+  const consent = async () => {
+    const setup = f.finish((await data(await change('consent'))).url);
+    await emit(setup.id, { type: 'checkout.session.completed' });
+    return setup;
+  };
+  const propose = async (interval, keys) => {
+    const s = await current();
+    await financeAction({
+      action: 'propose',
+      id: s.id,
+      base: s.current.id,
+      interval,
+      packageVersionId: null,
+      termsPolicyId: policies[3],
+      taxPolicyId: policies[4],
+      recurringDiscount: '1',
+      lines: keys.map((key) => ({ key, recurring: interval === 'ANNUAL' ? '25' : '6' })),
+    });
+    const draft = await current();
+    assert.equal(draft.current.id, s.current.id);
+    assert.equal(draft.proposal.pricing.interval, interval);
+    await data(await change('acceptChange', draft));
+    assert.equal((await current()).scheduled.id, draft.proposal.id);
+  };
+  await t.test('verified opt-in, cancellation, reversal and customer isolation', async () => {
+    account = await setup();
+    const cs = f.sessions.get((await data(await account.pay())).url.split('/').at(-1));
+    await emit(f.capture(cs).id);
+    await f.run();
+    const initial = await current();
+    assert.equal(initial.enabled, false);
+    assert.equal((await change('consent', initial, { amount: '15' })).status, 400);
+    assert.equal((await change('consent', (await first.view()).billing.subscription)).status, 403);
+    await consent();
+    assert.equal((await current()).enabled, false);
+    await f.run();
+    assert.equal((await current()).enabled, true);
+    await data(await change('cancelRenewal'));
+    assert.equal((await current()).state, 'ENDING');
+    await data(await change('reverseCancellation'));
+    assert.equal((await current()).enabled, true);
+    assert.ok((await query('subscriptions', initial.id)).rows[0].editor.allowed);
+    for (const v of ['trials', 'changes', 'holds']) await query(v);
+  });
+  await t.test('monthly invoice, competing scheduler, interrupted confirmation and concurrent retry', async () => {
+    const { through, id } = await current();
+    const invoice = async () => (await current()).invoices[0];
+    f.competing = true;
+    await tick(through);
+    assert.ok(await invoice());
+    assert.equal((await invoice()).attempts, 0);
+    f.competing = false;
+    f.invoiced = true;
+    await tick(through, 95000);
+    assert.equal((await invoice()).attempts, 0);
+    f.invoiced = false;
+    f.interrupt = true;
+    await tick(through, 190000);
+    assert.equal((await invoice()).state, 'CONFIRMING');
+    f.interrupt = false;
+    await Promise.all([tick(through, 300000), tick(through, 300000)]);
+    const paid = await invoice();
+    assert.equal(paid.amount, '5.00');
+    assert.equal(paid.state, 'PAID');
+    assert.equal(paid.pricing.setup.total, '0.00');
+    assert.equal(paid.start, through);
+    assert.equal((await current()).through, paid.end);
+    const pi = f.payments.get('pi_invoice_' + paid.id);
+    await emit(pi.id);
+    await emit(pi.id, { type: 'payment_intent.payment_failed' });
+    f.balances = [
+      {
+        id: 'txn_confirmed',
+        amount: 500,
+        fee: 25,
+        source: pi.latest_charge.id,
+        currency: 'aed',
+        status: 'available',
+      },
+      { id: 'txn_unknown', amount: 123, fee: 5, source: 'ch_unknown', currency: 'aed', status: 'available' },
+    ];
+    f.payouts = [
+      { id: 'po_contract', livemode: false, automatic: true, amount: 475, currency: 'aed', status: 'paid' },
+    ];
+    await tick(through, 350000);
+    assert.equal((await query('collections', id)).rows.length, 1);
+    assert.equal(
+      (await query('settlement', 'txn_confirmed')).rows.find((r) => r.kind === 'BALANCE').feeMinor,
+      '25'
+    );
+    assert.equal((await query('settlement', 'PAYOUT')).rows[0].status, 'paid');
+    assert.ok((await query('exceptions', 'UNMATCHED_BALANCE')).rows.length);
+    for (const name of [
+      'RenewalPeriod',
+      'RenewalCapture',
+      'SubscriptionRevision',
+      'SubscriptionEvent',
+      'SettlementObservation',
+    ])
+      await assert.rejects(db.query('DELETE FROM "' + name + '"'), /immutable/);
+  });
+  await t.test('approved upgrade, annual failure, grace, method recovery and monthly downgrade', async () => {
+    await propose('ANNUAL', ['WEBSITE', 'MENU', 'GALLERY']);
+    const s = await current();
+    f.decline = true;
+    await tick(s.through);
+    const grace = await current();
+    assert.equal(grace.state, 'GRACE');
+    assert.equal(grace.through, s.through);
+    assert.equal(grace.invoices[0].amount, '74.00');
+    await tick(s.through, 86400000);
+    assert.equal((await current()).invoices[0].attempts, 2);
+    await tick(s.through, 3 * 86400000);
+    assert.equal((await current()).state, 'PAST_DUE');
+    f.decline = false;
+    await consent();
+    await tick(s.through, 3 * 86400000 + 1000);
+    const annual = await current();
+    assert.equal(annual.current.pricing.interval, 'ANNUAL');
+    assert.equal(annual.invoices[0].issued, true);
+    assert.equal(new Date(annual.through).getUTCFullYear(), new Date(s.through).getUTCFullYear() + 1);
+    await propose('MONTHLY', ['WEBSITE']);
+    await tick(annual.through);
+    const monthly = await current();
+    assert.equal(monthly.current.pricing.items.length, 1);
+    assert.equal(monthly.invoices.length, 3);
+    assert.equal(monthly.invoices[0].start, annual.through);
+    assert.equal((await rows('SELECT * FROM "RenewalPeriod"')).length, 3);
+  });
+  await t.test('customer documents in Chromium, durable dispute hold and controlled immediate stop', async () => {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const [name, value] = account.token.split('=');
+      await page
+        .context()
+        .addCookies([{ name, value, url: f.origin.replace('http:', 'https:'), httpOnly: true, secure: true }]);
+      await page.goto(f.origin + '/customer');
+      await page.getByText('Service invoices', { exact: true }).waitFor({ timeout: 6000 });
+      await page.locator('details').filter({ hasText: 'Download invoice' }).first().locator('summary').click();
+      const download = page.waitForEvent('download', { timeout: 5000 });
+      await page.getByText('Download invoice (JSON)').first().click();
+      assert.match((await download).suggestedFilename(), /^service-.*json$/);
+    } finally {
+      await browser.close();
+    }
+    const s = await current();
+    const pi = f.payments.get('pi_invoice_' + s.invoices[0].id);
+    const charge = pi.latest_charge.id;
+    await emit('dp_review', {
+      type: 'charge.dispute.created',
+      fields: { data: { object: { id: 'dp_review', charge } } },
+    });
+    await tick(s.through);
+    assert.equal((await current()).invoices.length, 3);
+    assert.ok((await query('holds', charge)).rows.length);
+    const stop = { action: 'stopNow', id: s.id, reason: 'Dispute review' };
+    assert.equal((await send(stop)).status, 403);
+    await financeAction(stop, cookie);
+    assert.equal((await current()).state, 'STOPPED');
+    assert.equal(
+      (await rows('SELECT status FROM "Restaurant" WHERE id=$1', account.restaurantId))[0].status,
+      'ACTIVE'
+    );
+  });
+
+  await t.test('expired paid modules require renewed capture and fresh authorization', async () => {
+    account = await setup();
+    const hosted = f.sessions.get((await data(await account.pay())).url.split('/').at(-1));
+    const staff = account.staff;
+    const checkMenu = (token) =>
+      request('restaurant-admin/menu/categories?restaurantSlug=' + staff.restaurantSlug, { cookie: token });
+    await db.query(`CREATE FUNCTION short_paid() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN NEW."endsAt"=NEW."startsAt"+interval '2 seconds';RETURN NEW;END $$;
+      CREATE TRIGGER short_paid BEFORE INSERT ON "ServicePeriod" FOR EACH ROW EXECUTE FUNCTION short_paid();
+      CREATE FUNCTION short_grant() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN NEW."expiresAt"=NEW."startsAt"+interval '2 seconds';RETURN NEW;END $$;
+      CREATE TRIGGER short_grant BEFORE INSERT ON "ModuleGrant" FOR EACH ROW WHEN (NEW.source='SANDBOX') EXECUTE FUNCTION short_grant();`);
+    try {
+      await emit(f.capture(hosted).id);
+      await f.run();
+    } finally {
+      await db.query(
+        'DROP TRIGGER short_paid ON "ServicePeriod";DROP FUNCTION short_paid();DROP TRIGGER short_grant ON "ModuleGrant";DROP FUNCTION short_grant()'
+      );
+    }
+    const token = await login(staff, '198.51.100.87');
+    await db.query('SELECT pg_sleep(2.1)');
+    assert.equal((await checkMenu(token)).status, 403);
+    const s = await current();
+    assert.equal(s.state, 'EXPIRED');
+    await consent();
+    assert.equal((await checkMenu(token)).status, 403);
+    await f.run();
+    const resumed = await current();
+    assert.equal(resumed.invoices[0].issued, true);
+    assert.ok(resumed.invoices[0].start > s.through);
+    assert.equal((await checkMenu(token)).status, 200);
+    await data(await change('cancelRenewal'));
+    await tick(resumed.through);
+    assert.equal((await current()).state, 'CANCELLED');
+    assert.equal((await current()).invoices.length, 1);
+  });
 }

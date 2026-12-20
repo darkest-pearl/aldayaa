@@ -1,3 +1,4 @@
+import { clearForAccess, nextBoundary } from './subscription.js';
 import { databaseTime } from './database-time.js';
 import { isDeepStrictEqual as equal } from 'node:util';
 import { graph } from './module-policy.js';
@@ -6,14 +7,7 @@ import { minor } from './money.js';
 import { approved, check, scope } from './payment-boundary.js';
 import { supported } from './payment-adapter.js';
 
-export function periodEnd(start, interval) {
-  check(['MONTHLY', 'ANNUAL'].includes(interval));
-  const end = new Date(start);
-  const month = end.getUTCMonth() + (interval === 'MONTHLY' ? 1 : 12);
-  end.setUTCMonth(month + 1, 0);
-  end.setUTCDate(Math.min(start.getUTCDate(), end.getUTCDate()));
-  return end;
-}
+export const periodEnd = nextBoundary;
 
 // Caller holds the lead lock. The immutable snapshot supplies both labels and prices.
 async function readiness(tx, c, agreementId, customerId, revisionId) {
@@ -107,6 +101,13 @@ async function readiness(tx, c, agreementId, customerId, revisionId) {
   const expected = minor(p.firstPeriod, currency);
   check(supported(currency, expected));
   const grants = await tx.moduleGrant.findMany({ where: { restaurantId, moduleKey: { in: modules } }, take: 101 });
+  const reviewed =
+    trial &&
+    (await tx.commercialAudit.findFirst({
+      where: { restaurantId, action: 'BILLING_TRIAL_REVIEW', subject: agreementId },
+      orderBy: { createdAt: 'desc' },
+    }));
+  const approvedTrial = reviewed && equal(reviewed.detail.snapshot, trialSnapshot(grants));
   check(
     grants.length <= 100 &&
       grants.length === (trial?.modules.length || 0) &&
@@ -114,9 +115,10 @@ async function readiness(tx, c, agreementId, customerId, revisionId) {
         (g) =>
           g.source === 'TRIAL' &&
           trial?.modules.includes(g.moduleKey) &&
-          g.actorId === trial.actorId &&
-          ['ACTIVE', 'EXPIRED'].includes(g.state) &&
-          +g.expiresAt === +trial.expiresAt
+          (approvedTrial ||
+            (g.actorId === trial.actorId &&
+              ['ACTIVE', 'EXPIRED'].includes(g.state) &&
+              +g.expiresAt === +trial.expiresAt))
       ) &&
       (!trial || trial.modules.every((k) => grants.some((g) => g.moduleKey === k)))
   );
@@ -185,6 +187,7 @@ export async function fulfill(db, id) {
       !(await tx.refundRequest.count({ where: { paymentId: id, state: { notIn: ['FAILED', 'REJECTED'] } } })),
       'REFUND_ACCESS_REVIEW'
     );
+    await clearForAccess(tx, c, id);
     const { restaurantId, modules } = i;
     const now = await databaseTime(tx);
     const end = periodEnd(now, i.interval);
@@ -196,7 +199,9 @@ export async function fulfill(db, id) {
       where: { restaurantId },
       data: { enabledFeatures: JSON.stringify([...new Set([...preferences, ...modules])]) },
     });
-    const replaced = grants.filter((g) => g.state === 'ACTIVE' && g.expiresAt > now).map((g) => g.id);
+    const replaced = grants
+      .filter((g) => ['ACTIVE', 'SUSPENDED'].includes(g.state) && (!g.expiresAt || g.expiresAt > now))
+      .map((g) => g.id);
     await tx.moduleGrant.updateMany({ where: { id: { in: replaced }, restaurantId }, data: { state: 'REVOKED' } });
     await tx.moduleGrant.createMany({
       data: modules.map((moduleKey) => ({
@@ -225,4 +230,18 @@ export async function fulfill(db, id) {
       },
     });
   });
+}
+
+export function trialSnapshot(rows) {
+  return rows
+    .map((g) => [
+      g.id,
+      g.state,
+      g.actorId,
+      g.moduleKey,
+      g.startsAt.toISOString(),
+      g.expiresAt?.toISOString() || null,
+      g.updatedAt.toISOString(),
+    ])
+    .sort((a, b) => a[0].localeCompare(b[0]));
 }

@@ -147,10 +147,10 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/admin/users/[id]` | DELETE · Ungrouped demo ADMIN | Account / platform | - |
 | `/api/admin/users` | GET · Ungrouped demo ADMIN | Account / platform | - |
 | `/api/admin/users` | POST · Ungrouped demo ADMIN | Account / platform | - |
-| `/api/commercial/webhook` | POST · Stripe test signature, 64 KiB | Verified sandbox events | - |
+| `/api/commercial/webhook` | POST · Stripe test signature, 64 KiB, durable risk holds | Verified sandbox events | - |
 | `/api/contact` | POST · Public | CONTACT_WHATSAPP | Limit contact |
-| `/api/customer` | GET · Verified customer, current revision | Commercial identity, application, offer, agreement, status or owner redemption | - |
-| `/api/customer` | POST · Single-use verification or scoped decision, sandbox checkout, logout | Commercial identity, application, offer, agreement, status or owner redemption | Limit commercialRequest |
+| `/api/customer` | GET · Verified customer, current revision and scoped invoice history | Commercial identity, application, offer, agreement, status or owner redemption | - |
+| `/api/customer` | POST · Single-use verification or scoped decision, sandbox checkout, renewal consent, changes, cancellation, logout | Commercial identity, application, offer, agreement, status or owner redemption | Limit commercialRequest |
 | `/api/gallery/categories/[id]` | PUT · ADMIN, MANAGER | GALLERY | - |
 | `/api/gallery/categories/[id]` | DELETE · ADMIN, MANAGER | GALLERY | - |
 | `/api/gallery/categories` | GET · ADMIN, MANAGER, SUPPORT | GALLERY | - |
@@ -177,8 +177,8 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/orders/tenant-cancel` | POST · Public | ONLINE_ORDERING | ONLINE_ORDERING · Limit cancellation |
 | `/api/orders/tenant-track` | POST · Public | ONLINE_ORDERING | ONLINE_ORDERING · Limit tracking |
 | `/api/orders/track` | POST · Public | ONLINE_ORDERING | Limit tracking |
-| `/api/platform/billing` | GET · MFA + FINANCE or OWNER, recent MFA for writes, OWNER approval | Sandbox finance | - |
-| `/api/platform/billing` | POST · MFA + FINANCE or OWNER, recent MFA for writes, OWNER approval | Sandbox finance | Limit commercialRequest |
+| `/api/platform/billing` | GET · MFA + FINANCE or OWNER, recent MFA for writes, OWNER refund approval, trial review and immediate stops | Sandbox finance | - |
+| `/api/platform/billing` | POST · MFA + FINANCE or OWNER, recent MFA for writes, OWNER refund approval, trial review and immediate stops | Sandbox finance | Limit commercialRequest |
 | `/api/platform/commercial` | GET · MFA + catalog, owner for grants | Catalog control | - |
 | `/api/platform/commercial` | POST · MFA + catalog, owner for grants | Catalog control | - |
 | `/api/platform/demo-profile/reset` | POST · Demo ADMIN, explicit DEMO for grouped operators | Platform | - |

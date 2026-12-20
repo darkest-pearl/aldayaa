@@ -1,6 +1,16 @@
 # Administrator operating manual
 
-These procedures cover the Batch 81 review build. Use synthetic operators and isolated recipients until the [release gates](RELEASE_ACCEPTANCE_CRITERIA.md) are signed off.
+These procedures cover the Batch 82 review build. Use synthetic operators and isolated recipients until the [release gates](RELEASE_ACCEPTANCE_CRITERIA.md) are signed off.
+
+## Subscription operations
+
+Finance and owners use Billing. Search by exact subscription or restaurant ID, inspect the paid boundary, next charge, current modules and changes. Compare trials, collections, refund requests, holds, events and settlement rows. Check Customers for onboarding and paid-through status. Reauthenticate with MFA within five minutes before financial actions.
+
+Propose tailored module prices for an available package or custom selection. Select effective terms, tax and interval. Customers see the proposal in their verified portal and must accept the full revision. Inspect the next invoice and grant dates after renewal. Changes never rewrite prior documents. For failed renewals direct the customer to the verified portal and hosted method replacement. Never request payment details or access codes.
+
+Owners may approve conversion of a reviewed altered trial only after checking the original capture, tenant and every affected grant. Approval binds the exact grant snapshot. Manual conflicts require separate remediation. An owner may immediately stop paid modules with a reason. Review outstanding work and any in-flight collection first. Customer cancellation normally ends at the paid boundary and can be reversed before expiry.
+
+Do not pause a restaurant on a collection failure. Honor existing orders and reservations. Use the scoped owner archive to read prior records, contact guests through approved channels and arrange fulfillment or a documented handoff. Stop accepting new work on expired modules. Keep any remaining authorized access intact. Do not use a commercial login for tenant operations. Follow the [financial runbook](PAYMENT_INTEGRATION_81.md#batch-82-contract) for discrepancies.
 
 ## Permissions matrix
 

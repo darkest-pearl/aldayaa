@@ -1,6 +1,12 @@
 # Release acceptance criteria
 
-**Commercial release remains blocked.** Passing a batch review permits code review only. Record the tested revision, environment, evidence and accountable reviewer for each open gate.
+**Commercial release remains blocked.** Source integration remains separate from release authorization. Record the tested revision, environment, evidence and accountable reviewer for each open gate.
+
+## Batch 82 verification
+
+Require the [integration workflow](DEVELOPMENT.md) and [sandbox procedures](PAYMENT_INTEGRATION_81.md#batch-82-contract). Reproduce migration on empty and upgraded databases, preserve paid identities, compare restored rows, and exercise the customer and finance portals. Prove the initial payment cannot authorize renewal. Require a separate capture for each period through month-end, leap-year, concurrency, interruption, failed retry, withdrawal, replacement card, change, cancellation, dispute and trial review. Verify nonproduction grants disappear without the marker. Exercise delayed signed events, account and currency mismatches, stale sessions and MFA. Compare settlement observations to a merchant export and independent bank evidence before release.
+
+Contract tests alone leave merchant, legal, tax, policy, hosted role, delivery and operational acceptance open. Do not promote main.
 
 ## Reproduce the branch checks
 
