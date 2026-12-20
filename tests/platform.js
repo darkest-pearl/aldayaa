@@ -179,7 +179,12 @@ export async function testPlatform(t, { db, request, login, admin, passwordHash,
         await page.goto(origin + '/platform-admin/' + path);
         await page.getByRole('button', { name: label, exact: true }).waitFor({ timeout: 7000 });
         assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
-        if (width > 500) await page.locator('summary').last().click();
+        if (width > 500) {
+          await page.locator('summary').last().click();
+          const nav = await page.locator('header nav').boundingBox();
+          const account = await page.getByText('platform@example.invalid', { exact: true }).first().boundingBox();
+          assert.ok(nav.y > account.y + account.height);
+        }
         await page.screenshot({ path: join(tmpdir(), 'aldayaa-80-' + width + '.png') });
       }
     } finally {

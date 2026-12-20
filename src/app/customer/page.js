@@ -51,7 +51,7 @@ export default function Customer() {
         {data && <button disabled={busy} onClick={() => act({ action: 'logout' })}>Sign out</button>}
       </header>
       {message && <p role="status" className="rounded-lg bg-white p-4">{message}</p>}
-      {!data && !busy && <form className="space-y-5 rounded-xl bg-white p-6 shadow-sm" onSubmit={event => {
+      {!data && !busy && <form method="post" className="space-y-5 rounded-xl bg-white p-6 shadow-sm" onSubmit={event => {
         event.preventDefault();
         const values = Object.fromEntries(new FormData(event.currentTarget));
         event.currentTarget.reset();
@@ -69,7 +69,7 @@ export default function Customer() {
       {data && <>
         <p className="text-sm print:hidden">Application for {data.application.business} &middot; {data.application.email}</p>
         <QuoteSheet quote={data} />
-        {data.state === 'ISSUED' && <form className="space-y-4 rounded-xl bg-white p-6 print:hidden" onSubmit={e => {
+        {data.state === 'ISSUED' && <form method="post" className="space-y-4 rounded-xl bg-white p-6 print:hidden" onSubmit={e => {
           e.preventDefault();
           act({ action: 'accept', revisionId: data.revision.id, confirm: true });
         }}>

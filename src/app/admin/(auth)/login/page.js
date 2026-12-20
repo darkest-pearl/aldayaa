@@ -43,7 +43,7 @@ export default function AdminLogin() {
       <div className="w-full max-w-lg space-y-6">
         <AdminPageHeader title="Admin login" description="Enter your administrator credentials." />
         <AdminCard>
-          <form className="space-y-4" onSubmit={submit}>
+          <form method="post" className="space-y-4" onSubmit={submit}>
             <div className="space-y-2">
               <label className="text-sm font-semibold text-neutral-800" htmlFor="email">Email</label>
               <input

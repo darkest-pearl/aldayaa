@@ -63,7 +63,7 @@ export default function Recovery() {
         </select>
       </label>
       {purpose !== 'OPERATOR' && !result.seed && !result.updated && (
-        <form onSubmit={submit} className="space-y-4 rounded-xl bg-stone-100 p-5">
+        <form method="post" onSubmit={submit} className="space-y-4 rounded-xl bg-stone-100 p-5">
           <label className="block">
             Registered email
             <input className={input} name="email" type="email" required />
@@ -101,7 +101,7 @@ export default function Recovery() {
           </a>
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-4 rounded-xl border p-5" key={purpose}>
+        <form method="post" onSubmit={submit} className="space-y-4 rounded-xl border p-5" key={purpose}>
           <label className="block">
             Code from email
             <input

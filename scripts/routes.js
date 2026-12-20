@@ -17,7 +17,7 @@ const open = 'Public';
 const redirects = {
   '/admin': 'Redirect to /admin/dashboard',
   '/admin/gateway-leads': 'Redirect to /platform-admin/leads',
-  '/admin/login': 'Signed in to /admin/dashboard',
+  '/admin/login': 'Demo to /admin/dashboard, commercial operator to /platform-admin after MFA',
   '/r/[restaurantSlug]/admin/login': 'Signed in to tenant admin home',
 };
 
@@ -36,7 +36,8 @@ function page(path, source) {
   }
   if (path.startsWith('/admin')) {
     surface = 'Demo admin';
-    if (path !== '/admin/login') access = source.includes("admin.role !== 'ADMIN'") ? 'ADMIN' :
+    if (path === '/admin/users') access = 'Ungrouped demo ADMIN';
+    else if (path !== '/admin/login') access = source.includes("admin.role !== 'ADMIN'") ? 'ADMIN' :
       source.includes("['ADMIN', 'MANAGER']") ? 'ADMIN, MANAGER' : all;
   }
   if (path.startsWith('/platform-admin')) {
@@ -62,7 +63,9 @@ function api(path, source) {
     const method = body.match(/function (\w+)/)[1];
     const staff = body.includes('requireRestaurantStaff');
     let access;
-    if (path === '/api/security') access='Public request or scoped recovery credential plus existing MFA where enrolled';
+    if (path.startsWith('/api/admin/users')) access = 'Ungrouped demo ADMIN';
+    else if (path === '/api/platform/demo-profile/reset') access = 'Demo ADMIN, explicit DEMO for grouped operators';
+    else if (path === '/api/security') access='Public request or scoped recovery credential plus existing MFA where enrolled';
     else if (body.includes('requireOperator(')) access='MFA + '+(path.includes('gateway-leads')?'sales':
       path.endsWith('operations')?'view or action permission':path.endsWith('commercial')?'catalog, owner for grants':'quote permission by action');
     else if (path === '/api/customer') {

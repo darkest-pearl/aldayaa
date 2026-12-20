@@ -8,7 +8,7 @@ import {
 const root = process.cwd();
 
 function read(relativePath) {
-  return fs.readFileSync(path.join(root, relativePath), 'utf8');
+  return fs.readFileSync(path.join(root, relativePath), 'utf8').replaceAll('\r\n', '\n');
 }
 
 function assert(condition, message) {
@@ -433,6 +433,12 @@ function checkPlatformOperations() {
   for (const view of ['WEBSITE','SETTINGS','customers','operators','delivery','TAX','TERMS']) assertIncludes(placeholderSource,view,'Operational controls');
   const operations=read('src/app/api/platform/operations/route.js');
   assertIncludes(operations,'authorizeAdmin(tx','Operator revalidation');
+  for (const path of ['settings','gateway-website','operations','packages','quotations','customers']) {
+    assertIncludes(read('src/app/platform-admin/(protected)/'+path+'/page.js'),'await requireOperatorPage(', 'Server authorization for '+path);
+  }
+  for (const view of ['recovery','customer']) {
+    assertNotIncludes(read('src/app/'+view+'/page.js').replaceAll('<form method="post"', ''),'<form ', 'Never use a GET fallback for credentials');
+  }
   assertIncludes(read('src/app/api/platform/commercial/route.js'),"requireOperator(request, 'catalog')",'Catalog permission');
   assertIncludes(read('src/lib/auth.js'),'session.mfa !== true','Enrolled second factor');
   assertIncludes(read('src/lib/delivery.js'),'FOR UPDATE SKIP LOCKED','Concurrent worker claims');

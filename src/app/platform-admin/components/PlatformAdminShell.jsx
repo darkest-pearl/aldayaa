@@ -35,7 +35,7 @@ export default function PlatformAdminShell({ admin, children }) {
   return (
     <div className="min-h-screen bg-[#eef2f0] text-neutral-950">
       <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-[#10241f]/95 text-white backdrop-blur">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3">
+        <div className="mx-auto flex flex-wrap max-w-[1600px] items-center justify-between px-4 py-3">
           <div className="flex shrink-0 items-center gap-3">
             <button
               className="rounded-md border border-white/20 p-2 xl:hidden"
@@ -83,7 +83,7 @@ export default function PlatformAdminShell({ admin, children }) {
 
         {mobileOpen && (
           <div className="border-t border-white/10 bg-[#10241f] px-4 py-3 xl:hidden">
-            <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto text-sm">
+            <div className="flex [overflow-wrap:anywhere] max-h-[70vh] flex-col gap-2 overflow-y-auto text-sm">
               {links.map((link) => (
                 <Link
                   key={link.href}

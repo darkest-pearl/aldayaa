@@ -523,7 +523,7 @@ function EmptyState() {
 
 export default async function ClientRestaurantsRegistryPage({ searchParams: pendingSearchParams = {} }) {
   const admin = await getOperator(await cookies());
-  if (!admin) redirect('/admin/login');
+  if (!admin) redirect('/platform-admin');
   if (admin.role !== 'ADMIN') redirect('/admin/dashboard');
   const searchParams = await pendingSearchParams;
   const page = Math.min(500, Math.max(0, parseInt(searchParams.page, 10) || 0));

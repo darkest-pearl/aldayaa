@@ -14,7 +14,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 
 | URL | Access | Module or surface | Flags and behavior |
 | --- | --- | --- | --- |
-| `/admin/login` | Public | Account / platform | Signed in to /admin/dashboard |
+| `/admin/login` | Public | Account / platform | Demo to /admin/dashboard, commercial operator to /platform-admin after MFA |
 | `/admin/assisted-order` | ADMIN, MANAGER | WAITER_ASSISTED_ORDERING | WAITER_ASSISTED_ORDERING |
 | `/admin/dashboard` | ADMIN, MANAGER, SUPPORT | INSIGHTS, GALLERY for photo count | - |
 | `/admin/gallery` | ADMIN, MANAGER, SUPPORT | GALLERY | - |
@@ -27,7 +27,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/admin/reservations` | ADMIN, MANAGER, SUPPORT | RESERVATIONS | - |
 | `/admin/settings` | ADMIN | WEBSITE | - |
 | `/admin/tables` | ADMIN, MANAGER, SUPPORT | TABLE_QR_ORDERING | TABLE_QR_ORDERING |
-| `/admin/users` | ADMIN | Account / platform | - |
+| `/admin/users` | Ungrouped demo ADMIN | Account / platform | - |
 | `/admin` | ADMIN, MANAGER, SUPPORT | Account / platform | Redirect to /admin/dashboard |
 
 ## Commercial customer (1)
@@ -142,10 +142,10 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/admin/tables/[id]` | DELETE · ADMIN, MANAGER | TABLE_QR_ORDERING | TABLE_QR_ORDERING |
 | `/api/admin/tables` | GET · ADMIN, MANAGER, SUPPORT | TABLE_QR_ORDERING or limited WAITER_ASSISTED_ORDERING | TABLE_QR_ORDERING or limited waiter list for ADMIN/MANAGER with WAITER_ASSISTED_ORDERING |
 | `/api/admin/tables` | POST · ADMIN, MANAGER | TABLE_QR_ORDERING | TABLE_QR_ORDERING |
-| `/api/admin/users/[id]` | PUT · ADMIN | Account / platform | - |
-| `/api/admin/users/[id]` | DELETE · ADMIN | Account / platform | - |
-| `/api/admin/users` | GET · ADMIN | Account / platform | - |
-| `/api/admin/users` | POST · ADMIN | Account / platform | - |
+| `/api/admin/users/[id]` | PUT · Ungrouped demo ADMIN | Account / platform | - |
+| `/api/admin/users/[id]` | DELETE · Ungrouped demo ADMIN | Account / platform | - |
+| `/api/admin/users` | GET · Ungrouped demo ADMIN | Account / platform | - |
+| `/api/admin/users` | POST · Ungrouped demo ADMIN | Account / platform | - |
 | `/api/contact` | POST · Public | CONTACT_WHATSAPP | Limit contact |
 | `/api/customer` | GET · Verified customer, current revision | Commercial identity, application, offer, agreement, status or owner redemption | - |
 | `/api/customer` | POST · Single-use verification or scoped decision, logout | Commercial identity, application, offer, agreement, status or owner redemption | Limit commercialRequest |
@@ -177,7 +177,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/orders/track` | POST · Public | ONLINE_ORDERING | Limit tracking |
 | `/api/platform/commercial` | GET · MFA + catalog, owner for grants | Catalog control | - |
 | `/api/platform/commercial` | POST · MFA + catalog, owner for grants | Catalog control | - |
-| `/api/platform/demo-profile/reset` | POST · ADMIN | Platform | - |
+| `/api/platform/demo-profile/reset` | POST · Demo ADMIN, explicit DEMO for grouped operators | Platform | - |
 | `/api/platform/operations` | GET · MFA + view or action permission | Platform | - |
 | `/api/platform/operations` | POST · MFA + view or action permission | Platform | - |
 | `/api/platform/quotations` | GET · MFA + quote permission by action | Application review, quote versions, invitation and onboarding | - |
