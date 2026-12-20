@@ -56,3 +56,10 @@ body {
 button:disabled {
   @apply opacity-60 cursor-not-allowed;
 }
+@media print {
+  body:has(.quote-sheet) * { visibility: hidden; }
+  body:has(.quote-sheet) .quote-sheet, body:has(.quote-sheet) .quote-sheet * { visibility: visible; }
+  body:has(.quote-sheet) .quote-sheet { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none; border: none; }
+  body:has(.quote-sheet) *:not(:has(.quote-sheet), .quote-sheet, .quote-sheet *) { display: none !important; }
+  .quote-sheet tr { break-inside: avoid; }
+}

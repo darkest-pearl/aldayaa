@@ -131,6 +131,7 @@ export default function CommercialConsole() {
   return <div className="space-y-6 text-neutral-900">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-3xl font-semibold tracking-tight text-[#143a31]">Packages and access</h1>
+      <a className="text-sm font-semibold text-emerald-800 underline" href="/platform-admin/quotations">Quotations</a>
       <div className="flex gap-2">{['Packages', 'Restaurant access'].map((label, i) =>
         <button key={label} className={access === Boolean(i) ? primary : secondary} onClick={() => {
           setAccess(Boolean(i)); choose(null); setQuery({}); edit(null); notify('');

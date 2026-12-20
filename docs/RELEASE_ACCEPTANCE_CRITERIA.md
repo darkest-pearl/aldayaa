@@ -66,3 +66,11 @@ The isolated production build exercises 31 migrations, 8 unit tests, 27 integrat
 - **Reliability** requires agreed capacity and latency targets, bounded queries, representative load and failover tests, and proven restoration against agreed recovery objectives. Document incident ownership and alerts.
 - **Account security** requires MFA and secure self-service account recovery, including verified ownership, expiring single-use recovery and session revocation.
 - **Operations** require audited privileged actions, account recovery and key rotation drills, secret and PII redaction, retention and deletion policies, monitoring and support escalation. Get product and security sign-off on unresolved risks.
+
+## Batch 79 evidence and gates
+
+Run the above workflow against the exact head with 32 migrations, the generated [route matrix](ROUTE_INVENTORY.md), 8 unit tests, 67 hardening groups and 30 integration cases plus the parent suite. The production build contains 60 pages and 90 API paths with 148 HTTP handlers. Six Chromium journeys include a desktop draft, print media isolation, mobile access and decline. API checks cover invitation and offer expiry, replay, concurrent acceptance, supersession, tenant collision, retry and duplicate owner redemption. Synthetic invitations use only test-runner IPC.
+
+- Preserve the ordered 76 through 79 review stack and branch deployment suppression. Retain the production release hold.
+- Review [quote states](QUOTATIONS_AND_AGREEMENTS.md), operator roles, contact verification, identity recovery, delivery security, pricing, tax and terms before external use. Approve the accountable signer and accepted evidence.
+- Rehearse [recovery](ONBOARDING_RUNBOOK.md), owner activation and cancellation with independent synthetic accounts. Verify no paid grant or activation follows acceptance. Prove isolation, lock budgets, throttling and log redaction on the selected hosting stack.

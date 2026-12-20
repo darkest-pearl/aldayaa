@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "batch-77-tenant-data-integrity": false,
-      "batch-78-commercial-entitlements": false
+      "batch-78-commercial-entitlements": false,
+      "batch-79-commercial-quotations-onboarding": false
     }
   }
 }

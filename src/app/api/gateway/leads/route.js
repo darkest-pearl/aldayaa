@@ -74,7 +74,7 @@ export async function POST(request) {
       const selection = data.versionId ? await estimate(tx, data.versionId, data.extras) : await normalizeInterestedModules(tx, data.interestedModules);
       const interestedModules = data.versionId ? [selection.indicativePricing.name, ...selection.requestedModules]
         : selection.requestedModules;
-      return tx.gatewayLead.create({
+      const created = await tx.gatewayLead.create({
         data: {
           ...selection,
           restaurantName: cleanRequiredString(data.restaurantName),
@@ -91,6 +91,8 @@ export async function POST(request) {
           createdAt: true,
         },
       });
+      await tx.commercialAudit.create({ data: { subject: created.id, actorId: 'applicant', action: 'NEW', detail: {} } });
+      return { id: created.id, status: created.status };
     });
     return success({ lead }, { status: 201 });
   } catch (error) {

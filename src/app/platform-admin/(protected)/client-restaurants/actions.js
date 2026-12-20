@@ -1,10 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { checkOrigin } from '../../../../lib/request-policy';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../lib/password-policy';
+import { invite, deliveryReady, record } from '../../../../lib/commercial-identity';
 import { effectiveModules } from '../../../../lib/entitlements';
 import { getAdminFromRequest } from '../../../../lib/auth';
 import { FEATURE_KEYS } from '../../../../lib/features';
@@ -21,7 +22,6 @@ import {
 } from '../../../../lib/restaurants';
 import {
   RESTAURANT_STAFF_ROLES,
-  hashRestaurantStaffPassword,
   normalizeRestaurantStaffEmail,
 } from '../../../../lib/restaurant-staff-auth';
 
@@ -63,7 +63,6 @@ const ownerAccessSchema = z.object({
   restaurantId: z.string().min(1),
   name: z.string().trim().optional(),
   email: z.string().email(),
-  password: z.string().refine(validNewPassword, PASSWORD_GUIDANCE),
 });
 
 const STARTER_MENU_CATEGORIES = Object.freeze([
@@ -110,7 +109,10 @@ const STARTER_GALLERY_PHOTOS = Object.freeze([
   },
 ]);
 
-async function provision(admin, restaurantId, apply) {
+async function provision(admin, restaurantId, operation, apply) {
+  const incoming = await headers();
+  const origin = process.env.APP_ORIGIN || ('http://' + incoming.get('host'));
+  if (checkOrigin({ headers: incoming, url: origin })) redirectWithError('Invalid request origin.');
   const jar = await cookies();
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "AdminUser" WHERE id=${admin.id} FOR SHARE`;
@@ -120,7 +122,12 @@ async function provision(admin, restaurantId, apply) {
       const [restaurant] = await tx.$queryRaw`SELECT status FROM "Restaurant" WHERE id=${restaurantId} FOR UPDATE`;
       if (restaurant?.status !== 'ACTIVE') redirectWithError('Provisioning requires an active restaurant.');
     }
-    return apply(tx);
+    const result = await apply(tx);
+    if (operation) {
+      const id = restaurantId || result.id;
+      await record(tx, admin.id, id, operation, {}, id);
+    }
+    return result;
   });
 }
 
@@ -151,7 +158,7 @@ export async function createClientRestaurant(formData) {
     redirectWithError('A restaurant with this slug already exists.');
   }
 
-  const created = await provision(admin, null, (prisma) => prisma.restaurant.create({
+  const created = await provision(admin, null, 'REGISTRY_CREATED', (prisma) => prisma.restaurant.create({
     data: {
       name,
       slug: slugValidation.slug,
@@ -206,7 +213,7 @@ export async function initializeRestaurantBasics(formData) {
     redirectWithInitialization(`${restaurant.slug} already initialized`);
   }
 
-  await provision(admin, restaurant.id, async (prisma) => {
+  await provision(admin, restaurant.id, 'BASICS_INITIALIZED', async (prisma) => {
     if (!existingProfile) {
       await prisma.restaurantProfile.create({
         data: {
@@ -292,7 +299,7 @@ export async function provisionRestaurantStarterContent(formData) {
     redirectWithError('Initialize profile/settings before provisioning starter menu/gallery content.');
   }
 
-  const { createdMenu, createdGallery } = await provision(admin, restaurantId, async (prisma) => {
+  const { createdMenu, createdGallery } = await provision(admin, restaurantId, 'STARTER_CONTENT', async (prisma) => {
     const modules = await effectiveModules(prisma, restaurantId);
     if (!modules.has('MENU') && !modules.has('GALLERY')) redirectWithError('Grant menu or gallery access first.');
     const [existingMenuCategories, existingMenuItemCount, existingGalleryCategories, existingPhotoCount] =
@@ -410,11 +417,10 @@ export async function createTenantOwnerAccess(formData) {
     restaurantId: cleanRequiredField(formData.get('restaurantId')),
     name: cleanOptionalField(formData.get('name')) || undefined,
     email: normalizeRestaurantStaffEmail(formData.get('email')),
-    password: formData.get('password'),
   });
 
   if (!parsed.success) {
-    redirectWithError('Select a restaurant and enter a valid owner email and temporary password. ' + PASSWORD_GUIDANCE);
+    redirectWithError('Select a restaurant and enter a valid owner email.');
   }
 
   const restaurant = await prisma.restaurant.findUnique({
@@ -472,25 +478,22 @@ export async function createTenantOwnerAccess(formData) {
     redirectWithError('A staff user with this email already exists for this restaurant.');
   }
 
-  const passwordHash = await hashRestaurantStaffPassword(parsed.data.password);
-
-  await provision(admin, restaurant.id, async (prisma) => {
-    if (await prisma.restaurantUser.count({ where: { restaurantId: restaurant.id, role: 'OWNER' } })) {
-      redirectWithError('This restaurant already has an OWNER account.');
+  const revoke = formData.get('mode') === 'revoke';
+  if (!revoke && !deliveryReady(parsed.data.email)) redirectWithError('Secure delivery unavailable.');
+  await provision(admin, restaurant.id, null, async tx => {
+    if (await tx.restaurantUser.count({ where: { restaurantId: restaurant.id, role: 'OWNER' } }) ||
+        await tx.onboarding.findUnique({ where: { restaurantId: restaurant.id } })) {
+      redirectWithError('Review the existing owner or onboarding workflow.');
     }
-    await prisma.restaurantUser.create({
-      data: {
-        restaurantId: restaurant.id,
-        name: parsed.data.name || null,
-        email: parsed.data.email,
-        passwordHash,
-        role: RESTAURANT_STAFF_ROLES.OWNER,
-        isActive: true,
-      },
-    });
-
+    if (revoke) {
+      await tx.commercialInvite.updateMany({ where: { restaurantId: restaurant.id, purpose: 'OWNER', usedAt: null, revokedAt: null },
+        data: { revokedAt: new Date() } });
+      await record(tx, admin.id, restaurant.id, 'OWNER_INVITATIONS_REVOKED', {}, restaurant.id);
+    } else {
+      await invite(tx, { purpose: 'OWNER', restaurantId: restaurant.id, recipient: parsed.data.email,
+        subject: restaurant.id, actorId: admin.id });
+    }
   });
-
   revalidatePath('/platform-admin/client-restaurants');
-  redirectWithOwner(`${restaurant.slug} owner access created`);
+  redirectWithOwner(revoke ? 'Owner invitations revoked' : 'Owner invitation issued');
 }

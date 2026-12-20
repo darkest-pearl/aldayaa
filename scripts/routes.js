@@ -24,6 +24,7 @@ const redirects = {
 function page(path, source) {
   let surface = 'Gateway';
   let access = open;
+  if (path === '/customer') { surface = 'Commercial customer'; access = 'Public shell, verified session for private data'; }
   if (path.startsWith('/public')) surface = 'Demo public';
   if (path.startsWith('/r/')) {
     surface = path.includes('/admin') ? 'Tenant admin' : 'Tenant public';
@@ -60,7 +61,9 @@ function api(path, source) {
     const method = body.match(/function (\w+)/)[1];
     const staff = body.includes('requireRestaurantStaff');
     let access;
-    if (staff) {
+    if (path === '/api/customer') {
+      access = method === 'GET' ? 'Verified customer, current revision' : 'Single-use verification or scoped decision, logout';
+    } else if (staff) {
       access = body.includes('requireRestaurantStaffOwnerAccess') ? 'OWNER' :
         /write: true|!isRestaurantStaffWriteRole/.test(body) ? 'OWNER, MANAGER' : tenant;
       if (method !== 'GET') assert.ok(!access.includes('SUPPORT'), path);
@@ -104,6 +107,8 @@ function capability(path, access) {
     if (path.startsWith('/api/')) assert.equal(routeOperation(path, access.split(' ')[0]), name, path);
     return name === 'overview' ? 'Account, INSIGHTS for summaries' : operations[name];
   }
+  if (path === '/customer' || path === '/api/customer') return 'Commercial identity, application, offer, agreement, status or owner redemption';
+  if (path === '/api/platform/quotations' || path === '/platform-admin/quotations') return 'Application review, quote versions, invitation and onboarding';
   if (path === '/api/platform/commercial' || path === '/platform-admin/packages') return 'Catalog control';
   if (path === '/platform-admin/client-restaurants') return 'Provisioning, MENU / GALLERY for starter content';
   if (path.startsWith('/platform-admin') || path.startsWith('/api/platform')) return 'Platform';
@@ -128,7 +133,7 @@ const lines = [
   'Demo and platform admin use the platform cookie. Missing or revoked sessions redirect to /admin/login. Platform role failures and restricted demo pages redirect to /admin/dashboard. Public tenant routes require ACTIVE status or the canonical DEMO. PAUSED permits read-only OWNER history and denies other staff and customer access. ARCHIVED denies tenant access. Roles below apply to active restaurants. Staff failures redirect to /r/[restaurantSlug]/admin/login. Staff and demo sessions are separate. Tenant APIs require a matching slug. Authentication failures return 401 or 403.', '',
   'GET /api/restaurant-admin/orders and GET /api/restaurant-admin/inventory/movements return up to 50 records. Pass the returned next value as before to load older records. Order status and context filter every page. Counts, dates and text search cover loaded orders. Movement history accepts itemId.', '',
   '[Module policy and dependencies](COMMERCIAL_ACCESS.md) apply to each operation below. Flags show checks in the entry point or its local helpers. A dash means no explicit flag or special behavior found there. QR flags apply to table context only. Public tenant tracking and cancellation require slug, reference and phone. Demo customer order tracking and cancellation require reference and phone via POST. Demo reservation cancellation also requires phone. Login, logout and authenticated mutations require the configured origin. Limit names map to src/lib/request-policy.js.', '',
-  'The client restaurant registry also exposes four ADMIN-checked server actions for creation, initialization, starter content and first owner setup. They have no standalone REST paths.', '',
+  'The client restaurant registry also exposes four ADMIN-checked server actions for creation, initialization, starter content and first owner invitations. Customer POST supports exchange and owner redemption with a single-use code, explicit acceptance or decline with a session, and logout. Exact origin, commercialRequest and separate commercialAccess or commercialDecision budgets apply. They have no standalone REST paths.', '',
 ];
 for (const [title, rows] of [...pages, ['API', endpoints]]) {
   lines.push('## ' + title + ' (' + rows.length + ')', '', '| URL | Access | Module or surface | Flags and behavior |', '| --- | --- | --- | --- |');

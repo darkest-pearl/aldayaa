@@ -1789,11 +1789,11 @@ function checkRestaurantStaffAuthSchemaBoundary() {
 
   assertIncludes(page, 'tenant admin access status', 'Client restaurant registry tenant admin access status copy');
   assertIncludes(page, 'tenantOwnerCount', 'Client restaurant registry tenant owner count');
-  assertIncludes(page, 'Create first owner access', 'Client restaurant registry first owner button');
+  assertIncludes(page, 'Invite first owner', 'Client restaurant registry first owner button');
   assertIncludes(page, 'Tenant admin login', 'Client restaurant registry tenant admin login link');
   assertIncludes(page, "OWNER {restaurant.tenantOwnerCount > 0 ? 'created' : 'missing'}", 'Client restaurant registry owner created/missing status');
-  assertIncludes(page, "Auth {restaurant.tenantOwnerCount > 0 ? 'ready' : 'pending'}", 'Client restaurant registry auth ready/pending status');
-  assertIncludes(page, 'Operational modules pending', 'Client restaurant registry operational modules pending status');
+  assertIncludes(page, "Auth {restaurant.tenantOwner?.isActive && restaurant.status === 'ACTIVE' ? 'ready' : 'pending'}", 'Client restaurant registry auth ready/pending status');
+  assertIncludes(page, 'Review module access', 'Client restaurant registry operational modules pending status');
   assertNotIncludes(page, 'Admin access blocked', 'Client restaurant registry should not always show admin blocked');
   assertIncludes(page, 'restaurant.hasProfile && restaurant.hasSettings', 'Client restaurant owner creation initialized-only UI guard');
   assertIncludes(page, 'restaurant.slug !== DEMO_RESTAURANT_SLUG', 'Client restaurant owner creation non-demo UI guard');
@@ -1807,12 +1807,12 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertIncludes(ownerAction, 'prisma.restaurantProfile.findUnique', 'Tenant owner creation requires profile');
   assertIncludes(ownerAction, 'prisma.restaurantSettings.findUnique', 'Tenant owner creation requires settings');
   assertIncludes(action, 'z.string().email()', 'Tenant owner creation validates email');
-  assertIncludes(action, 'password: z.string().refine(validNewPassword, PASSWORD_GUIDANCE)', 'Tenant owner creation validates password length');
-  assertIncludes(ownerAction, 'hashRestaurantStaffPassword', 'Tenant owner creation hashes password');
+  assertNotIncludes(page, 'Temporary password', 'No administrator password setup');
+  assertIncludes(ownerAction, 'await invite(tx', 'First owner uses secure invitation');
   assertIncludes(ownerAction, 'prisma.restaurantUser.count', 'Tenant owner creation prevents duplicate owner');
   assertIncludes(ownerAction, 'role: RESTAURANT_STAFF_ROLES.OWNER', 'Tenant owner creation creates OWNER role');
   assertIncludes(ownerAction, 'prisma.restaurantUser.findUnique', 'Tenant owner creation checks duplicate restaurant email');
-  assertIncludes(ownerAction, 'prisma.restaurantUser.create', 'Tenant owner creation creates RestaurantUser');
+  assertNotIncludes(ownerAction, 'restaurantUser.create', 'Owner redemption is separate');
   assertIncludes(ownerAction, 'redirectWithOwner', 'Tenant owner creation redirects with owner message');
   assertNotIncludes(action, 'prisma.adminUser.create', 'Tenant admin blocker should not create AdminUser');
   assertNotIncludes(ownerAction, 'prisma.adminUser', 'Tenant owner creation must not touch AdminUser');
@@ -4153,6 +4153,7 @@ function checkTenantAuditLoggingSecurityHardening() {
   scanDatabaseUrl('src');
   scanDatabaseUrl('prisma');
   const expectedDatabaseUrlFiles = new Set([
+    'src/lib/commercial-identity.js', // restrict synthetic delivery to the disposable loopback runner
     'src/app/api/gateway/leads/route.js',
     'src/app/platform-admin/(protected)/client-restaurants/page.js',
     'src/app/platform-admin/(protected)/page.js',
@@ -4317,7 +4318,8 @@ function checkProductionReadinessSecurityChecklist() {
   assertIncludes(nextConfig, 'Referrer-Policy', 'Batch 72 referrer policy header');
   assertIncludes(nextConfig, 'Permissions-Policy', 'Batch 72 permissions policy header');
   assertIncludes(nextConfig, 'X-Frame-Options', 'Batch 72 frame options header');
-  assertNotIncludes(nextConfig, 'Content-Security-Policy', 'Batch 72 should not add strict CSP');
+  assertIncludes(nextConfig, "frame-ancestors 'none'", 'Customer pages prohibit embedding');
+  assertIncludes(nextConfig, "value: 'no-referrer'", 'Customer navigation omits referrer');
 
   assert(!migrationDirs.some((migrationDir) => /batch.72|production.readiness|security.checklist|202606.*readiness/i.test(migrationDir)), 'Batch 72 should not add a Prisma migration');
   assertNotIncludes(packageJson, 'sentry', 'Batch 72 should not add Sentry dependency');
@@ -4872,7 +4874,7 @@ function checkGatewayLeadAdminManagement() {
 
   assertIncludes(collectionRoute, "await requireAdmin(request, ['ADMIN'])", 'Gateway lead collection API role guard');
   assertIncludes(collectionRoute, 'prisma.gatewayLead.findMany', 'Gateway lead collection API list query');
-  assertIncludes(collectionRoute, "orderBy: { createdAt: 'desc' }", 'Gateway lead collection API newest first');
+  assertIncludes(collectionRoute, "orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]", 'Gateway lead collection API newest first');
   assertIncludes(collectionRoute, 'searchParams.get', 'Gateway lead collection API filters');
   assertIncludes(collectionRoute, 'restaurantName', 'Gateway lead collection API restaurant search');
   assertIncludes(collectionRoute, 'contactName', 'Gateway lead collection API contact search');
@@ -4884,12 +4886,12 @@ function checkGatewayLeadAdminManagement() {
   assertIncludes(itemRoute, 'z.object', 'Gateway lead item API Zod schema');
   assertIncludes(itemRoute, 'status: z.enum(GATEWAY_LEAD_STATUSES)', 'Gateway lead status update validation');
   assertIncludes(itemRoute, 'updateSchema.safeParse', 'Gateway lead update validation usage');
-  assertIncludes(itemRoute, 'prisma.gatewayLead.update', 'Gateway lead status persistence');
+  assertIncludes(itemRoute, 'tx.gatewayLead.update', 'Gateway lead status persistence');
   assertNotIncludes(itemRoute, 'message:', 'Gateway lead item API message editing');
   assertNotIncludes(itemRoute, 'interestedModules:', 'Gateway lead item API module editing');
 
   assertIncludes(adminClient, '/api/admin/gateway-leads', 'Gateway lead admin UI API usage');
-  assertIncludes(adminClient, 'Total leads', 'Gateway lead admin total count');
+  assertIncludes(adminClient, 'Leads on page', 'Gateway lead admin total count');
   assertIncludes(adminClient, 'countByStatus', 'Gateway lead admin status counts');
   assertIncludes(adminClient, 'restaurantName', 'Gateway lead admin restaurant display');
   assertIncludes(adminClient, 'contactName', 'Gateway lead admin contact display');

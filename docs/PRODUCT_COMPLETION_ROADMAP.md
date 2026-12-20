@@ -1,10 +1,10 @@
 # Product completion roadmap
 
-Batch 78 builds on corrected Batch 77 revision b0f772a and reviewed Batch 76 revision b5a5f0b. All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
+Batch 79 builds on corrected Batch 78 revision ec9aea0, Batch 77 revision b0f772a and reviewed Batch 76 revision b5a5f0b. All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
 
 ## Commercial assessment
 
-A restaurant can customize a published package and submit an application at an indicative server price. An operator can qualify that lead and separately create a restaurant, initialize its profile and settings, provision starter content and assign an owner. There is no durable path from a qualified lead to an accepted quotation, payment, module grant and renewal. Selling access now would require manual steps outside the product with no reliable payment-to-access reconciliation.
+The gateway accepts customized applications. Operators can review scope and issue immutable offers. A verified recipient can accept or decline and follow onboarding. The isolated adapter supports tests only. Real delivery, approved terms, activation, checkout, payment reconciliation and renewal remain open.
 
 The [original plan](MULTITENANT_ARCHITECTURE_PLAN.md) describes singleton demo data. The project has since adopted the slug routing option, a Restaurant root, tenant-specific profile/settings, RestaurantUser accounts, separate staff sessions and scoped operational APIs. Batch 77 adds database ownership enforcement, pending reconciliation and release. AdminUser still spans platform control and demo operations. The payment boundary, refund plan and provider checklist describe future contracts.
 
@@ -18,8 +18,8 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Platform lead triage | Runtime verification required | GatewayLeadsClient and ADMIN collection/item handlers support filters, notes, follow-up and NEW through ARCHIVED. Exercise operator handoff in staging. |
 | Platform packages | Implemented | ADMIN creates, revises, publishes and archives immutable offers with exact setup, monthly and annual prices. |
 | Gateway editor and platform settings | Placeholder | Two roadmap pages remain. |
-| Custom quotation, revisions, tax, approval and acceptance | Missing | Application pricing is indicative. No formal quote, acceptance or conversion record. |
-| Onboarding and provisioning | Partially implemented | Four guarded client-restaurants actions. Creation, initialization, starter data and owner creation remain separate. No paid entitlement linkage, retry ledger or compensating workflow. |
+| Custom quotation and acceptance | Implemented with synthetic delivery | [State matrix and pricing](QUOTATIONS_AND_AGREEMENTS.md). Requires reviewed legal text, discount and tax policies. |
+| Onboarding and provisioning | Partially implemented | [Paused preparation and first-owner invitation](ONBOARDING_RUNBOOK.md). No paid activation or production delivery. |
 | Admin and staff sign-in | Implemented | Live DB revalidation and two Chromium flows. No self-service recovery, MFA or per-device session management. |
 | Tenant identity and isolation | Partially implemented | Two-tenant tests exercise composite foreign keys, tenant-local SKUs and table slugs, scoped access, selective parent deletion and paused owner history. Live reconciliation and lifecycle approval remain open. |
 | Branding, settings, hours, public site, gallery and menu | Partially implemented | Slug context, content CRUD, demo announcements and tenant menu read/write tests. No domain mapping. Verify images, links, schedules and fallback copy. |
@@ -45,6 +45,7 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 1. **Batch 76** requires protected isolated hosted testing, coordinated credential retirement, backup verification and a controlled migration before production promotion.
 2. **Batch 77** requires a separate approved real-data audit, evidence-based reconciliation, lock measurements, recovery practice and approval of the PAUSED owner read policy. Follow the [tenant runbook](TENANT_INTEGRITY_RUNBOOK.md).
 3. **Batch 78** requires reviewed per-restaurant transition mappings, commercial policy approval and isolated workload testing. Rehearse the [migration and access checks](COMMERCIAL_ACCESS.md). Keep branch deployment disabled.
-4. **Batch 79** should build lead conversion and immutable quote revisions, currency and tax snapshots, expiry, approvals and explicit acceptance. Define the exact purchased module set.
-5. Add sandbox checkout, verified event processing, reconciliation and retry-safe provisioning with first-owner invitation and recovery.
-6. Complete renewals, modifications, suspension, refunds, retention and support workflows. Run the full lifecycle, failure drills and limited pilot before general sale.
+4. **Batch 79** needs review of commercial identity, delivery, quotation terms, pricing, retention and onboarding. See [invitation security](CUSTOMER_IDENTITY.md).
+5. **Batch 80** should add a reviewed delivery adapter with a durable retry queue, verification and recovery operations, an approved terms and tax policy library, and onboarding readiness checks. Keep activation separately authorized.
+6. **Batch 81** should implement the [payment contract](PAYMENT_INTEGRATION_81.md) against a sandbox first.
+7. Complete renewals, modifications, suspension, refunds, retention and support workflows. Run the full lifecycle, failure drills and limited pilot before general sale.
