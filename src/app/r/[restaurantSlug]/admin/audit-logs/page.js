@@ -15,7 +15,7 @@ export default async function TenantAuditLogsPage({ params: pendingParams }) {
   let staff;
 
   try {
-    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug);
+    staff = await requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page: 'audit-logs' });
   } catch (error) {
     redirect(`/r/${params.restaurantSlug}/admin/login`);
   }

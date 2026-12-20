@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../lib/demo-write';
+import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -12,6 +14,8 @@ const categorySchema = z.object({
   sortOrder: z.number().int().optional(),
 });
 export async function GET(request) {
+  const unavailable = await demoDenied('MENU');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const categories = await prisma.menuCategory.findMany({
@@ -30,6 +34,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const unavailable = await demoDenied('MENU');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -40,13 +46,13 @@ export async function POST(request) {
     if (!parsed.success) {
       return failure('Invalid category payload', 400, { details: parsed.error.flatten() });
     }
-    const category = await prisma.menuCategory.create({
+    const category = await demoWrite(request, 'MENU', (prisma) => prisma.menuCategory.create({
       data: withDemoRestaurantData({
         name: parsed.data.name,
         description: parsed.data.description || '',
         sortOrder: parsed.data.sortOrder || 0,
       }),
-    });
+    }));
     return success({ category });
   } catch (error) {
     return handleApiError(error

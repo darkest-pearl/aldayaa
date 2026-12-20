@@ -1,3 +1,4 @@
+import { demoDenied } from '../../../../../lib/entitlements';
 export const dynamic = "force-dynamic";
 import { requireAdmin } from '../../../../../lib/auth';
 import { handleApiError, success } from '../../../../../lib/api-response';
@@ -9,6 +10,8 @@ import { getRestaurantProfile } from '../../../../../lib/restaurant-profile';
 import { withDemoRestaurantWhere } from '../../../../../lib/restaurants';
 
 export async function GET(request) {
+  const unavailable = await demoDenied('KITCHEN_QUEUE');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER']);
     const profile = await getRestaurantProfile({ fallbackOnError: false });

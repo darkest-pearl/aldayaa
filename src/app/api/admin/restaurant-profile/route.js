@@ -1,3 +1,6 @@
+import { validateCurrencyChange } from '../../../../lib/menu-price';
+import { demoWrite } from '../../../../lib/demo-write';
+import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -61,6 +64,8 @@ function cleanProfilePayload(payload) {
 }
 
 export async function GET(request) {
+  const unavailable = await demoDenied('WEBSITE');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const profile = await getRestaurantProfile({ fallbackOnError: false });
@@ -71,6 +76,8 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
+  const unavailable = await demoDenied('WEBSITE');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -86,13 +93,16 @@ export async function PUT(request) {
     }
 
     const updates = cleanProfilePayload(parsed.data);
-    const profile = await prisma.restaurantProfile.upsert({
-      where: { restaurantId: DEMO_RESTAURANT_ID },
-      create: {
-        ...withDemoRestaurantData(toPrismaRestaurantProfileData(defaultRestaurantProfile)),
-        ...withDemoRestaurantData(updates),
-      },
-      update: withDemoRestaurantData(updates),
+    const profile = await demoWrite(request, 'WEBSITE', async (prisma) => {
+      await validateCurrencyChange(prisma, DEMO_RESTAURANT_ID, updates.currency);
+      return prisma.restaurantProfile.upsert({
+        where: { restaurantId: DEMO_RESTAURANT_ID },
+        create: {
+          ...withDemoRestaurantData(toPrismaRestaurantProfileData(defaultRestaurantProfile)),
+          ...withDemoRestaurantData(updates),
+        },
+        update: withDemoRestaurantData(updates),
+      });
     });
 
     return success({ profile: setRestaurantProfileCache(profile) });

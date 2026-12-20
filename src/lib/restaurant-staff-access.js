@@ -1,3 +1,5 @@
+import { renderModules } from './entitlements';
+import { blocked, operationAllowed, routeOperation } from './module-policy';
 import { staffAccess } from './tenant-policy.js';
 import { getRestaurantStaffFromRequest, RESTAURANT_STAFF_ROLES } from './restaurant-staff-auth';
 import { prisma } from './prisma';
@@ -63,6 +65,10 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
     throw error;
   }
 
+  const operation = options.page ?? routeOperation(new URL(request.url).pathname, request.method);
+  if (!options.page && (request.method !== 'GET') !== Boolean(options.write)) throw blocked();
+  const modules = await renderModules(currentStaff.restaurantId);
+  if (!operationAllowed(operation, modules, currentStaff.role, options.write)) throw blocked();
   const currentSession = {
     id: currentStaff.id,
     restaurantId: currentStaff.restaurantId,
@@ -78,7 +84,9 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
     throw error;
   }
 
-  Object.defineProperty(currentSession, 'sessionVersion', { value: staff.sessionVersion });
+  Object.defineProperties(currentSession, {
+    sessionVersion: { value: staff.sessionVersion }, operation: { value: operation }, modules: { value: modules },
+  });
   return currentSession;
 }
 

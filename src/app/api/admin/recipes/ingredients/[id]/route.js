@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -32,6 +34,8 @@ async function requireRecipeFeature(request, roles) {
 }
 
 export async function PUT(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('RECIPE_CONSUMPTION');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -70,7 +74,7 @@ export async function PUT(request, { params: pendingParams }) {
       if (duplicate) return failure('This inventory item is already mapped to the selected menu item', 409);
     }
 
-    const ingredient = await prisma.menuItemIngredient.update({
+    const ingredient = await demoWrite(request, 'RECIPE_CONSUMPTION', (prisma) => prisma.menuItemIngredient.update({
       where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({
         ...(parsed.data.inventoryItemId !== undefined ? { inventoryItemId: parsed.data.inventoryItemId } : {}),
@@ -79,7 +83,7 @@ export async function PUT(request, { params: pendingParams }) {
         ...(parsed.data.notes !== undefined ? { notes: cleanOptionalString(parsed.data.notes) } : {}),
       }),
       include: { inventoryItem: true },
-    });
+    }));
 
     return success({ ingredient: normalizeMenuItemIngredient(ingredient) });
   } catch (error) {
@@ -88,6 +92,8 @@ export async function PUT(request, { params: pendingParams }) {
 }
 
 export async function DELETE(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('RECIPE_CONSUMPTION');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -99,7 +105,7 @@ export async function DELETE(request, { params: pendingParams }) {
     });
     if (!existing) return failure('Recipe ingredient mapping not found', 404);
 
-    await prisma.menuItemIngredient.deleteMany({ where: withDemoRestaurantWhere({ id: params.id }) });
+    await demoWrite(request, 'RECIPE_CONSUMPTION', (prisma) => prisma.menuItemIngredient.deleteMany({ where: withDemoRestaurantWhere({ id: params.id }) }));
 
     return success({ ingredient: normalizeMenuItemIngredient(existing) });
   } catch (error) {

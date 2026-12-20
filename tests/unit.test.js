@@ -108,3 +108,25 @@ test('currency units reject unsupported scales, overflow and fractional line tot
   assert.throws(() => lineMinor('0.5', '0.01', 'AED'));
   assert.equal(lineMinor('0.5', '2.02', 'AED'), 101n);
 });
+
+test('unknown operations, cycles and disconnected dependencies fail closed', async () => {
+  const { graph, operationAllowed, usable, routeOperation } = await import('../src/lib/module-policy.js');
+  assert.equal(routeOperation('/api/restaurant-admin/menu/new-operation', 'GET'), null);
+  assert.equal(routeOperation('/api/restaurant-admin/orders', 'DELETE'), null);
+  const website = { key: 'WEBSITE', availability: 'AVAILABLE', dependencies: [] };
+  const menu = { key: 'MENU', availability: 'AVAILABLE', dependencies: ['WEBSITE'] };
+  assert.equal(graph([{ ...website, dependencies: ['MENU'] }, menu]).size, 0);
+  const gallery = { ...menu, key: 'GALLERY' };
+  const order = { ...menu, key: 'ONLINE_ORDERING', dependencies: ['MENU'] };
+  for (const broken of [{ ...menu, availability: 'RETIRED' }, { ...menu, dependencies: ['UNKNOWN'] },
+    { ...menu, dependencies: ['ONLINE_ORDERING'] }]) {
+    assert.deepEqual([...graph([website, broken, order, gallery]).keys()], ['WEBSITE', 'GALLERY']);
+  }
+  assert.equal(graph([menu]).size, 0);
+  const granted = new Set(['WEBSITE', 'MENU']);
+  const enabled = usable(graph([website, menu]), granted, new Set(['MENU']));
+  assert.equal(enabled.size, 0);
+  assert.equal(operationAllowed('arbitrary', granted, 'OWNER', false), false);
+  assert.equal(operationAllowed('menu', granted, 'SUPPORT', true), false);
+  assert.equal(operationAllowed('menu', granted, 'MANAGER', true), true);
+});

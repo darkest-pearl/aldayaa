@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../../../lib/demo-write';
+import { demoDenied } from '../../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -33,6 +35,8 @@ async function requireInventoryFeature(request) {
 }
 
 export async function PUT(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('INVENTORY');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -49,7 +53,7 @@ export async function PUT(request, { params: pendingParams }) {
     const existing = await prisma.inventoryItem.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });
     if (!existing) return failure('Inventory item not found', 404);
 
-    const item = await prisma.inventoryItem.update({
+    const item = await demoWrite(request, 'INVENTORY', (prisma) => prisma.inventoryItem.update({
       where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({
         ...(parsed.data.name !== undefined ? { name: parsed.data.name.trim() } : {}),
@@ -62,7 +66,7 @@ export async function PUT(request, { params: pendingParams }) {
         ...(parsed.data.isActive !== undefined ? { isActive: parsed.data.isActive } : {}),
         ...(parsed.data.notes !== undefined ? { notes: cleanOptionalString(parsed.data.notes) } : {}),
       }),
-    });
+    }));
 
     return success({ item: normalizeInventoryItem(item) });
   } catch (error) {
@@ -71,6 +75,8 @@ export async function PUT(request, { params: pendingParams }) {
 }
 
 export async function DELETE(request, { params: pendingParams }) {
+  const unavailable = await demoDenied('INVENTORY');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   const params = await pendingParams;
@@ -79,10 +85,10 @@ export async function DELETE(request, { params: pendingParams }) {
     const existing = await prisma.inventoryItem.findFirst({ where: withDemoRestaurantWhere({ id: params.id }) });
     if (!existing) return failure('Inventory item not found', 404);
 
-    const item = await prisma.inventoryItem.update({
+    const item = await demoWrite(request, 'INVENTORY', (prisma) => prisma.inventoryItem.update({
       where: { id: params.id, ...withDemoRestaurantWhere() },
       data: withDemoRestaurantData({ isActive: false }),
-    });
+    }));
 
     return success({ item: normalizeInventoryItem(item) });
   } catch (error) {

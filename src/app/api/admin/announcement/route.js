@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../lib/demo-write';
+import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from "zod";
@@ -22,6 +24,8 @@ const announcementSchema = z
   });
 
 export async function GET(request) {
+  const unavailable = await demoDenied('ANNOUNCEMENTS');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ["ADMIN"]);
     const announcement = await prisma.announcement.findFirst({
@@ -35,6 +39,8 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
+  const unavailable = await demoDenied('ANNOUNCEMENTS');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -54,22 +60,25 @@ export async function PUT(request) {
       orderBy: { updatedAt: "desc" },
     });
 
-    const announcement = existing
-      ? await prisma.announcement.update({
-          where: { id: existing.id, ...withDemoRestaurantWhere() },
-          data: withDemoRestaurantData({ message, isActive }),
-        })
-      : await prisma.announcement.create({
-          data: withDemoRestaurantData({ message, isActive }),
+    const announcement = await demoWrite(request, 'ANNOUNCEMENTS', async (prisma) => {
+      const announcement = existing
+        ? await prisma.announcement.update({
+            where: { id: existing.id, ...withDemoRestaurantWhere() },
+            data: withDemoRestaurantData({ message, isActive }),
+          })
+        : await prisma.announcement.create({
+            data: withDemoRestaurantData({ message, isActive }),
+          });
+
+      if (isActive) {
+        await prisma.announcement.updateMany({
+          where: withDemoRestaurantWhere({ id: { not: announcement.id }, isActive: true }),
+          data: { isActive: false },
         });
+      }
 
-    if (isActive) {
-      await prisma.announcement.updateMany({
-        where: withDemoRestaurantWhere({ id: { not: announcement.id }, isActive: true }),
-        data: { isActive: false },
-      });
-    }
-
+      return announcement;
+    });
     return success({ announcement });
   } catch (error) {
     return handleApiError(error);

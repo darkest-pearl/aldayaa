@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -132,10 +133,10 @@ export async function PUT(request, { params: pendingParams }) {
       updateWhere.status = { not: PURCHASE_REQUEST_STATUSES.RECEIVED };
     }
 
-    const updated = await prisma.purchaseRequest.updateMany({
+    const updated = await tenantWrite(staff, (prisma) => prisma.purchaseRequest.updateMany({
       where: updateWhere,
       data: buildUpdateData(parsed.data, supplierId, requestedStatus),
-    });
+    }));
 
     if (updated.count !== 1) {
       const current = await prisma.purchaseRequest.findFirst({

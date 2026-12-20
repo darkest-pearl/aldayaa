@@ -1,3 +1,5 @@
+import { demoModules } from '../../lib/entitlements';
+import { notFound } from 'next/navigation';
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import AnnouncementBanner from "../../components/AnnouncementBanner";
@@ -7,11 +9,13 @@ import { getRestaurantProfile, toPublicRestaurantProfile } from "../../lib/resta
 export const dynamic = "force-dynamic";
 
 export default async function PublicLayout({ children }) {
+  const modules = await demoModules();
+  if (!modules.has('WEBSITE')) notFound();
   const [announcement, profileRecord] = await Promise.all([
-    getActiveAnnouncement(),
+    modules.has('ANNOUNCEMENTS') ? getActiveAnnouncement() : null,
     getRestaurantProfile(),
   ]);
-  const profile = toPublicRestaurantProfile(profileRecord);
+  const profile = { ...toPublicRestaurantProfile(profileRecord), enabledFeatures: [...modules] };
   const announcementData = announcement
     ? {
         id: announcement.id,

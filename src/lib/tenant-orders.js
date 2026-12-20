@@ -26,6 +26,7 @@ export function normalizeTenantOrder(order = {}) {
     deliveryType: order.deliveryType || '',
     address: order.address || null,
     notes: order.notes || null,
+    currency: order.currency,
     totalPrice: typeof order.totalPrice === 'number' ? order.totalPrice : 0,
     status: order.status || 'NEW',
     createdAt: toIsoString(order.createdAt),

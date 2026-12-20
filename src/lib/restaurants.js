@@ -1,3 +1,4 @@
+import { renderModules } from './entitlements';
 import { publicRestaurant } from './tenant-policy.js';
 import { prisma } from './prisma';
 
@@ -155,11 +156,11 @@ export async function getRestaurantBySlug(slug, { fallbackOnError = true } = {})
   }
 }
 
-export async function demoAcceptsPublicRequests() {
+export async function demoAcceptsPublicRequests(key) {
   const restaurant = await prisma.restaurant.findUnique({
     where: getDemoRestaurantWhere(), select: { id: true, status: true, slug: true },
   });
-  return publicRestaurant(restaurant);
+  return publicRestaurant(restaurant) && (await renderModules(restaurant.id)).has(key);
 }
 
 export function getDemoRestaurantFilter() {

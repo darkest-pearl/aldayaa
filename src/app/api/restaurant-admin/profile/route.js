@@ -1,3 +1,5 @@
+import { validateCurrencyChange } from '../../../../lib/menu-price';
+import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -103,13 +105,15 @@ export async function PUT(request) {
     }
 
     const safeProfile = stripPlatformOwnedProfileFields(parsed.data);
-    const updatedProfile = await prisma.restaurantProfile.update({
-      where: { restaurantId: staff.restaurantId },
-      data: toPrismaRestaurantProfileData({
-        ...normalizeRestaurantProfile(existingProfile),
-        ...safeProfile,
-        enabledFeatures: existingProfile.enabledFeatures,
-      }),
+    const updatedProfile = await tenantWrite(staff, async (prisma) => {
+      await validateCurrencyChange(prisma, staff.restaurantId, safeProfile.currency);
+      return prisma.restaurantProfile.update({
+        where: { restaurantId: staff.restaurantId },
+        data: stripPlatformOwnedProfileFields(toPrismaRestaurantProfileData({
+          ...normalizeRestaurantProfile(existingProfile),
+          ...safeProfile,
+        })),
+      });
     });
 
     await createTenantAuditLog({

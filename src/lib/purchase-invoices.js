@@ -107,12 +107,16 @@ export function calculatePurchaseInvoicePaymentSummary(invoiceOrPayments = {}, t
       ? invoiceOrPayments.payments
       : [];
   const scale = 10 ** (precision(invoiceOrPayments.currency) ?? 2);
-  const totalUnits = Math.round(toNumber(totalAmountOverride ?? invoiceOrPayments.totalAmount) * scale);
-  const paidUnits = payments.filter(payment => payment.status !== PURCHASE_INVOICE_PAYMENT_STATUSES.VOID)
-    .reduce((sum, payment) => sum + Math.round(toNumber(payment.amount) * scale), 0);
-  const totalAmount = totalUnits / scale;
-  const paidAmount = paidUnits / scale;
-  const balanceDue = Math.max(totalUnits - paidUnits, 0) / scale;
+  function units(value) {
+    try { return minor(value, invoiceOrPayments.currency); }
+    catch { return BigInt(Math.round(toNumber(value) * scale)); } // legacy sub-unit data
+  }
+  const totalUnits = units(totalAmountOverride ?? invoiceOrPayments.totalAmount);
+  const paidUnits = payments.filter(payment => payment.status !== PURCHASE_INVOICE_PAYMENT_STATUSES.VOID && (!payment.currency || !invoiceOrPayments.currency || payment.currency === invoiceOrPayments.currency))
+    .reduce((sum, payment) => sum + units(payment.amount), 0n);
+  const totalAmount = Number(totalUnits) / scale;
+  const paidAmount = Number(paidUnits) / scale;
+  const balanceDue = Math.max(Number(totalUnits - paidUnits), 0) / scale;
   let paymentStatus = PURCHASE_INVOICE_PAYMENT_SUMMARY_STATUSES.UNPAID;
 
   if (!Array.isArray(invoiceOrPayments) && invoiceOrPayments.status === PURCHASE_INVOICE_STATUSES.VOID) {

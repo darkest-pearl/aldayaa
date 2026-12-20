@@ -1,3 +1,5 @@
+import { requireMenuPrice } from '../../../../../../lib/menu-price';
+import { tenantWrite } from '../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -66,9 +68,12 @@ export async function PUT(request, { params: pendingParams }) {
     if (parsed.data.isSignature !== undefined) data.isSignature = parsed.data.isSignature;
     if (parsed.data.imageUrl !== undefined) data.imageUrl = normalizeOptionalText(parsed.data.imageUrl);
 
-    const item = await prisma.menuItem.update({
-      where: { id: params.id, restaurantId: staff.restaurantId },
-      data,
+    const item = await tenantWrite(staff, async (prisma) => {
+      await requireMenuPrice(prisma, staff.restaurantId, parsed.data.price);
+      return prisma.menuItem.update({
+        where: { id: params.id, restaurantId: staff.restaurantId },
+        data,
+      });
     });
     return success({ item });
   } catch (error) {
@@ -89,9 +94,9 @@ export async function DELETE(request, { params: pendingParams }) {
     });
     if (!existing) return failure('Menu item not found', 404);
 
-    await prisma.menuItem.deleteMany({
+    await tenantWrite(staff, (prisma) => prisma.menuItem.deleteMany({
       where: { id: params.id, restaurantId: staff.restaurantId },
-    });
+    }));
     return success({ deleted: true });
   } catch (error) {
     return handleApiError(error);

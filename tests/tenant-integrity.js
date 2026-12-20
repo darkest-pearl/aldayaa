@@ -107,6 +107,40 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
     assert.equal(res.status, 200, path + ' status ' + res.status);
     return (await res.json()).data;
   };
+  await t.test('menu saves use profile precision and legacy incompatible orders fail without rounding', async () => {
+    await db.query(`UPDATE "RestaurantProfile" SET currency='JPY' WHERE "restaurantId"='a'`);
+    try {
+      assert.equal((await post('menu/items',{name:'Precision',categoryId:'c',price:10.5})).status,400);
+      const update = price => request('restaurant-admin/menu/items/i',{cookie,method:'PUT',body:{...scope,price}});
+      assert.equal((await update(10.5)).status,400);
+      await db.query(`UPDATE "MenuItem" SET price=10.5 WHERE id='i'`);
+      const body={...scope,name:'Test',phone:'123456',deliveryType:'PICKUP',items:[{id:'i',quantity:1}]};
+      assert.equal((await request('orders',{body,ip:'192.0.2.211'})).status,409);
+      assert.equal((await update(10)).status,200);
+      await db.query('BEGIN');
+      try {
+        await db.query(`UPDATE "RestaurantProfile" SET currency='KWD' WHERE "restaurantId"='a';
+          UPDATE "MenuItem" SET price=10.501 WHERE id='i'`);
+        const waiting = request('orders',{body,ip:'192.0.2.212'});
+        await db.query('SELECT pg_sleep(0.2)');
+        await db.query('COMMIT');
+        const result = await waiting;
+        assert.equal(result.status,200);
+        const { order } = (await result.json()).data;
+        assert.deepEqual([order.currency,order.totalPrice],['KWD',10.501]);
+        // Preserve the exact history fixture used by the pagination and mobile checks.
+        await db.query(`DELETE FROM "OrderItem" WHERE "restaurantId"='a' AND "orderId"=$1`,[order.id]);
+        await db.query(`DELETE FROM "Order" WHERE "restaurantId"='a' AND id=$1`,[order.id]);
+      } catch(error) {
+        await db.query('ROLLBACK');
+        throw error;
+      }
+      assert.equal((await update(10.501)).status,200);
+    } finally {
+      await db.query(`UPDATE "RestaurantProfile" SET currency='AED' WHERE "restaurantId"='a';
+        UPDATE "MenuItem" SET price=15 WHERE id='i'`);
+    }
+  });
   await t.test('table and inventory APIs scope collisions to the authenticated tenant', async () => {
     const { table } = await create('tables', { label: 'Shared' });
     assert.equal(table.slug, 'shared');

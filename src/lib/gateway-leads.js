@@ -60,6 +60,8 @@ export function normalizeGatewayLead(lead) {
     contactName: lead.contactName || '',
     phone: lead.phone || '',
     email: lead.email || '',
+    packageVersionId: lead.packageVersionId || null,
+    indicativePricing: lead.indicativePricing || null,
     interestedModules: parseInterestedModules(lead.interestedModules),
     message: lead.message || '',
     internalNotes: lead.internalNotes || '',

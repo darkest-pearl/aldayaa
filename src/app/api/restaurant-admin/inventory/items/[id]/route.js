@@ -1,3 +1,4 @@
+import { tenantWrite } from '../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
 
@@ -85,10 +86,10 @@ export async function PUT(request, { params: pendingParams }) {
 
     let updated;
     try {
-      updated = await prisma.inventoryItem.updateMany({
+      updated = await tenantWrite(staff, (prisma) => prisma.inventoryItem.updateMany({
         where: { id: params.id, restaurantId: staff.restaurantId },
         data,
-      });
+      }));
     } catch (error) {
       if (isPrismaUniqueConstraintError(error)) {
         return failure('Inventory SKU is unavailable in this restaurant', 409);
@@ -134,10 +135,10 @@ export async function DELETE(request, { params: pendingParams }) {
   try {
     const restaurantSlug = getRestaurantSlugFromRequest(request);
     const staff = await requireRestaurantStaffAccess(request, restaurantSlug, { write: true });
-    const updated = await prisma.inventoryItem.updateMany({
+    const updated = await tenantWrite(staff, (prisma) => prisma.inventoryItem.updateMany({
       where: { id: params.id, restaurantId: staff.restaurantId },
       data: { isActive: false },
-    });
+    }));
 
     if (updated.count !== 1) {
       return failure('Inventory item not found', 404);

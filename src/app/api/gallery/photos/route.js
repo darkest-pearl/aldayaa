@@ -1,3 +1,5 @@
+import { demoWrite } from '../../../../lib/demo-write';
+import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
 import { z } from 'zod';
@@ -14,6 +16,8 @@ const schema = z.object({
 });
 
 export async function GET(request) {
+  const unavailable = await demoDenied('GALLERY');
+  if (unavailable) return unavailable;
   try {
     await requireAdmin(request, ['ADMIN', 'MANAGER', 'SUPPORT']);
     const photos = await prisma.photo.findMany({
@@ -27,6 +31,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const unavailable = await demoDenied('GALLERY');
+  if (unavailable) return unavailable;
   const denied = checkOrigin(request);
   if (denied) return denied;
   try {
@@ -41,7 +47,7 @@ export async function POST(request) {
     });
     if (!category) return failure('Gallery category not found', 404);
 
-    const photo = await prisma.photo.create({ data: withDemoRestaurantData(parsed.data) });
+    const photo = await demoWrite(request, 'GALLERY', (prisma) => prisma.photo.create({ data: withDemoRestaurantData(parsed.data) }));
     return success({ photo });
   } catch (error) {
     return handleApiError(error);

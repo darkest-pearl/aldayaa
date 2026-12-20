@@ -39,13 +39,7 @@ async function apiRequest(url, options = {}) {
   return payload.data;
 }
 
-function formatCurrency(value) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'AED',
-    maximumFractionDigits: 2,
-  }).format(Number(value || 0));
-}
+import { formatAmount as formatCurrency } from '../../../../../lib/money';
 
 function formatDate(value) {
   if (!value) return 'Not recorded';
@@ -261,7 +255,7 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole, readOnly
                     </div>
                     <div className="mt-2 grid gap-1 text-sm text-neutral-600 md:grid-cols-2">
                       <p>{formatDate(order.createdAt)}</p>
-                      <p>{formatCurrency(order.totalPrice)}</p>
+                      <p>{formatCurrency(order.totalPrice, order.currency)}</p>
                       <p>{order.phone}</p>
                       <p>{order.deliveryType}</p>
                       <p>{getOrderContextLabel(context)}{order.tableLabel ? ` · ${order.tableLabel}` : ''}</p>
@@ -273,7 +267,7 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole, readOnly
                       {(order.items || []).length ? order.items.map((item) => (
                         <div key={item.id} className="flex justify-between gap-3">
                           <span>{item.quantity} x {item.name}</span>
-                          <span>{formatCurrency(item.price)}</span>
+                          <span>{formatCurrency(item.price, order.currency)}</span>
                         </div>
                       )) : <span className="text-neutral-500">No items recorded</span>}
                     </div>

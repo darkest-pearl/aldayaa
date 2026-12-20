@@ -71,9 +71,6 @@ function toNumber(value, fallback = 0) {
   return Number.isFinite(number) ? number : fallback;
 }
 
-function roundMoney(value) {
-  return Math.round(toNumber(value) * 100) / 100;
-}
 
 function addDays(date, days) {
   return new Date(date.getTime() + days * DAY_MS);
@@ -123,7 +120,7 @@ function formatDubaiDateOnly(value) {
 }
 
 function getCount(row) {
-  return row?._count?._all || 0;
+  return row?.records ?? row?._count?._all ?? 0;
 }
 
 function mapKnownStatusCounts(values, rows, labeler) {
@@ -246,12 +243,11 @@ export function normalizeTenantOperationsReport(summary) {
 async function buildOrderSummary({ restaurantId, range }) {
   const where = { restaurantId, ...getDateRangeWhere('createdAt', range) };
   const [totals, statusRows, contextRows, orderItems] = await Promise.all([
-    prisma.order.aggregate({
-      where,
-      _count: { _all: true },
-      _sum: { totalPrice: true },
-      _avg: { totalPrice: true },
-    }),
+    prisma.$queryRaw`SELECT currency, count(*)::int AS records,
+      sum(CASE WHEN currency IS NOT NULL THEN "totalPrice"::text::numeric END)::text AS "totalValue",
+      avg(CASE WHEN currency IS NOT NULL THEN "totalPrice"::text::numeric END)::text AS "averageOrderValue"
+      FROM "Order" WHERE "restaurantId"=${restaurantId} AND "createdAt">=${range.inclusiveStart}
+      AND "createdAt"<${range.exclusiveEnd} GROUP BY currency ORDER BY currency`,
     prisma.order.groupBy({
       by: ['status'],
       where,
@@ -273,7 +269,7 @@ async function buildOrderSummary({ restaurantId, range }) {
     }),
   ]);
 
-  const count = totals._count._all || 0;
+  const count = totals.reduce((n, row) => n + row.records, 0);
   const byStatus = mapKnownStatusCounts(Object.values(ORDER_STATUSES), statusRows, getOrderStatusLabel);
   const byContext = mapKnownTypeCounts(Object.values(ORDER_CONTEXTS), contextRows, 'orderContext', getOrderContextLabel);
 
@@ -284,9 +280,8 @@ async function buildOrderSummary({ restaurantId, range }) {
     tableOrderCount: byContext.find((context) => context.value === ORDER_CONTEXTS.TABLE)?.count || 0,
     completedCount: byStatus.find((status) => status.status === ORDER_STATUSES.COMPLETED)?.count || 0,
     cancelledCount: byStatus.find((status) => status.status === ORDER_STATUSES.CANCELLED)?.count || 0,
-    revenueAvailable: true,
-    totalValue: roundMoney(totals._sum.totalPrice),
-    averageOrderValue: count ? roundMoney(totals._avg.totalPrice) : 0,
+    totalsByCurrency: totals.filter(row => row.currency),
+    unknownCurrencyCount: totals.find(row => !row.currency)?.records || 0,
     itemQuantityCount: orderItems.reduce(
       (sum, order) => sum + order.items.reduce((itemSum, item) => itemSum + toNumber(item.quantity), 0),
       0,
@@ -472,16 +467,11 @@ async function buildPurchaseInvoiceSummary({ restaurantId, range }) {
       where: periodWhere,
       _count: { _all: true },
     }),
-    prisma.purchaseInvoice.groupBy({
-      by: ['currency'],
-      where: periodWhere,
-      _count: { _all: true },
-      _sum: {
-        subtotal: true,
-        taxAmount: true,
-        totalAmount: true,
-      },
-    }),
+    prisma.$queryRaw`SELECT currency, count(*)::int AS records,
+      sum(subtotal::text::numeric)::text AS subtotal, sum("taxAmount"::text::numeric)::text AS tax,
+      sum("totalAmount"::text::numeric)::text AS total FROM "PurchaseInvoice"
+      WHERE "restaurantId"=${restaurantId} AND "invoiceDate">=${range.inclusiveStart}
+      AND "invoiceDate"<${range.exclusiveEnd} GROUP BY currency`,
   ]);
   const byStatus = mapKnownStatusCounts(Object.values(PURCHASE_INVOICE_STATUSES), statusRows, getPurchaseInvoiceStatusLabel);
   const invoiceCount = totalsByCurrency.reduce((total, row) => total + getCount(row), 0);
@@ -493,27 +483,21 @@ async function buildPurchaseInvoiceSummary({ restaurantId, range }) {
     recordedCount: byStatus.find((status) => status.status === PURCHASE_INVOICE_STATUSES.RECORDED)?.count || 0,
     voidCount: byStatus.find((status) => status.status === PURCHASE_INVOICE_STATUSES.VOID)?.count || 0,
     totalsByCurrency: totalsByCurrency.map((row) => ({
-      currency: row.currency || 'AED',
+      currency: row.currency || 'Unknown',
       invoiceCount: getCount(row),
-      subtotalAmount: roundMoney(row._sum.subtotal),
-      taxAmount: roundMoney(row._sum.taxAmount),
-      totalAmount: roundMoney(row._sum.totalAmount),
+      subtotalAmount: row.subtotal,
+      taxAmount: row.tax,
+      totalAmount: row.total,
     })).sort((a, b) => a.currency.localeCompare(b.currency)),
   };
 }
 
 async function buildPaymentSummary({ restaurantId, range }) {
   const [recordedPaymentsByCurrency, voidedPaymentCount, invoices] = await Promise.all([
-    prisma.purchaseInvoicePayment.groupBy({
-      by: ['currency'],
-      where: {
-        restaurantId,
-        status: PURCHASE_INVOICE_PAYMENT_STATUSES.RECORDED,
-        ...getDateRangeWhere('paidAt', range),
-      },
-      _count: { _all: true },
-      _sum: { amount: true },
-    }),
+    prisma.$queryRaw`SELECT currency, count(*)::int AS records,
+      sum(amount::text::numeric)::text AS amount FROM "PurchaseInvoicePayment"
+      WHERE "restaurantId"=${restaurantId} AND status='RECORDED' AND "paidAt">=${range.inclusiveStart}
+      AND "paidAt"<${range.exclusiveEnd} GROUP BY currency`,
     prisma.purchaseInvoicePayment.count({
       where: {
         restaurantId,
@@ -538,9 +522,9 @@ async function buildPaymentSummary({ restaurantId, range }) {
   ]);
   const paymentStatuses = invoices.map((invoice) => calculatePurchaseInvoicePaymentSummary(invoice).paymentStatus);
   const normalizedRecordedPaymentsByCurrency = recordedPaymentsByCurrency.map((row) => ({
-    currency: row.currency || 'AED',
+    currency: row.currency || 'Unknown',
     paymentCount: getCount(row),
-    amount: roundMoney(row._sum.amount),
+    amount: row.amount,
   })).sort((a, b) => a.currency.localeCompare(b.currency));
 
   return {
