@@ -24,8 +24,8 @@ export default async function TenantReservationsPage({ params: pendingParams }) 
       <ReservationForm
         restaurantSlug={context.restaurant.slug}
         restaurantName={context.profile.restaurantName}
-        whatsappNumber={context.profile.whatsappNumber}
-        whatsappLink={context.profile.whatsappLink}
+        whatsappNumber={context.profile.enabledFeatures.includes('CONTACT_WHATSAPP')?context.profile.whatsappNumber:''}
+        whatsappLink={context.profile.enabledFeatures.includes('CONTACT_WHATSAPP')?context.profile.whatsappLink:''}
         showCancellation={true}
       />
     </Section>

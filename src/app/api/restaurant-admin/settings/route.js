@@ -18,24 +18,24 @@ import { TENANT_AUDIT_ACTIONS, createTenantAuditLog } from '../../../../lib/tena
 
 const displayHoursSchema = z
   .object({
-    weekday: z.string().trim().min(1).optional(),
-    friday: z.string().trim().min(1).optional(),
-    saturday: z.string().trim().min(1).optional(),
+    weekday: z.string().trim().min(1).max(200).regex(/^[^<>]+$/).optional(),
+    friday: z.string().trim().min(1).max(200).regex(/^[^<>]+$/).optional(),
+    saturday: z.string().trim().min(1).max(200).regex(/^[^<>]+$/).optional(),
   })
   .optional();
 
 const workingHoursSchema = z.object({
   day: z.enum(DAYS_OF_WEEK),
-  openingTime: z.string().trim().min(1),
-  closingTime: z.string().trim().min(1),
+  openingTime: z.string().trim().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
+  closingTime: z.string().trim().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
   closed: z.boolean().optional(),
 });
 
 const settingsSchema = z
   .object({
     restaurantSlug: z.string().trim().min(1),
-    openingTime: z.string().trim().min(1),
-    closingTime: z.string().trim().min(1),
+    openingTime: z.string().trim().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
+    closingTime: z.string().trim().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
     allowCancelPaid: z.boolean().optional(),
     allowCancelInProgress: z.boolean().optional(),
     cancellationFee: z.number().min(0).optional(),

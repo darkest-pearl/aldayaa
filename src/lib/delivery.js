@@ -2,6 +2,7 @@ import { createHash, createPublicKey, publicEncrypt, privateDecrypt, randomUUID 
 
 export function isolated() {
   return (
+    !process.env.VERCEL && process.env.APP_ENV !== 'production' &&
     process.env.COMMERCIAL_TEST_IPC === 'isolated' &&
     typeof process.send === 'function' &&
     /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.APP_ORIGIN || '') &&
@@ -137,15 +138,7 @@ export async function drain(db) {
     WHERE state='SENDING' AND attempts>=8 AND "nextAt"<=now()`;
   await db.$executeRaw`UPDATE "DeliveryJob" SET state='EXPIRED',ciphertext=NULL,lease=NULL WHERE id IN
     (SELECT id FROM "DeliveryJob" WHERE ciphertext IS NOT NULL AND "expiresAt"<=now() LIMIT 500 FOR UPDATE SKIP LOCKED)`;
-  await db.$executeRaw`DELETE FROM "RequestLimit" WHERE key IN (SELECT key FROM "RequestLimit" WHERE "expiresAt"<now() LIMIT 500)`;
-  await db.$executeRaw`DELETE FROM "CommercialSession" WHERE digest IN
-    (SELECT digest FROM "CommercialSession" WHERE "expiresAt"<now()-interval '1 day' LIMIT 500)`;
-  await db.$executeRaw`DELETE FROM "SecurityTicket" WHERE id IN
-    (SELECT id FROM "SecurityTicket" WHERE "expiresAt"<now() LIMIT 500)`;
-  await db.$executeRaw`DELETE FROM "CommercialInvite" WHERE id IN
-    (SELECT id FROM "CommercialInvite" WHERE "expiresAt"<now()-interval '30 days' LIMIT 500)`;
-  await db.$executeRaw`DELETE FROM "DeliveryJob" WHERE id IN
-    (SELECT id FROM "DeliveryJob" WHERE "expiresAt"<now()-interval '30 days' LIMIT 500)`;
+  await db.$executeRaw`SELECT public.expire_operational_rows()`;
   let count = 0;
   while (count < 25 && (await dispatch(db))) count++;
   return count;

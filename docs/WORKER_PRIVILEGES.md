@@ -1,0 +1,21 @@
+# Database identities and worker operation
+
+Use a dedicated isolated PostgreSQL 15+ cluster. Roles are cluster-wide. Check for pre-existing memberships, inherited privileges, custom defaults, object owners and PUBLIC grants before installation. Stop if role names are already in use outside this service. The SQL creates NOLOGIN groups. Provision separate short-lived login identities through the approved secret manager. Assign just one group to each identity. Never give routine identities ownership, role administration, schema creation, BYPASSRLS or a shared migration credential.
+
+1. A cluster administrator runs `psql -X -v ON_ERROR_STOP=1 -f scripts/bootstrap-roles.sql` using a verified service profile for the intended empty database. This removes PUBLIC create and temporary object privileges in the dedicated database.
+2. Use the migration login with ald_schema as current role and the direct TLS endpoint. Confirm current_user, current_database() and server version before `npx prisma migrate deploy`. Existing objects require a reviewed ownership transfer by their owner before upgrades. The scripts do not transfer ownership. No production run is authorized.
+3. The administrator applies `psql -X -v ON_ERROR_STOP=1 -f scripts/roles.sql` after all migrations and on every grant revision. Inspect effective grants again after schema changes. Verify that the application cannot create objects or insert payment evidence. Keep migration history and integrity diagnostics inaccessible to web and worker accounts.
+4. Use separate process environments and small connection pools. Enforce certificate verification and connection budgets. Never send a database URL on the command line. Only the delivery process receives the private delivery key. Only approved isolated billing processes and checkout handlers receive the necessary Stripe test configuration. Keep the scheduler outside the public web application.
+
+| Group | Intended action | Explicit checks |
+| --- | --- | --- |
+| ald_schema | Own and migrate application objects in public | Empty database migrations, DDL probe |
+| ald_web | Web requests, tenant CRUD, controlled billing requests and owner health view | Reject payment evidence insertion and DDL |
+| ald_delivery | Run npm run delivery, claim the encrypted queue and read selected ticket fields | Reject direct session deletion. Fixed-window cleanup via a restricted SECURITY DEFINER function with pinned search path |
+| ald_billing | Run node scripts/billing.js for sandbox reconciliation, grants and renewal | Reject staff password reads. Contract tests run the worker with this role |
+| ald_monitor | SELECT * FROM "OperationalHealth" | Reject raw account reads |
+| ald_backup | Read application tables and sequences for pg_dump -Fc | Reject data writes. Keep archives encrypted and restrict restores to a separate network |
+
+Monitor queue age, volume, failed deliveries, open billing exceptions and expired limiter rows in the owner dashboard. A read failure means health is unknown. The view reports outstanding delivery work, platform event and selected unfinished payment/renewal work, not every scheduled reconciliation poll. Check scheduler liveness and outbox expiry independently. Do not publish this view. Run delivery often enough to drain batches of 25 and retention chunks of 500. Do not retry an uncertain charge manually. Record only sanitized counts, job categories and timestamps.
+
+tests/roles.js verifies representative reads and denials under SET ROLE and runs the empty delivery drain. The disposable suite includes a fresh install, upgrade and archive comparison. Those checks do not establish effective grants at an external pooler or prove recovery of a hosted backup. Require an independently witnessed restore, verified recovery point, archive retention and RTO measurement before declaring backup health.

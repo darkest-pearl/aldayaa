@@ -1,8 +1,18 @@
 const nextConfig = {
   images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: '**' }
-    ]
+    remotePatterns: [],
+    localPatterns:[{pathname:'/images/**'}]
+  },
+  // Proxy discards client routing headers, then supplies an approved slug.
+  // Relative destinations keep the request internal even behind loopback TLS termination.
+  async rewrites() {
+    return {
+      beforeFiles: ['', '/menu', '/gallery', '/order', '/reservations', '/table/:table'].map(path=>({
+        source:path||'/',
+        has:[{type:'header',key:'x-tenant-slug',value:'(?<tenant>[a-z0-9-]+)'}],
+        destination:'/r/:tenant'+path,
+      })),
+    };
   },
   async headers() {
     return [

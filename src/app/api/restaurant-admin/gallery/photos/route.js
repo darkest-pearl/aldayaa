@@ -1,3 +1,4 @@
+import {localImage} from '../../../../../lib/branding';
 import { tenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -11,12 +12,7 @@ import {
   requireRestaurantStaffAccess,
 } from '../../../../../lib/restaurant-staff-access';
 
-const imagePathSchema = z
-  .string()
-  .trim()
-  .refine((value) => value.startsWith('/') || value.startsWith('https://') || value.startsWith('http://'), {
-    message: 'Image must be a local path or a full URL',
-  });
+const imagePathSchema=z.string().trim().refine(localImage);
 
 const photoSchema = z.object({
   restaurantSlug: z.string().min(1),

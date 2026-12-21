@@ -1,4 +1,6 @@
 "use client";
+import {Copy,useLanguage} from './Language';
+import {translate} from '../lib/locale';
 
 import { useState } from "react";
 import Button from "./Button";
@@ -11,6 +13,8 @@ export default function ReservationForm({
   whatsappLink = strings.whatsappLink,
   showCancellation = true,
 }) {
+  const lang=useLanguage();
+  const tr=text=>translate(lang,text);
   const isTenantReservationSupport = Boolean(restaurantSlug && restaurantSlug !== "demo-restaurant");
   const supportActionsEnabled = showCancellation || isTenantReservationSupport;
   const [form, setForm] = useState({
@@ -196,21 +200,21 @@ export default function ReservationForm({
     <div className="max-w-3xl mx-auto space-y-5 md:space-y-6">
       <div className="section-bg p-5 sm:p-6 lg:p-7">
         <h1 className="text-2xl md:text-3xl font-semibold mb-2 text-center text-secondary">
-          Reserve a Table
+          <Copy>Reserve a Table</Copy>
         </h1>
 
         <p className="text-center text-neutral-600 mb-6 text-sm">
-          Reserve with {restaurantName}. Fill in your details and we will confirm over WhatsApp.
+          <Copy>Reserve with</Copy> {restaurantName}. <Copy>Send your booking request below.</Copy>
         </p>
         <form className="grid gap-4" onSubmit={submit}>
           <div className="space-y-1">
             <label className="text-sm font-semibold text-secondary">
-              Full name
+              <Copy>Full name</Copy>
             </label>
-            <p className="text-xs text-neutral-600">Required for booking confirmation.</p>
+            <p className="text-xs text-neutral-600"><Copy>Required for booking confirmation.</Copy></p>
             <input
               className="bg-white"
-              placeholder="Enter your full name"
+              placeholder={tr('Enter your full name')}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               required
@@ -219,12 +223,12 @@ export default function ReservationForm({
 
           <div className="space-y-1">
             <label className="text-sm font-semibold text-secondary">
-              Phone number
+              <Copy>Phone number</Copy>
             </label>
-            <p className="text-xs text-neutral-600">We will confirm over WhatsApp.</p>
+
             <input
               className="bg-white"
-              placeholder="Your phone number"
+              placeholder={tr('Your phone number')}
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
               required
@@ -232,8 +236,8 @@ export default function ReservationForm({
           </div>
 
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-secondary">Email</label>
-            <p className="text-xs text-neutral-600">Optional, for additional updates.</p>
+            <label className="text-sm font-semibold text-secondary"><Copy>Email</Copy></label>
+            <p className="text-xs text-neutral-600"><Copy>Optional, for additional updates.</Copy></p>
             <input
               className="bg-white"
               placeholder="you@example.com"
@@ -244,8 +248,8 @@ export default function ReservationForm({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-secondary">Date</label>
-              <p className="text-xs text-neutral-600">Choose your preferred day.</p>
+              <label className="text-sm font-semibold text-secondary"><Copy>Date</Copy></label>
+              <p className="text-xs text-neutral-600"><Copy>Choose your preferred day.</Copy></p>
               <input
                 type="date"
                 className="bg-white"
@@ -256,8 +260,8 @@ export default function ReservationForm({
             </div>
 
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-secondary">Time</label>
-              <p className="text-xs text-neutral-600">Let us know when to expect you.</p>
+              <label className="text-sm font-semibold text-secondary"><Copy>Time</Copy></label>
+              <p className="text-xs text-neutral-600"><Copy>Let us know when to expect you.</Copy></p>
               <input
                 type="time"
                 className="bg-white"
@@ -270,9 +274,9 @@ export default function ReservationForm({
 
           <div className="space-y-1">
             <label className="text-sm font-semibold text-secondary">
-              Number of guests
+              <Copy>Number of guests</Copy>
             </label>
-            <p className="text-xs text-textdark/70">Tell us how many seats you need.</p>
+            <p className="text-xs text-textdark/70"><Copy>Tell us how many seats you need.</Copy></p>
             <input
               type="number"
               min="1"
@@ -281,19 +285,19 @@ export default function ReservationForm({
               onChange={(e) =>
                 setForm({ ...form, guests: Number(e.target.value) })
               }
-              placeholder="Guests"
+              placeholder={tr('Guests')}
             />
           </div>
 
           <div className="space-y-1">
             <label className="text-sm font-medium text-textdark">
-              Special requests
+              <Copy>Special requests</Copy>
             </label>
-             <p className="text-xs text-neutral-600">Birthdays, allergies, seating preferences.</p>
+             <p className="text-xs text-neutral-600"><Copy>Birthdays, allergies, seating preferences.</Copy></p>
             <textarea
               className="bg-white"
               rows="3"
-              placeholder="Anything we should know?"
+              placeholder={tr('Anything we should know?')}
               value={form.specialRequests}
               onChange={(e) =>
                 setForm({ ...form, specialRequests: e.target.value })
@@ -307,7 +311,7 @@ export default function ReservationForm({
               disabled={loading}
               className="w-full sm:w-auto justify-center"
             >
-              {loading ? "Submitting..." : "Submit Reservation"}
+              {loading ? "Submitting..." : tr("Submit Reservation")}
             </Button>
           </div>
         </form>
@@ -320,7 +324,7 @@ export default function ReservationForm({
                 : "border-red-100 bg-red-50 text-red-600"
             }`}
           >
-            <p>{status.message}</p>
+            <p>{lang==='ar'&&status.type==='error'?tr('Check the details and try again.'):tr(status.message)}</p>
 
             {status.type === "success" && reservationReference && (
               <div className="mt-2 flex items-center gap-2 font-mono">
@@ -344,20 +348,20 @@ export default function ReservationForm({
       </div>
 
       <div className="section-bg p-4 sm:p-5 text-center space-y-1">
-        <p className="text-sm text-neutral-700">Prefer WhatsApp? Message us directly.</p>
+        {whatsappLink&&<><p className="text-sm text-neutral-700"><Copy>Prefer WhatsApp? Message us directly.</Copy></p>
         <a
           href={whatsappLink}
           target="_blank"
           className="text-primary font-semibold"
         >
           WhatsApp {whatsappNumber}
-        </a>
+        </a></>}
         <div className="space-y-1 text-xs text-neutral-500">
           {supportActionsEnabled ? (
             <>
               {isTenantReservationSupport && (
                 <p>
-                  Need to look up a reservation?{' '}
+                  <Copy>Need to look up a reservation?</Copy>{' '}
                   <button
                     type="button"
                     onClick={() => {
@@ -367,13 +371,13 @@ export default function ReservationForm({
                     }}
                     className="underline-offset-4 hover:underline text-neutral-600 hover:text-primary transition-colors"
                   >
-                    Look up here
+                    <Copy>Look up here</Copy>
                   </button>
                   .
                 </p>
               )}
               <p>
-                Need to cancel a reservation?{' '}
+                <Copy>Need to cancel a reservation?</Copy>{' '}
                 <button
                   type="button"
                   onClick={() => {
@@ -382,7 +386,7 @@ export default function ReservationForm({
                   }}
                   className="underline-offset-4 hover:underline text-neutral-600 hover:text-primary transition-colors"
                 >
-                  Click here
+                  <Copy>Click here</Copy>
                 </button>
                 .
               </p>
@@ -404,14 +408,14 @@ export default function ReservationForm({
               ×
             </button>
             <div className="space-y-1 mb-4">
-              <h2 className="text-lg md:text-xl font-semibold text-secondary">Look up your reservation</h2>
+              <h2 className="text-lg md:text-xl font-semibold text-secondary"><Copy>Look up your reservation</Copy></h2>
               <p className="text-sm text-neutral-600">
                 Enter your reservation reference and phone number to view the current status.
               </p>
             </div>
             <form className="space-y-4" onSubmit={submitLookup}>
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-secondary">Reservation reference</label>
+                <label className="text-sm font-semibold text-secondary"><Copy>Reservation reference</Copy></label>
                 <input
                   className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm bg-white focus:border-primary focus:outline-none"
                   placeholder="e.g. c123abc456"
@@ -423,10 +427,10 @@ export default function ReservationForm({
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-secondary">Phone number</label>
+                <label className="text-sm font-semibold text-secondary"><Copy>Phone number</Copy></label>
                 <input
                   className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm bg-white focus:border-primary focus:outline-none"
-                  placeholder="Used for verification"
+                  placeholder={tr('Used for verification')}
                   value={trackForm.phone}
                   onChange={(e) =>
                     setTrackForm({ ...trackForm, phone: e.target.value })
@@ -440,14 +444,14 @@ export default function ReservationForm({
                   disabled={trackLoading}
                   className="flex-1 justify-center"
                 >
-                  {trackLoading ? "Looking up..." : "Look Up Reservation"}
+                  {trackLoading ? "Looking up..." : tr("Look Up Reservation")}
                 </Button>
                 <button
                   type="button"
                   onClick={() => setShowTrackModal(false)}
                   className="px-4 py-2 text-sm font-semibold text-neutral-600 hover:text-neutral-900"
                 >
-                  Close
+                  <Copy>Close</Copy>
                 </button>
               </div>
             </form>
@@ -459,7 +463,7 @@ export default function ReservationForm({
                     : "border-red-100 bg-red-50 text-red-700"
                 }`}
               >
-                {trackStatus.message}
+                {lang==='ar'&&trackStatus.type==='error'?tr('Check the details and try again.'):tr(trackStatus.message)}
               </div>
             )}
             {trackResult && (
@@ -485,14 +489,14 @@ export default function ReservationForm({
               ×
             </button>
             <div className="space-y-1 mb-4">
-              <h2 className="text-lg md:text-xl font-semibold text-secondary">Cancel your reservation</h2>
+              <h2 className="text-lg md:text-xl font-semibold text-secondary"><Copy>Cancel your reservation</Copy></h2>
               <p className="text-sm text-neutral-600">
                 Enter your reservation reference and phone number below to request a cancellation.
               </p>
             </div>
             <form className="space-y-4" onSubmit={submitCancellation}>
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-secondary">Reservation reference</label>
+                <label className="text-sm font-semibold text-secondary"><Copy>Reservation reference</Copy></label>
                 <input
                   className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm bg-white focus:border-primary focus:outline-none"
                   placeholder="e.g. c123abc456"
@@ -504,10 +508,10 @@ export default function ReservationForm({
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-secondary">Phone number</label>
+                <label className="text-sm font-semibold text-secondary"><Copy>Phone number</Copy></label>
                 <input
                   className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm bg-white focus:border-primary focus:outline-none"
-                  placeholder="Used for verification"
+                  placeholder={tr('Used for verification')}
                   value={cancelForm.phone}
                   onChange={(e) =>
                     setCancelForm({ ...cancelForm, phone: e.target.value })
@@ -521,14 +525,14 @@ export default function ReservationForm({
                   disabled={cancelLoading}
                   className="flex-1 justify-center"
                 >
-                  {cancelLoading ? "Cancelling..." : "Cancel Reservation"}
+                  {cancelLoading ? "Cancelling..." : tr("Cancel Reservation")}
                 </Button>
                 <button
                   type="button"
                   onClick={() => setShowCancelModal(false)}
                   className="px-4 py-2 text-sm font-semibold text-neutral-600 hover:text-neutral-900"
                 >
-                  Close
+                  <Copy>Close</Copy>
                 </button>
               </div>
             </form>
@@ -540,7 +544,7 @@ export default function ReservationForm({
                     : "border-red-100 bg-red-50 text-red-700"
                 }`}
               >
-                {cancelStatus.message}
+                {lang==='ar'&&cancelStatus.type==='error'?tr('Check the details and try again.'):tr(cancelStatus.message)}
               </div>
             )}
           </div>

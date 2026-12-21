@@ -66,6 +66,12 @@ export async function contract(t, env, db) {
         });
       return send(sessions.get(id));
     }
+    if (control.gate && (control.gate.point==='prepare'?path==='/v1/payment_intents':last==='confirm')) {
+      const gate=control.gate;
+      control.gate=null;
+      gate.arrived.resolve();
+      await gate.release.promise;
+    }
     if (path === '/v1/payment_intents') {
       const collection = form.get('metadata[collection]'),
         subscription = form.get('metadata[subscription]'),

@@ -1,3 +1,5 @@
+import {headers,cookies} from 'next/headers';
+import {mapped} from '../../../lib/domains';
 import { renderModules } from '../../../lib/entitlements';
 import { publicRestaurant } from '../../../lib/tenant-policy';
 import { notFound } from 'next/navigation';
@@ -60,6 +62,8 @@ export function getTenantRelationWhere(context, extraWhere = {}) {
 
 export async function getTenantRestaurantContext(params = {}, capability = 'WEBSITE') {
   const restaurantSlug = typeof params?.restaurantSlug === 'string' ? params.restaurantSlug : '';
+  const domain=(await headers()).get('x-tenant-domain');
+  if(domain&&!await mapped(prisma,domain,restaurantSlug))notFound();
   const restaurant = await getRestaurantBySlug(restaurantSlug, { fallbackOnError: false });
 
   if (!publicRestaurant(restaurant)) {
@@ -77,9 +81,11 @@ export async function getTenantRestaurantContext(params = {}, capability = 'WEBS
     notFound();
   }
 
+  const translated=(await cookies()).get('language')?.value==='ar'?profileRecord.arabic:{};
+  const copy=Object.fromEntries(['restaurantName','tagline','description','address','cuisineType'].filter(k=>translated?.[k]).map(k=>[k,translated[k]]));
   return {
     restaurant,
-    profile: { ...toPublicRestaurantProfile(profileRecord), enabledFeatures: [...modules] },
+    profile: { ...toPublicRestaurantProfile(profileRecord),...copy, enabledFeatures: [...modules] },
     settings: settingsRecord,
     displayHours: getDisplayHours(settingsRecord),
     isDemoRestaurant: restaurant.slug === DEMO_RESTAURANT_SLUG,

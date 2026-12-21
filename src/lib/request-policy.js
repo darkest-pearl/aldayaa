@@ -73,6 +73,14 @@ export async function readBody(request, policy) {
       chunks.push(value);
     }
     const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+    const host=request.headers.get('x-tenant-domain');
+    if(host){
+      const slug=request.headers.get('x-tenant-slug');
+      if(!slug||data?.restaurantSlug!==slug||request.headers.get('origin')!=='https://'+host)return reject(403,'Invalid tenant origin');
+      const {mapped}=await import('./domains.js');
+      const {prisma}=await import('./prisma.js');
+      if(!await mapped(prisma,host,slug))return reject(403,'Domain unavailable');
+    }
     if (data && typeof data === 'object' && !Array.isArray(data)) return data;
   } catch {
     // Parse, transport and decoding errors must not echo request data.

@@ -8,7 +8,8 @@ import { withDemoRestaurantWhere } from '../../lib/restaurants';
 
 async function getRecommendedDishes() {
   const dishes = await prisma.menuItem.findMany({
-    where: withDemoRestaurantWhere({ recommended: true }),
+    where: withDemoRestaurantWhere({ recommended: true,isAvailable:true }),
+    take:6,orderBy:{id:'asc'},
     select: {
       id: true,
       name: true,
@@ -18,7 +19,7 @@ async function getRecommendedDishes() {
     },
   });
 
-  return dishes.sort(() => Math.random() - 0.5).slice(0, 6);
+  return dishes;
 }
 
 export default async function HomePage() {

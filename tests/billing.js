@@ -564,6 +564,14 @@ export async function billingTests(
     const monthly = await current();
     assert.equal(monthly.current.pricing.items.length, 1);
     assert.equal(monthly.invoices.length, 3);
+    assert.equal(monthly.events.length, 10);
+    assert.equal(monthly.more, true);
+    const next = (await data(await request('customer?page=2', { cookie: account.token }))).agreement.billing
+      .subscription;
+    assert.equal(next.page, 2);
+    assert.ok(next.events.length > 0 && next.events.length <= 10);
+    assert.equal(next.invoices.length, 0);
+    assert.deepEqual(next.current, monthly.current);
     assert.equal(monthly.invoices[0].start, annual.through);
     assert.equal((await rows('SELECT * FROM "RenewalPeriod"')).length, 3);
   });
@@ -641,4 +649,73 @@ export async function billingTests(
     assert.equal((await current()).state, 'CANCELLED');
     assert.equal((await current()).invoices.length, 1);
   });
+
+  for (const [point, stop, interrupt] of [
+    ['prepare', false, false],
+    ['confirm', true, false],
+    ['confirm', false, true],
+  ]) {
+    await t.test(
+      'collection boundary ' +
+        point +
+        (stop ? ' immediate stop' : ' cancellation') +
+        (interrupt ? ' after transport loss' : ''),
+      async () => {
+        account = await setup();
+        const hosted = f.sessions.get((await data(await account.pay())).url.split('/').at(-1));
+        await emit(f.capture(hosted).id);
+        await f.run();
+        await consent();
+        await f.run();
+        const s = await current();
+        const gate = { point, arrived: Promise.withResolvers(), release: Promise.withResolvers() };
+        f.gate = gate;
+        f.interrupt = interrupt;
+        const work = tick(s.through);
+        let invoice;
+        try {
+          await Promise.race([
+            gate.arrived.promise,
+            work.then(() => assert.fail('collection did not reach ' + point)),
+          ]);
+          const pending = await current();
+          invoice = pending.invoices[0].id;
+          if (stop) await financeAction({ action: 'stopNow', id: s.id, reason: 'Boundary test' }, cookie);
+          else await data(await change('cancelRenewal'));
+          assert.equal(
+            (await current()).state,
+            point === 'prepare' ? 'ENDING' : stop ? 'STOP_PENDING' : 'CANCEL_PENDING'
+          );
+        } finally {
+          gate.release.resolve();
+          f.gate = null;
+          await work;
+          f.interrupt = false;
+        }
+        if (interrupt) assert.equal((await current()).state, 'CANCEL_PENDING');
+        await tick(s.through, 300000);
+        const after = await current();
+        assert.equal(after.through, s.through);
+        assert.equal(after.invoices[0].issued, false);
+        assert.equal(after.invoices[0].state, point === 'prepare' ? 'CANCELLED' : 'REVIEW');
+        assert.equal(
+          [...f.keys].filter((k) => k.startsWith('collect:' + invoice + ':')).length,
+          point === 'prepare' ? 0 : 1
+        );
+        if (point === 'confirm') {
+          assert.equal(after.state, 'CAPTURE_REVIEW');
+          assert.ok(after.invoices[0].verified);
+          assert.equal(
+            (
+              await rows(
+                `SELECT id FROM "BillingException" WHERE reference=$1 AND kind='REFUND_ACCESS_REVIEW'`,
+                invoice
+              )
+            ).length,
+            1
+          );
+        }
+      }
+    );
+  }
 }

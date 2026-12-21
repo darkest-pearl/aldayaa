@@ -1,0 +1,43 @@
+-- Install after migrations and after bootstrap-roles.sql on a dedicated cluster.
+BEGIN;
+GRANT USAGE ON SCHEMA public TO ald_web,ald_billing,ald_delivery,ald_monitor,ald_backup;
+GRANT USAGE,CREATE ON SCHEMA public TO ald_schema;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ald_web,ald_delivery,ald_billing,ald_monitor,ald_backup;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO ald_backup;
+REVOKE ALL ON "TenantIntegrityCounts" FROM ald_backup;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO ald_backup;
+GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO ald_web;
+GRANT SELECT ON "OperationalHealth" TO ald_monitor,ald_web;
+GRANT SELECT,UPDATE ON "DeliveryJob" TO ald_delivery;
+GRANT SELECT(digest,purpose,recipient,"usedAt","revokedAt","expiresAt") ON "CommercialInvite","SecurityTicket" TO ald_delivery;
+GRANT EXECUTE ON FUNCTION public.expire_operational_rows() TO ald_delivery;
+
+GRANT DELETE ON "Order","OrderItem","Reservation" TO ald_web;
+GRANT SELECT,INSERT,UPDATE,DELETE ON "MenuCategory","MenuItem","GalleryCategory","Photo",
+ "RestaurantMedia","MenuItemIngredient","AdminUser" TO ald_web;
+GRANT SELECT,INSERT,UPDATE ON "RestaurantTable","PurchaseRequestLine","PurchaseInvoiceLine","Announcement","Reservation","Order","OrderItem","Restaurant","RestaurantUser","RestaurantSettings",
+ "RestaurantProfile","InventoryItem","Supplier","PurchaseRequest","PurchaseInvoice","PurchaseInvoicePayment",
+ "GatewayLead","RequestLimit","CommercialModule","CommercialPackage","PackageVersion","ModuleGrant",
+ "CommercialCustomer","Quotation","CommercialInvite","CommercialSession","Onboarding","SecurityTicket","DeliveryJob",
+ "PlatformVersion","CheckoutIntent","PaymentAttempt","RefundRequest","PaymentProviderEvent","BillingException",
+ "RenewalSetup","TenantDomain" TO ald_web;
+GRANT SELECT,INSERT ON "OrderRecipeConsumption","RestaurantAuditLog","InventoryMovement","CommercialAudit",
+ "QuoteRevision","Agreement","Activation","SubscriptionRevision","SubscriptionEvent" TO ald_web;
+GRANT SELECT,UPDATE ON "Subscription","RenewalCollection" TO ald_web;
+GRANT SELECT ON "PaymentSandbox","RefundRecord","ServicePeriod","PaidActivation","RenewalCapture",
+ "RenewalPeriod","BillingHold","PaymentBarrier","SettlementObservation","VerifiedPayment" TO ald_web;
+GRANT UPDATE(id) ON "VerifiedPayment" TO ald_web;
+
+GRANT SELECT ON "PaymentSandbox","Agreement","QuoteRevision","Quotation","CommercialCustomer","Onboarding",
+ "Activation","PlatformVersion","CommercialModule","PackageVersion","CheckoutIntent","RestaurantSettings","GatewayLead" TO ald_billing;
+GRANT UPDATE(id) ON "GatewayLead" TO ald_billing;
+GRANT SELECT(id,"restaurantId",email,role,"isActive"),UPDATE("isActive","updatedAt") ON "RestaurantUser" TO ald_billing;
+GRANT SELECT,UPDATE(status,"updatedAt") ON "Restaurant" TO ald_billing;
+GRANT SELECT,UPDATE("enabledFeatures","updatedAt") ON "RestaurantProfile" TO ald_billing;
+GRANT SELECT,UPDATE ON "RenewalSetup","PaymentAttempt","PaymentProviderEvent","RefundRequest" TO ald_billing;
+GRANT SELECT,INSERT,UPDATE ON "Subscription","RenewalCollection","ModuleGrant","BillingException" TO ald_billing;
+GRANT SELECT,INSERT ON "PaymentBarrier","VerifiedPayment","RefundRecord","ServicePeriod","PaidActivation",
+ "RenewalCapture","RenewalPeriod","BillingHold","SettlementObservation","SubscriptionRevision","SubscriptionEvent",
+ "CommercialAudit" TO ald_billing;
+GRANT UPDATE(id) ON "VerifiedPayment" TO ald_billing;
+COMMIT;

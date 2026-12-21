@@ -1,5 +1,7 @@
 "use client";
+import {Copy} from './Language';
 import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FEATURE_KEYS, isFeatureEnabled } from '../lib/features';
@@ -38,7 +40,7 @@ export default function Header({ profile = {}, basePath = '/public' }) {
       <div className="site-container py-3">
         <div className="flex items-center justify-between gap-4">
           <Link href={basePath} className="flex items-center gap-3 rounded-2xl px-2 py-1 transition hover:bg-white/60">
-            <img
+            <Image unoptimized width={48} height={48}
               src={logoUrl}
               alt={restaurantName}
               className="h-12 w-12 rounded-full border border-white/60 object-cover shadow-sm"
@@ -49,14 +51,14 @@ export default function Header({ profile = {}, basePath = '/public' }) {
             </div>
           </Link>
           
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-neutral-700">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-neutral-700">
             {visibleNavLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className="transition hover:text-secondary"
               >
-                {link.label}
+                <Copy>{link.label}</Copy>
               </Link>
             ))}
             {reservationsEnabled && (
@@ -64,7 +66,7 @@ export default function Header({ profile = {}, basePath = '/public' }) {
                 href={`${basePath}/reservations`}
                 className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-secondary shadow-soft transition duration-200 ease-gentle hover:-translate-y-0.5 hover:shadow-lifted"
               >
-                Reserve
+                <Copy>Reserve</Copy>
               </Link>
             )}
           </nav>
@@ -72,11 +74,11 @@ export default function Header({ profile = {}, basePath = '/public' }) {
           <button
             type="button"
             onClick={toggleMenu}
-            className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-full border border-neutral-200 bg-white/80 text-secondary shadow-soft transition duration-200 ease-gentle hover:-translate-y-0.5 hover:shadow-lifted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-full border border-neutral-200 bg-white/80 text-secondary shadow-soft transition duration-200 ease-gentle hover:-translate-y-0.5 hover:shadow-lifted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             aria-label="Toggle navigation menu"
             aria-expanded={isMenuOpen}
           >
-            <span className="sr-only">Menu</span>
+            <span className="sr-only"><Copy>Menu</Copy></span>
             <span className="relative block h-5 w-6">
               <motion.span
                 animate={isMenuOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
@@ -142,7 +144,7 @@ export default function Header({ profile = {}, basePath = '/public' }) {
                       onClick={closeMenu}
                       className="flex items-center justify-between py-3 transition hover:text-secondary"
                     >
-                      <span>{link.label}</span>
+                      <span><Copy>{link.label}</Copy></span>
                       <span className="text-xs text-neutral-500">→</span>
                     </Link>
                   ))}
@@ -154,7 +156,7 @@ export default function Header({ profile = {}, basePath = '/public' }) {
                     onClick={closeMenu}
                     className="flex items-center justify-center rounded-full bg-primary px-5 py-3 text-sm font-semibold text-secondary shadow-soft transition duration-200 ease-gentle hover:-translate-y-0.5 hover:shadow-lifted"
                   >
-                    Reserve a table
+                    <Copy>Reserve a table</Copy>
                   </Link>
                 </div>
                 )}

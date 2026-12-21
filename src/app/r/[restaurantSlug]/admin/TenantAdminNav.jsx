@@ -1,9 +1,10 @@
+import {Copy} from '../../../../components/Language';
 import { operationAllowed } from '../../../../lib/module-policy';
 import StaffLogout from './StaffLogout';
 import Link from 'next/link';
 import { isRestaurantStaffWriteRole } from '../../../../lib/restaurant-staff-access';
 
-const futureModules = ['Assisted ordering', 'Vendor sending automation', 'Billing', 'Domains'];
+
 
 export default function TenantAdminNav({ restaurantSlug, active = 'overview', staff }) {
   const links = [
@@ -32,11 +33,11 @@ export default function TenantAdminNav({ restaurantSlug, active = 'overview', st
   ];
 
   return (
-    <header className="border-b border-white/10 bg-neutral-950 px-4 py-4 text-white">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <header className="border-b border-white/10 bg-[#10241f] px-4 py-4 text-white">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 [overflow-wrap:anywhere]">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-300">Restaurant staff admin</p>
-          <h1 className="mt-1 text-2xl font-semibold">{restaurantSlug}</h1>
+          <p className="text-xs font-semibold uppercase tracking-normal text-emerald-300"><Copy>Restaurant staff admin</Copy></p>
+          <h1 className="mt-1 text-white text-2xl font-semibold">{restaurantSlug}</h1>
           {staff ? (
             <p className="mt-1 text-sm text-white/65">
               {staff.email} - {staff.role}
@@ -44,26 +45,24 @@ export default function TenantAdminNav({ restaurantSlug, active = 'overview', st
           ) : null}
         </div>
         {staff?.readOnly && <p role="status" className="text-sm text-amber-200">Restaurant paused. Owner access is read-only.</p>}
-        <nav className="flex flex-wrap gap-2">
+        <nav className="flex flex-nowrap gap-1 overflow-x-auto pb-2 whitespace-nowrap md:flex-wrap">
           {links.filter(link => operationAllowed(link.key, staff.modules, staff.role, false)).map((link) => (
             <Link
               key={link.key}
-              href={link.href}
+              href={link.href} aria-current={active===link.key?'page':undefined}
               className={
                 active === link.key
                   ? 'rounded-md bg-white px-3 py-2 text-sm font-semibold text-neutral-950'
-                  : 'rounded-md border border-white/15 px-3 py-2 text-sm font-semibold text-white/80 transition hover:border-white/30 hover:text-white'
+                  : 'rounded-md  px-3 py-2 text-sm font-semibold text-white/80 transition hover:border-white/30 hover:text-white'
               }
             >
-              {link.label}
+              <Copy>{link.label}</Copy>
             </Link>
           ))}
           <StaffLogout restaurantSlug={restaurantSlug} />
         </nav>
       </div>
-      <div className="mx-auto mt-3 max-w-6xl text-xs text-white/55">
-        Future tenant admin modules: {futureModules.join(', ')}.
-      </div>
+
     </header>
   );
 }

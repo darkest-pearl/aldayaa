@@ -8,7 +8,7 @@ import { availablePolicies, resolvePolicies } from './platform-versions';
 import { quotePricing } from './quote-pricing';
 import { trialSnapshot } from './paid-service';
 import { supported } from './payment-adapter';
-import { history, locked, plan } from './subscription';
+import { history, locked, plan, stopCollection } from './subscription';
 import { digest, record } from './commercial-identity';
 
 const id = z.string().min(1).max(128);
@@ -77,11 +77,8 @@ export async function modify(tx, c, b, actor, now) {
       data: { state: 'REVOKED' },
     });
     await tx.renewalSetup.updateMany({ where: { subscriptionId: id, state: 'OPEN' }, data: { state: 'CLOSED' } });
-    await tx.subscription.update({
-      where: { id },
-      data: { enabled: false, stopped: true, cancel: true, due: null, state: 'STOPPED' },
-    });
-    await history(tx, id, actor, 'STOPPED', { reason: b.reason });
+    const state = await stopCollection(tx, s, now, true);
+    await history(tx, id, actor, state, { reason: b.reason });
   } else {
     if (!s.enabled || s.currentId !== b.base || s.scheduledId || s.through <= now) throw blocked();
     const currency = s.checkout.currency;

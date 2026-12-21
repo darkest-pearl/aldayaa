@@ -1,3 +1,4 @@
+import {safeLink,brandImage,palette} from './branding';
 import { prisma } from './prisma';
 import { getDefaultEnabledFeatures, normalizeEnabledFeatures } from './features';
 import { DEMO_RESTAURANT_ID, getDemoRestaurantFilter, withDemoRestaurantData } from './restaurants';
@@ -5,6 +6,7 @@ import { strings } from './strings';
 
 export function getNeutralDemoRestaurantProfile(overrides = {}) {
   return {
+    description:'',faviconUrl:'',coverUrl:'',typography:'modern',arabic:{},
     id: 1,
     restaurantName: strings.restaurantName,
     tagline: strings.tagline,
@@ -61,9 +63,11 @@ export function normalizeRestaurantProfile(profile = {}) {
   const normalized = { ...defaultRestaurantProfile };
 
   for (const field of profileStringFields) {
-    normalized[field] = pickString(profile[field], defaultRestaurantProfile[field]);
+    normalized[field] = profile[field]===''&&/(Url|Link)$/.test(field)?'':pickString(profile[field], defaultRestaurantProfile[field]);
   }
 
+  for(const k of ['description','typography','faviconUrl','coverUrl'])normalized[k]=profile[k]||normalized[k];
+  normalized.arabic=profile.arabic||{};
   normalized.id = profile.id || defaultRestaurantProfile.id;
   normalized.enabledFeatures = normalizeEnabledFeatures(profile.enabledFeatures);
   normalized.createdAt = profile.createdAt;
@@ -84,6 +88,10 @@ export function toPublicRestaurantProfile(profile = {}) {
 
   return {
     ...publicProfile,
+    ...Object.fromEntries(profileStringFields.filter(k=>k!=='logoUrl'&&/(Url|Link)$/.test(k)).map(k=>[k,safeLink(normalized[k])?normalized[k]:''])),
+    ...Object.fromEntries(['logoUrl','coverUrl','faviconUrl'].map(k=>[k,brandImage(normalized[k])?normalized[k]:''])),
+    description:normalized.description,arabic:normalized.arabic,typography:normalized.typography,
+    primaryColor:palette(normalized.primaryColor,'#d6b15f'),secondaryColor:palette(normalized.secondaryColor,'#183b32'),
     enabledFeatures: normalized.enabledFeatures,
   };
 }

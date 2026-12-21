@@ -1,4 +1,5 @@
 'use client';
+import {Copy} from '../../../components/Language';
 
 import Link from 'next/link';
 import { logout } from '../../../components/logout';
@@ -41,7 +42,7 @@ export default function PlatformAdminShell({ admin, children }) {
             <button
               className="rounded-md border border-white/20 p-2 xl:hidden"
               onClick={() => setMobileOpen((value) => !value)}
-              aria-label="Toggle platform navigation"
+              aria-expanded={mobileOpen} aria-label="Toggle platform navigation"
               type="button"
             >
               <span className="block h-0.5 w-5 bg-white" />
@@ -58,12 +59,12 @@ export default function PlatformAdminShell({ admin, children }) {
             {links.map((link) => (
               <Link
                 key={link.href}
-                href={link.href}
+                href={link.href} aria-current={isActive(link.href)?'page':undefined}
                 className={`rounded-md px-2.5 py-1.5 transition ${
                   isActive(link.href) ? 'bg-white text-[#10241f]' : 'text-white/75 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                {link.label}
+                <Copy>{link.label}</Copy>
               </Link>
             ))}
           </nav>
@@ -88,13 +89,13 @@ export default function PlatformAdminShell({ admin, children }) {
               {links.map((link) => (
                 <Link
                   key={link.href}
-                  href={link.href}
+                  href={link.href} aria-current={isActive(link.href)?'page':undefined}
                   className={`rounded-md px-3 py-2 font-medium ${
                     isActive(link.href) ? 'bg-white text-[#10241f]' : 'text-white/75 hover:bg-white/10 hover:text-white'
                   }`}
                   onClick={() => setMobileOpen(false)}
                 >
-                  {link.label}
+                  <Copy>{link.label}</Copy>
                 </Link>
               ))}
               <div className="mt-2 rounded-md bg-white/10 px-3 py-2 text-xs text-white/75">

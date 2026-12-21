@@ -49,20 +49,8 @@ export async function hold(tx, c, charge, kind, reference) {
 }
 export async function clearForAccess(tx, c, id) {
   await tx.$queryRaw`SELECT id FROM "VerifiedPayment" WHERE id=${id} FOR UPDATE`;
-  const p = await tx.verifiedPayment.findUniqueOrThrow({ where: { id } });
-  const charges = [
-    p.providerCharge,
-    ...(
-      await tx.renewalCapture.findMany({ where: { collection: { subscriptionId: id } }, select: { charge: true } })
-    ).map((r) => r.charge),
-  ];
-  await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${p.providerCharge},82))`;
-  // Serialize all charge observations against the root payment, including new renewal captures.
-  if (charges.length > 1)
-    await tx.$queryRaw`SELECT 1 AS locked FROM "RenewalCapture" r JOIN "RenewalCollection" j USING(id)
- WHERE j."subscriptionId"=${id} AND pg_advisory_xact_lock(hashtextextended(r.charge,82)) IS NOT NULL`;
   check(
-    !(await tx.billingHold.count({ where: { merchant: c.merchant, charge: { in: charges } } })) &&
+    !(await tx.paymentBarrier.findUnique({ where: { id } })) &&
       !(await tx.refundRequest.count({ where: { paymentId: id, state: { notIn: ['FAILED', 'REJECTED'] } } })),
     'REFUND_ACCESS_REVIEW'
   );
@@ -72,6 +60,37 @@ export const graceDays = () => {
   check(Number.isInteger(v) && v >= 0 && v <= 14, 'GRACE_POLICY');
   return v;
 };
+// Subscription row lock is the serialization point for cancellation and commitment.
+export async function stopCollection(tx, s, now, immediate = false) {
+  const job = await pending(tx, s);
+  const committed = job && ['CONFIRMING', 'CAPTURED', 'REVIEW'].includes(job.state);
+  const state = committed
+    ? job.state === 'CONFIRMING'
+      ? immediate
+        ? 'STOP_PENDING'
+        : 'CANCEL_PENDING'
+      : 'CAPTURE_REVIEW'
+    : immediate
+      ? 'STOPPED'
+      : s.through > now
+        ? 'ENDING'
+        : 'CANCELLED';
+  if (job) {
+    if (committed) await incident(tx, state, job.id);
+    else await tx.renewalCollection.update({ where: { id: job.id }, data: { state: 'CANCELLED' } });
+  }
+  await tx.subscription.update({
+    where: { id: s.id },
+    data: {
+      state,
+      enabled: false,
+      cancel: true,
+      stopped: immediate,
+      due: committed || immediate ? null : s.through,
+    },
+  });
+  return state;
+}
 export async function customerChange(tx, c, input, { session, quote }) {
   const { customerId, revisionId, recipient } = session;
   const s = await locked(tx, c, input.subscriptionId, { customerId, revisionId });
@@ -106,10 +125,7 @@ export async function customerChange(tx, c, input, { session, quote }) {
   const job = await pending(tx, s);
   if (action === 'cancelRenewal') {
     await close();
-    await tx.subscription.update({
-      where,
-      data: { cancel: true, enabled: false, due: s.through, state: s.through > now ? 'ENDING' : 'CANCELLED' },
-    });
+    log.state = await stopCollection(tx, s, now);
   } else if (action === 'acceptChange') {
     if (!s.enabled || s.cancel || job || +r.effective !== +s.through || s.through <= now) throw blocked();
     await close();
@@ -120,12 +136,14 @@ export async function customerChange(tx, c, input, { session, quote }) {
     } catch {
       throw blocked();
     }
-    if (job && !['FAILED', 'PAST_DUE'].includes(job.state)) throw blocked();
+    if (job && !['FAILED', 'PAST_DUE', 'CANCELLED'].includes(job.state)) throw blocked();
     if (action === 'reverseCancellation') {
-      if (!s.cancel || !s.setupId || s.through <= now) throw blocked();
+      if (!s.cancel || !s.setupId || s.through <= now || (job && job.state !== 'CANCELLED')) throw blocked();
+      if (job)
+        await tx.renewalCollection.update({ where: { id: job.id }, data: { state: 'DUE', nextAt: job.startsAt } });
       await tx.subscription.update({
         where,
-        data: { cancel: false, enabled: true, due: s.through, state: 'ACTIVE' },
+        data: { cancel: false, enabled: true, due: job ? null : s.through, state: 'ACTIVE' },
       });
     } else {
       if (job && job.endsAt <= now) throw blocked();
@@ -150,14 +168,30 @@ export async function customerChange(tx, c, input, { session, quote }) {
   return null;
 }
 
-export async function subscriptionView(tx, id, now) {
+export async function subscriptionView(tx, id, now, page = 1) {
+  const take = 10,
+    skip = (page - 1) * take;
   const s = await tx.subscription.findUniqueOrThrow({
     where: { id },
     include: {
-      plans: true,
-      events: { orderBy: { createdAt: 'desc' }, take: 50 },
-      collections: { orderBy: { startsAt: 'desc' }, include: { capture: { include: { period: true } } } },
+      events: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip, take: take + 1 },
+      collections: {
+        orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take: take + 1,
+        include: { capture: { include: { period: true } } },
+      },
     },
+  });
+  const more = s.events.length > take || s.collections.length > take;
+  s.events = s.events.slice(0, take);
+  s.collections = s.collections.slice(0, take);
+  const revisions = [s.currentId, s.proposalId, s.scheduledId, ...s.collections.map((j) => j.revisionId)].filter(
+    Boolean
+  );
+  s.plans = await tx.subscriptionRevision.findMany({
+    where: { subscriptionId: id, id: { in: revisions } },
+    take: take + 3,
   });
   const get = (key) => {
     const r = s.plans.find((p) => p.id === key);
@@ -168,18 +202,42 @@ export async function subscriptionView(tx, id, now) {
   const current = get(s.currentId),
     proposal = get(s.proposalId),
     scheduled = get(s.scheduledId);
-  const start = s.collections.find((j) => j.capture?.period)?.startsAt || s.anchor;
+  const start =
+    (
+      await tx.renewalCollection.findFirst({
+        where: { subscriptionId: id, endsAt: s.through, state: 'PAID' },
+        orderBy: { startsAt: 'desc' },
+        select: { startsAt: true },
+      })
+    )?.startsAt || s.anchor;
   const currency = current.pricing.currency;
   const credit = (p) => displayMinor(prorate(minor(p.recurring.total, currency), start, s.through, now), currency);
   const ids = s.collections.flatMap((j) => (j.capture ? [j.capture.charge] : []));
-  const flags = await tx.billingHold.findMany({ where: { charge: { in: ids } } });
+  const flags = (
+    await Promise.all(
+      ids.map((charge) =>
+        tx.billingHold.findMany({ where: { charge }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 5 })
+      )
+    )
+  ).flat();
+  const latest = await pending(tx, s);
   return {
     id,
     through: s.through,
+    page,
+    more,
+    outstanding: latest && {
+      state: latest.state,
+      start: latest.startsAt,
+      end: latest.endsAt,
+      graceUntil: latest.graceUntil,
+      retry: latest.state === 'FAILED' ? latest.nextAt : null,
+    },
     enabled: s.enabled,
     cancel: s.cancel,
     stopped: s.stopped,
-    canReverse: s.cancel && !!s.setupId && s.through > now,
+    canReverse:
+      !s.stopped && (!latest || latest.state === 'CANCELLED') && s.cancel && !!s.setupId && s.through > now,
     state:
       s.through <= now && ['ENDING', 'ACTIVE'].includes(s.state) ? (s.cancel ? 'CANCELLED' : 'EXPIRED') : s.state,
     current,

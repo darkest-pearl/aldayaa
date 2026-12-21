@@ -1,0 +1,39 @@
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { drain } from '../src/lib/delivery.js';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+export async function roles(db) {
+  await db.query(readFileSync('scripts/bootstrap-roles.sql', 'utf8'));
+  const script = readFileSync('scripts/roles.sql', 'utf8');
+  await db.query(script);
+  await db.query(script);
+  const delivery = new PrismaClient({
+    adapter: new PrismaPg({
+      host: db.host,
+      port: db.port,
+      user: db.user,
+      database: db.database,
+      options: '-c role=ald_delivery',
+    }),
+  });
+  try {
+    assert.equal(await drain(delivery), 0);
+  } finally {
+    await delivery.$disconnect();
+  }
+  for (const [role, read, deny] of [
+    ['web', 'SELECT id FROM "Restaurant"', 'INSERT INTO "PaymentBarrier"(id) VALUES (NULL)'],
+    ['monitor', 'SELECT * FROM "OperationalHealth"', 'SELECT email FROM "RestaurantUser"'],
+    ['delivery', 'SELECT public.expire_operational_rows()', 'DELETE FROM "CommercialSession"'],
+    ['billing', 'SELECT id FROM "VerifiedPayment" FOR UPDATE', 'SELECT "passwordHash" FROM "RestaurantUser"'],
+    ['backup', 'SELECT id FROM "Subscription"', 'DELETE FROM "Restaurant"'],
+  ]) {
+    await db.query('SET ROLE ald_' + role);
+    await db.query(read);
+    await assert.rejects(db.query(deny), { code: '42501' });
+    await assert.rejects(db.query('CREATE TABLE public.unexpected(id int)'), { code: '42501' });
+    await db.query('RESET ROLE');
+  }
+  await db.query('SET ROLE ald_schema; CREATE TABLE public.probe(id int); DROP TABLE public.probe; RESET ROLE');
+}

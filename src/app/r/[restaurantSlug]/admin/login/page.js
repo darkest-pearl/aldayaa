@@ -1,9 +1,13 @@
 'use client';
+import {Copy,useLanguage} from '../../../../../components/Language';
+import {translate} from '../../../../../lib/locale';
 
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function TenantRestaurantAdminLoginPage({ params: pendingParams }) {
+  const lang=useLanguage();
+  const tr=text=>translate(lang,text);
   const params = use(pendingParams);
   const router = useRouter();
   const [form, setForm] = useState({ email: '', password: '', otp: '' });
@@ -44,22 +48,22 @@ export default function TenantRestaurantAdminLoginPage({ params: pendingParams }
   return (
     <main className="min-h-[60vh] px-4 py-10">
       <section className="mx-auto max-w-md rounded-lg border border-white/10 bg-white p-6 text-neutral-950 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700">Restaurant staff login</p>
-        <h1 className="mt-2 text-2xl font-semibold">Sign in to {params.restaurantSlug}</h1>
+        <p className="text-xs font-semibold uppercase tracking-normal text-emerald-700"><Copy>Restaurant staff login</Copy></p>
+        <h1 className="mt-2 text-2xl font-semibold"><Copy>Sign in to</Copy> {params.restaurantSlug}</h1>
         <p className="mt-2 text-sm leading-6 text-neutral-600">
           This is separate from platform admin access.
         </p>
 
         {error ? (
           <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
-            {error}
+            {lang==='ar'?tr('Invalid credentials'):error}
           </p>
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-5 grid gap-4">
           <input type="hidden" name="restaurantSlug" value={params.restaurantSlug} />
           <label className="grid gap-2 text-sm font-semibold text-neutral-800">
-            Email
+            <Copy>Email</Copy>
             <input
               type="email"
               name="email"
@@ -70,7 +74,7 @@ export default function TenantRestaurantAdminLoginPage({ params: pendingParams }
             />
           </label>
           <label className="grid gap-2 text-sm font-semibold text-neutral-800">
-            Password
+            <Copy>Password</Copy>
             <input
               type="password"
               name="password"
@@ -82,17 +86,17 @@ export default function TenantRestaurantAdminLoginPage({ params: pendingParams }
             />
           </label>
           <label className="grid gap-2 text-sm font-semibold">
-            Authenticator or recovery code if enrolled
+            <Copy>Authenticator or recovery code if enrolled</Copy>
             <input type="password" autoComplete="one-time-code" name="otp" value={form.otp}
               onChange={event=>setForm({...form,otp:event.target.value})} className="rounded-md border p-3" />
           </label>
-          <a className="text-sm underline" href="/recovery">Set up an authenticator or recover access</a>
+          <a className="text-sm underline" href="/recovery"><Copy>Set up an authenticator or recover access</Copy></a>
           <button
             type="submit"
             disabled={loading}
             className="rounded-md bg-[#10241f] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#18362f] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? 'Signing in...' : 'Sign in'}
+            {loading ? tr('Signing in...') : tr('Sign in')}
           </button>
         </form>
       </section>

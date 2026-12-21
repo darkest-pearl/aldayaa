@@ -1,3 +1,4 @@
+import {Copy} from '../../../components/Language';
 import { demoModules } from '../../../lib/entitlements';
 export const dynamic = "force-dynamic";
 import Section from '../../../components/Section';
@@ -64,8 +65,8 @@ export default async function OrderPage({ searchParams: pendingSearchParams = {}
   return (
     <Section className="space-y-6">
       <div className="text-center space-y-2">
-        <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Seamless ordering</p>
-        <h1 className="text-2xl md:text-3xl font-semibold mb-1 text-secondary">Order for Delivery or Pickup</h1>
+        <p className="text-xs uppercase tracking-[0.2em] text-neutral-500"><Copy>Seamless ordering</Copy></p>
+        <h1 className="text-2xl md:text-3xl font-semibold mb-1 text-secondary"><Copy>Order for Delivery or Pickup</Copy></h1>
         <p className="text-sm md:text-base text-neutral-600">
           Add your favorites to the cart and we will confirm via WhatsApp.
         </p>
