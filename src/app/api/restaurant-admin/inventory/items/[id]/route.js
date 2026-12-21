@@ -36,7 +36,7 @@ function buildUpdateData(data) {
   if (data.sku !== undefined) update.sku = cleanOptionalSku(data.sku);
   if (data.category !== undefined) update.category = normalizeOptionalText(data.category);
   if (data.unit !== undefined) update.unit = normalizeInventoryUnit(data.unit);
-  if (data.currentStock !== undefined) update.currentStock = data.currentStock;
+  // All quantity changes require compensating movements.
   if (data.reorderLevel !== undefined) update.reorderLevel = data.reorderLevel ?? null;
   if (data.costPerUnit !== undefined) update.costPerUnit = data.costPerUnit ?? null;
   if (data.isActive !== undefined) update.isActive = data.isActive;
@@ -84,6 +84,7 @@ export async function PUT(request, { params: pendingParams }) {
       if (existingSku) return failure('Inventory SKU is already in use in this restaurant', 409);
     }
 
+    if(parsed.data.currentStock!==undefined)return failure('Use physical count',400);
     let updated;
     try {
       updated = await tenantWrite(staff, (prisma) => prisma.inventoryItem.updateMany({

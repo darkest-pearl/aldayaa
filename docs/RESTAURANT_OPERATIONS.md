@@ -9,7 +9,7 @@ Open Service in an active restaurant account. The page and GET/POST /api/restaur
 | OWNER | Purchased operations, operational policy, overrides, protected staff management and owner domains |
 | MANAGER | Purchased operations, policy, overrides, branding and reports. Cannot manage accounts or domains |
 | SUPPORT | Existing read-only areas with existing audit and provider restrictions. No Service access |
-| OPERATOR | Account shell plus only the assigned permissions below. No staff, settings, invoice, audit, commercial or report access |
+| OPERATOR | Account shell plus only the assigned permissions below and their operational summaries. No staff, settings, invoice, audit, commercial or combined report access |
 | WAITER | WAITER_ASSISTED_ORDERING requires TABLE_QR_ORDERING and its ancestors. Enter tickets, read current table tickets, request changes or cancel own NEW or ACCEPTED tickets, close assigned sessions |
 | KITCHEN | KITCHEN_QUEUE. Active ticket details, notes, timing and transitions. No contact, price, account, credential or payment fields |
 | CASHIER | ONLINE_ORDERING for completed exact tickets, manual collections, correction and void requests. Counter entry also requires WAITER_ASSISTED_ORDERING |
@@ -17,7 +17,7 @@ Open Service in an active restaurant account. The page and GET/POST /api/restaur
 | PROCUREMENT | SUPPLIER_REQUESTS for suppliers, purchase requests and receiving. No invoice payment permission |
 | RESERVATIONS | RESERVATIONS for booking contact and status management. Policy changes require a manager or owner |
 
-Only an OWNER can assign OPERATOR permissions. The owner guard preserves at least one active owner. A paused tenant has no operational service. The existing demo administrator login and staff cookie remain separate. Assisted entry became AVAILABLE after the disposable scenario passed. The migration issues no customer grant. INSIGHTS retains all its contributing prerequisites. CASH_RECONCILIATION remains planned.
+Only an OWNER can assign OPERATOR permissions. The owner guard preserves at least one active owner. A paused tenant has no operational service. The existing demo administrator login and staff cookie remain separate. Assisted entry became AVAILABLE after the disposable scenario passed. The migration issues no customer grant. INSIGHTS retains all its contributing prerequisites. Drawer, Communications, Publishing, Stock control and Purchasing check grants again for each request.
 
 ## Order lifecycle
 
@@ -37,7 +37,7 @@ Table creation and closure lock the same restaurant table. A partial unique inde
 
 ## Stock, settlement and reporting
 
-Automation defaults off. The ticket freezes the effective policy and mapped ingredients at submission. Requirements aggregate in millionths per inventory item with matching units only. Unmapped dishes have no inferred availability or consumption. At IN_PROGRESS the service checks current recipe entitlement and locks stock in stable order. A manual application and the automatic path share a ticket lock and the unique APPLIED record. A shortage leaves the ticket accepted with no deduction and records SHORTAGE. Replenish and retry, or supply a manager reason to bypass the entire deduction. A bypass also records APPLIED to prevent later deduction. Cancellation never restores prepared food. For a cancelled, actually consumed ticket a manager can document a single full return of usable stock. Partial returns and waste require separate inventory review.
+Automation defaults off. The ticket freezes the effective policy and mapped ingredients at submission. Requirements aggregate in millionths per inventory item with matching units only. Unmapped dishes have no inferred availability or consumption. At IN_PROGRESS the service checks current recipe entitlement and locks stock in stable order. A manual application and the automatic path share a ticket lock and the unique APPLIED record. A shortage leaves the ticket accepted with no deduction and records SHORTAGE. Replenish and retry, or supply a manager reason to bypass the entire deduction. A bypass also records APPLIED to prevent later deduction. Cancellation never restores prepared food. For a cancelled, actually consumed ticket a manager can document a single full return of usable stock. Partial returns reduce the available remainder. Record losses separately in Stock control.
 
 Low-stock and recipe warnings are advisory. Management sets sold out, a one-hour pause or an explicit available override with a reason. Public menus avoid ingredient joins. Every submission rechecks availability. A stock warning never silently sells out a dish.
 
@@ -47,8 +47,18 @@ A cashier records cash or an external-terminal observation against a completed e
 
 The booking transaction locks RestaurantSettings, reloads the daily hours, applies the configured IANA zone, blocked intervals and elapsed lead time, then calculates peak concurrent seats across half-open intervals. Pending and confirmed reservations both count. No overbooking is allowed. Closed reservations cannot be reopened. New bookings must fit one operating day and avoid ambiguous or nonexistent times and clock changes. Defaults preserve Asia/Dubai with a proposed 60-minute duration, 60 seats and zero lead time. Existing references and instants remain unchanged. Review these defaults and historical bookings before rollout.
 
-Only opted-in customer orders and bookings enqueue synthetic events. OperationalNotice links to one tenant resource, records a keyed recipient digest and uses a unique event and version. Simulate notices checks the current module, consent, recipient and cancellation state, selects English or Arabic copy, and processes up to 25 locked records without sending. Missing templates retry with backoff up to three attempts. Transaction failures roll back for a subsequent run. Only aggregate states are returned. Commercial invitation workers and delivery credentials are separate. No external channel is enabled.
+Only opted-in customer orders and bookings enqueue synthetic events. OperationalNotice links to one tenant resource, records a keyed recipient digest and uses a unique event and version. Simulate notices checks the current module, consent, recipient and cancellation state, selects English or Arabic copy, and processes up to 25 locked records without sending. A leased worker handles dispatch outside the source transaction. Missing keys or templates require review. The process action returns aggregate states. Management history excludes destinations. Commercial invitation workers and delivery credentials are separate. No external channel is enabled.
 
 ## Migration and recovery
 
 Apply 20261224000000_operational_automation only to an authorized isolated target after a restorable backup, catalog review, lock budget and rehearsal. Reapply scripts/roles.sql after migrations. The SQL includes composite tenant references, partial indexes and evidence triggers beyond the Prisma model. Inspect generated diffs to preserve them. Avoid schema push. To contain a fault, disable affected grants or stop writes, preserve evidence, reconcile open sessions and stock, and roll forward. An old application cannot safely process new ticket states. Rehearse restoration before any production decision. See [owner acceptance](LOCAL_ACCEPTANCE.md).
+
+## Batch 85 controls
+
+Use [cashier reconciliation](CASHIER_RECONCILIATION.md), [procurement automation](PROCUREMENT_AUTOMATION.md) and [restaurant communications](RESTAURANT_COMMUNICATIONS.md) alongside the service console.
+
+Public and QR orders, demo-assisted orders, waiter and counter orders retain the same UUID in session storage for an uncertain submission with the same payload, route and tab. Only a digest and random UUID persist. Retry in the same tab with unchanged details. On success the key is retired and a new identical order gets a new UUID. Inspect order history before changing the payload or switching tabs. Clients without submission keys have no retry guarantee. Prefer an explicit UUID for every intent. Storage failures stop submission.
+
+Service queries return pages of 40 tickets, dishes or tables, 20 inventory items, 10 purchase requests, 15 shifts or 25 notifications. More indicates additional results. Search by ticket reference, table label, item or dish. Waiter selection filters tickets before pagination. Kitchen lists oldest active tickets first with a stable ID tie breaker. Only ticket views poll, at 20-second intervals while visible. Use Refresh for current occupancy and catalog details. Concurrent changes can move records between pages. Refresh page one regularly.
+
+Review 20261225000000_restaurant_automation with the previous migration. Rehearse backup, UTC sessions, role bootstrap and grants. Review the NetCollection view, immutable receipt and shift triggers, partial open-register indexes and definer cleanup routine. Suspend writes and preserve the ledger for recovery. Avoid rolling back to a binary that ignores compensations or accepts unapproved receipts.

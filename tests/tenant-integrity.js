@@ -159,6 +159,9 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
       assert.ok(responses.every(r => [200, 201, 400, 409].includes(r.status)), path + ' ' + responses.map(r => r.status));
     };
     const { purchaseRequest } = await create('purchase-requests', { lines: [{ inventoryItemId: 'ia', quantity: 10 }] });
+    const step = input => request('restaurant-admin/service?restaurantSlug=alpha',{cookie,body:{action:'WORK',section:'PROCUREMENT',input:{id:purchaseRequest.id,...input}}});
+    assert.equal((await post('purchase-requests/'+purchaseRequest.id+'/receive')).status,409);
+    for(const change of [{op:'REQUESTED'},{op:'APPROVED',currency:'AED',prices:[{id:purchaseRequest.lines[0].id,amount:'2'}]},{op:'ORDERED'}])assert.equal((await step(change)).status,200);
     await once('purchase-requests/' + purchaseRequest.id + '/receive');
     for (let n = 1; n <= 4; n++) {
       const { purchaseInvoice } = await create('purchase-invoices', {

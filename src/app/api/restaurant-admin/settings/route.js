@@ -64,6 +64,7 @@ function normalizeTenantSettings(settings) {
     settings.closingTime,
   );
   const safeSettings = { ...settings };
+  for(const k of ['noticePolicy','bulletin','approvalMinor','approvalCurrency'])delete safeSettings[k];
   delete safeSettings.paymentSettings;
 
   return {

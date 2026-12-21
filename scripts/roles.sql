@@ -1,8 +1,8 @@
 -- Install after migrations and after bootstrap-roles.sql on a dedicated cluster.
 BEGIN;
-GRANT USAGE ON SCHEMA public TO ald_web,ald_billing,ald_delivery,ald_monitor,ald_backup;
+GRANT USAGE ON SCHEMA public TO ald_web,ald_billing,ald_delivery,ald_monitor,ald_notice,ald_backup;
 GRANT USAGE,CREATE ON SCHEMA public TO ald_schema;
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ald_web,ald_delivery,ald_billing,ald_monitor,ald_backup;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ald_web,ald_delivery,ald_billing,ald_monitor,ald_notice,ald_backup;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO ald_backup;
 REVOKE ALL ON "TenantIntegrityCounts" FROM ald_backup;
 GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO ald_backup;
@@ -10,6 +10,7 @@ GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO ald_web;
 GRANT SELECT ON "OperationalHealth" TO ald_monitor,ald_web;
 GRANT SELECT,UPDATE ON "DeliveryJob" TO ald_delivery;
 GRANT SELECT(digest,purpose,recipient,"usedAt","revokedAt","expiresAt") ON "CommercialInvite","SecurityTicket" TO ald_delivery;
+GRANT EXECUTE ON FUNCTION public.expire_notices() TO ald_notice;
 GRANT EXECUTE ON FUNCTION public.expire_operational_rows() TO ald_delivery;
 
 GRANT DELETE ON "Order","OrderItem","Reservation" TO ald_web;
@@ -23,7 +24,18 @@ GRANT SELECT,INSERT,UPDATE ON "RestaurantTable","PurchaseRequestLine","PurchaseI
  "RenewalSetup","TenantDomain" TO ald_web;
 GRANT SELECT,INSERT,UPDATE ON "TableSession" TO ald_web;
 GRANT SELECT,INSERT ON "ServiceEvent","OperationalNotice" TO ald_web;
-GRANT UPDATE(state,attempts,"nextAttempt") ON "OperationalNotice" TO ald_web;
+GRANT SELECT,INSERT ON "NoticeConsent","GoodsReceipt" TO ald_web;
+GRANT SELECT,INSERT,UPDATE ON "CashShift" TO ald_web;
+GRANT SELECT ON "NetCollection" TO ald_web;
+GRANT UPDATE(state,attempts,"nextAttempt",lease,"leaseUntil","lastCode","deliveredAt","finishedAt") ON "OperationalNotice" TO ald_web,ald_notice;
+GRANT SELECT ON "OperationalNotice","NoticeConsent","CommercialModule" TO ald_notice;
+GRANT SELECT(id,slug,status) ON "Restaurant" TO ald_notice;
+GRANT SELECT("restaurantId","enabledFeatures") ON "RestaurantProfile" TO ald_notice;
+GRANT SELECT(id,"restaurantId","noticePolicy") ON "RestaurantSettings" TO ald_notice;
+GRANT SELECT("restaurantId","moduleKey",source,state,"startsAt","expiresAt") ON "ModuleGrant" TO ald_notice;
+GRANT SELECT(id,merchant,"databaseName") ON "PaymentSandbox" TO ald_notice;
+GRANT SELECT(id,"restaurantId",status,phone,"notifyWhenReady","orderSource") ON "Order" TO ald_notice;
+GRANT SELECT(id,"restaurantId",status,phone,consent,date,version) ON "Reservation" TO ald_notice;
 GRANT SELECT,INSERT ON "OrderRecipeConsumption","RestaurantAuditLog","InventoryMovement","CommercialAudit",
  "QuoteRevision","Agreement","Activation","SubscriptionRevision","SubscriptionEvent" TO ald_web;
 GRANT SELECT,UPDATE ON "Subscription","RenewalCollection" TO ald_web;

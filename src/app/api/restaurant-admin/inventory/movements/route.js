@@ -1,3 +1,4 @@
+import {stock,units} from '../../../../../lib/ticket-stock';
 import { lockTenantWrite } from '../../../../../lib/tenant-write';
 import { historyPage, historyResult } from '../../../../../lib/tenant-history';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
@@ -6,7 +7,6 @@ export const dynamic = 'force-dynamic';
 import { z } from 'zod';
 import { failure, handleApiError, success } from '../../../../../lib/api-response';
 import {
-  calculateStockAfterMovement,
   isValidInventoryMovementType,
   normalizeInventoryItem,
   normalizeInventoryMovement,
@@ -90,7 +90,11 @@ export async function POST(request) {
         throw new TenantInventoryMovementError('Inventory item is not available', 404);
       }
 
-      const resultingStock = calculateStockAfterMovement(item.currentStock, parsed.data.type, parsed.data.quantity);
+      if(staff.role==='OPERATOR')throw new TenantInventoryMovementError('Manager required',403);
+      if(!parsed.data.reason||parsed.data.reason.length<3)throw new TenantInventoryMovementError('Reason required',400);
+      const before=units(item.currentStock),amount=units(parsed.data.quantity);
+      const after=parsed.data.type==='STOCK_IN'?before+amount:['WASTE','STOCK_OUT'].includes(parsed.data.type)?before-amount:amount;
+      const resultingStock=after<0n?-1:stock(after);
       if (resultingStock < 0) {
         throw new TenantInventoryMovementError('Inventory movement cannot reduce stock below zero', 400);
       }
@@ -118,6 +122,8 @@ export async function POST(request) {
           itemId: item.id,
           type: parsed.data.type,
           quantity: parsed.data.quantity,
+          beforeMicros:String(before),afterMicros:String(after),quantityMicros:String(after>=before?after-before:before-after),
+          disposition:parsed.data.type,
           reason: normalizeOptionalText(parsed.data.reason),
           source: normalizeOptionalText(parsed.data.source),
           createdByAdminId: staff.id,

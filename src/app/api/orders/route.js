@@ -1,3 +1,4 @@
+import {preference} from '../../../lib/operational-notices';
 import { place, receipt,transition } from '../../../lib/order-service';
 import { demoWrite } from '../../../lib/demo-write';
 import { demoDenied } from '../../../lib/entitlements';
@@ -34,7 +35,7 @@ const orderSchema = z.object({
   locale:z.enum(["en","ar"]).optional(),submissionKey:z.uuid().optional(),discount:z.never().optional(),adjustment:z.never().optional(),
   items: z.array(itemSchema).min(1).max(100),
   paidOnline: z.boolean().optional(),
-  notifyWhenReady: z.boolean().optional(),
+  preference:preference.optional(),notifyWhenReady: z.boolean().optional(),
   restaurantSlug: z.string().trim().min(1).max(160).optional().nullable(),
   tableSlug: z.string().trim().min(1).max(80).optional().nullable(),
   table: z.string().trim().min(1).max(80).optional().nullable(),

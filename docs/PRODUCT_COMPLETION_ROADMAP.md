@@ -55,3 +55,9 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 ## Batch 84 and next steps
 
 [Restaurant operations](RESTAURANT_OPERATIONS.md) connects six operator permissions, exact pricing, service, manual diner collections, inventory automation, reservations, scoped reporting and synthetic notifications. Batch 85 should verify hosted isolation and recovery, rehearse physical table links and larger queues, add provider sandbox notification delivery with verified recipients and opt-out, then implement shift close and independent correction approval. Retain separate approval for taxes, accounting and any diner payment processor.
+
+## Batch 85
+
+Implemented manual drawer reconciliation, compensating collection approvals, stock controls, replenishment, partial receiving, supplier comparisons, bilingual publishing and a synthetic communications queue. CASH_RECONCILIATION, ANNOUNCEMENTS and CONTACT_WHATSAPP are available through explicit grants. The combined INSIGHTS product retains its dependency graph. Local rehearsals are evidence of implementation only.
+
+Next prioritize independently approved staging, restore and worker drills, provider identity verification and acceptance, and longer-running multi-register and supplier accounting review. Production, real delivery, payment processing and merchant policies remain gated.

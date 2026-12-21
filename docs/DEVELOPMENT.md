@@ -12,4 +12,4 @@ The linked project tracks production. Preview deployments are disabled at projec
 
 ## Batch 83 validation
 
-Use the [Windows owner rehearsal](LOCAL_ACCEPTANCE.md) for a private interactive instance. CI runs `node scripts/acceptance.js --check` after the PostgreSQL and browser suite. Ensure TCP port 3320 is free. [Operational gates](READINESS_83.md) track the remaining external work. Keep fixtures isolated. A hosted trial requires a separate database, new credentials and approval.
+Use the [Windows owner rehearsal](LOCAL_ACCEPTANCE.md) for a private interactive instance. CI runs `node scripts/acceptance.js --check` after the PostgreSQL and browser suite. Ensure TCP port 3321 is free for the automated check. [Operational gates](READINESS_83.md) track the remaining external work. Keep fixtures isolated. A hosted trial requires a separate database, new credentials and approval.

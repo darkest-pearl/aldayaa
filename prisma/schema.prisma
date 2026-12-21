@@ -62,6 +62,7 @@ model MenuCategory {
 }
 
 model MenuItem {
+  @@index([restaurantId,name,id])
   priceMinor Decimal? @db.Decimal(15,0)
   priceCurrency String?
   unavailableUntil DateTime?
@@ -140,6 +141,7 @@ model Reservation {
 }
 
 model Order {
+  @@index([restaurantId,reference])
   totalMinor Decimal? @db.Decimal(15,0)
   submissionKey String?
   submissionDigest String?
@@ -290,6 +292,10 @@ model RestaurantAuditLog {
 }
 
 model RestaurantSettings {
+  noticePolicy Json @default("{}")
+  bulletin Json @default("{}")
+  approvalMinor Decimal? @db.Decimal(15,0)
+  approvalCurrency String?
   automaticConsumption Boolean @default(false)
   timeZone String @default("Asia/Dubai")
   bookingMinutes Int @default(60)
@@ -344,6 +350,7 @@ model RestaurantProfile {
 }
 
 model RestaurantTable {
+  @@index([restaurantId,label,id])
   id           String      @id @default(cuid())
   label        String
   slug         String
@@ -365,6 +372,8 @@ model RestaurantTable {
 }
 
 model InventoryItem {
+  preferredSupplierId String?
+  @@index([restaurantId,name,id])
   id                String               @id @default(cuid())
   name              String
   sku               String?
@@ -411,6 +420,14 @@ model MenuItemIngredient {
 }
 
 model InventoryMovement {
+  quantityMicros Decimal? @db.Decimal(15,0)
+  beforeMicros Decimal? @db.Decimal(15,0)
+  afterMicros Decimal? @db.Decimal(15,0)
+  disposition String?
+  orderId String?
+  submissionKey String?
+  @@unique([restaurantId,submissionKey])
+  @@index([restaurantId,orderId,itemId])
   id                  String        @id @default(cuid())
   itemId              String
   item                InventoryItem @relation(fields: [restaurantId, itemId], references: [restaurantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -453,6 +470,8 @@ model Supplier {
 }
 
 model PurchaseRequest {
+  currency String?
+  @@index([restaurantId,createdAt,id])
   id                  String                @id @default(cuid())
   reference           String
   status              String                @default("DRAFT")
@@ -477,6 +496,11 @@ model PurchaseRequest {
 }
 
 model PurchaseRequestLine {
+  unitMinor Decimal? @db.Decimal(15,0)
+  orderedMicros Decimal? @db.Decimal(15,0)
+  receivedMicros Decimal @default(0) @db.Decimal(15,0)
+  @@unique([restaurantId,id])
+  @@index([restaurantId,inventoryItemId])
   id                String          @id @default(cuid())
   purchaseRequestId String
   purchaseRequest   PurchaseRequest @relation(fields: [restaurantId, purchaseRequestId], references: [restaurantId, id], onDelete: Cascade, onUpdate: Restrict)
@@ -1233,6 +1257,14 @@ model TableSession {
 }
 
 model ServiceEvent {
+  shiftId String?
+  originalId String?
+  requestId String?
+  deltaMinor Decimal? @db.Decimal(15,0)
+  @@unique([restaurantId,id])
+  @@unique([restaurantId,requestId])
+  @@index([restaurantId,shiftId,kind])
+  @@index([restaurantId,originalId])
   id String @id @default(cuid())
   restaurantId String
   actorId String?
@@ -1251,6 +1283,17 @@ model ServiceEvent {
 }
 
 model OperationalNotice {
+  channel String @default("LOCAL")
+  keyVersion String @default("legacy")
+  consentId String?
+  lease String?
+  leaseUntil DateTime?
+  expiresAt DateTime?
+  deliveredAt DateTime?
+  finishedAt DateTime?
+  lastCode String?
+  @@index([state,nextAttempt])
+  @@index([restaurantId,createdAt,id])
   id String @id @default(cuid())
   restaurantId String
   orderId String?
@@ -1265,4 +1308,58 @@ model OperationalNotice {
   createdAt DateTime @default(now())
   @@unique([restaurantId,eventKey])
   @@index([restaurantId,state,nextAttempt])
+}
+
+model CashShift {
+  id String @id @default(cuid())
+  restaurantId String
+  cashierId String
+  register String
+  currency String
+  opening Decimal @db.Decimal(15,0)
+  counted Decimal? @db.Decimal(15,0)
+  expected Decimal? @db.Decimal(17,0)
+  state String @default("OPEN")
+  submissionKey String
+  openedAt DateTime @default(now())
+  submittedAt DateTime?
+  approvedAt DateTime?
+  approverId String?
+  reason String?
+  @@unique([restaurantId,id])
+  @@unique([restaurantId,submissionKey])
+  @@index([restaurantId,openedAt,id])
+}
+
+model GoodsReceipt {
+  id String @id @default(cuid())
+  restaurantId String
+  requestId String
+  lineId String
+  actorId String
+  received Decimal @db.Decimal(15,0)
+  damaged Decimal @db.Decimal(15,0)
+  reason String?
+  submissionKey String
+  createdAt DateTime @default(now())
+  @@unique([restaurantId,submissionKey])
+  @@index([restaurantId,requestId,lineId])
+  @@index([restaurantId,createdAt,id])
+}
+
+model NoticeConsent {
+  id String @id @default(cuid())
+  restaurantId String
+  orderId String?
+  reservationId String?
+  purpose String
+  channel String
+  enabled Boolean
+  keyVersion String
+  recipientHash String
+  locale String
+  sequence Int @unique @default(autoincrement())
+  createdAt DateTime @default(now())
+  @@unique([restaurantId,id])
+  @@index([restaurantId,orderId,reservationId,sequence])
 }

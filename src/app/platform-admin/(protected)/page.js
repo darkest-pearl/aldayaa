@@ -97,7 +97,7 @@ export default async function PlatformDashboardPage() {
     getLeadOverview(),
     getRestaurantProfile(),
     getCurrentDemoRestaurant(),
-    prisma.$queryRaw`SELECT * FROM "OperationalHealth"`.then(([row])=>row).catch(()=>null),
+    prisma.$queryRaw`SELECT h.*,(SELECT count(*)::int FROM "OperationalNotice" WHERE state IN ('PENDING','SENDING')) AS notices,(SELECT count(*)::int FROM "OperationalNotice" WHERE state IN ('FAILED','UNCERTAIN')) AS review FROM "OperationalHealth" h`.then(([row])=>row).catch(()=>null),
   ]);
   const enabledModuleCount = profile.enabledFeatures.length;
 
@@ -188,7 +188,7 @@ export default async function PlatformDashboardPage() {
       <section className="rounded-xl bg-[#10392f] p-6 text-white">
         <h2 className="font-semibold text-lg text-white">Operations</h2>
         {health?<><dl className="my-5 grid gap-4 grid-cols-2 lg:grid-cols-5">
-          {Object.entries({'Delivery backlog':health.delivery,'Billing backlog':health.billing,'Failed delivery':health.failed,'Open billing exceptions':health.exceptions,'Expired limits awaiting cleanup':health.expired}).map(([key,n])=>
+          {Object.entries({'Restaurant notices':health.notices,'Notice review':health.review,'Delivery backlog':health.delivery,'Billing backlog':health.billing,'Failed delivery':health.failed,'Open billing exceptions':health.exceptions,'Expired limits awaiting cleanup':health.expired}).map(([key,n])=>
             <div key={key}><dt className="text-sm text-emerald-100">{key}</dt><dd className="text-3xl">{n}</dd></div>)}
         </dl><p className="text-sm">Database connected &middot; Oldest pending job {health.oldest?.toISOString()||'none'} &middot; External backup unverified</p></>:<p role="status">Operational checks unavailable</p>}
       </section>

@@ -222,7 +222,7 @@ export default function TenantInventoryClient({ restaurantSlug, staffRole, readO
     try {
       await apiRequest(editingId ? `/api/restaurant-admin/inventory/items/${editingId}` : '/api/restaurant-admin/inventory/items', {
         method: editingId ? 'PUT' : 'POST',
-        body: JSON.stringify(toItemPayload(restaurantSlug, itemForm)),
+        body: JSON.stringify({...toItemPayload(restaurantSlug, itemForm),...(editingId&&{currentStock:undefined})}),
       });
       setSuccessMessage(editingId ? 'Inventory item updated.' : 'Inventory item created.');
       resetItemForm();
@@ -320,7 +320,7 @@ export default function TenantInventoryClient({ restaurantSlug, staffRole, readO
                   <select className={inputClass} disabled={saving} value={itemForm.unit} onChange={(event) => setItemForm((current) => ({ ...current, unit: event.target.value }))}>
                     {unitOptions.map((unit) => <option key={unit.value} value={unit.value}>{unit.label}</option>)}
                   </select>
-                  <input className={inputClass} type="number" min="0" step="0.01" disabled={saving} placeholder="Current stock" value={itemForm.currentStock} onChange={(event) => setItemForm((current) => ({ ...current, currentStock: event.target.value }))} />
+                  <input className={inputClass} type="number" min="0" step="0.01" disabled={saving||!!editingId} placeholder="Current stock" value={itemForm.currentStock} onChange={(event) => setItemForm((current) => ({ ...current, currentStock: event.target.value }))} />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input className={inputClass} type="number" min="0" step="0.01" disabled={saving} placeholder="Reorder level" value={itemForm.reorderLevel} onChange={(event) => setItemForm((current) => ({ ...current, reorderLevel: event.target.value }))} />

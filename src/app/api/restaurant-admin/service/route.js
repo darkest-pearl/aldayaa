@@ -10,10 +10,12 @@ import { blocked, sectionsFor } from '../../../../lib/module-policy';
 import { lockTenantWrite } from '../../../../lib/tenant-write';
 import { policy } from '../../../../lib/booking';
 import { simulateNotices } from '../../../../lib/operational-notices';
-import { minor } from '../../../../lib/money';
+import { collect, drawerAction } from '../../../../lib/drawer';
+import { supplyAction } from '../../../../lib/supply';
+import { noticeAction } from '../../../../lib/notice-management';
 import { place, transition } from '../../../../lib/order-service';
 import { lockedTicket, consume, conflict, evidence } from '../../../../lib/ticket-stock';
-import { collected, board } from '../../../../lib/service-board';
+import { board } from '../../../../lib/service-board';
 
 const id = z.string().trim().min(1).max(100),
   reason = z.string().trim().min(3).max(300),
@@ -66,7 +68,20 @@ const mutation = z.discriminatedUnion('action', [
     amount: z.string().max(24),
     currency: z.string().length(3),
   }),
-  z.strictObject({ action: z.enum(['VOID', 'CORRECTION']), id, reason, submissionKey }),
+  z.strictObject({ action: z.literal('VOID'), id, originalId: id, reason, submissionKey }),
+  z.strictObject({
+    action: z.literal('CORRECTION'),
+    id,
+    originalId: id,
+    amount: z.string().max(24),
+    reason,
+    submissionKey,
+  }),
+  z.strictObject({
+    action: z.literal('WORK'),
+    section: z.enum(['DRAWER', 'STOCK', 'PROCUREMENT', 'NOTICES', 'BULLETIN']),
+    input: z.record(z.string(), z.unknown()),
+  }),
 ]);
 async function apply(tx, staff, m, b) {
   const { restaurantId, role, permissions } = staff;
@@ -74,7 +89,7 @@ async function apply(tx, staff, m, b) {
   const requireSection = (name, admin = false) => {
     if ((admin && !manager) || !sectionsFor(m, role, permissions).includes(name)) throw blocked();
   };
-  const { id, action, reason, submissionKey } = b;
+  const { id, action, reason } = b;
   if (action === 'PLACE') {
     requireSection(b.source);
     if ((b.source === 'WAITER') !== !!b.tableId) throw blocked();
@@ -107,7 +122,8 @@ async function apply(tx, staff, m, b) {
     if (!manager && session.waiterId !== staff.id) throw blocked();
     const [pending] =
       await tx.$queryRaw`SELECT 1 FROM "Order" o WHERE o."restaurantId"=${restaurantId} AND "serviceSessionId"=${session.id}
- AND status<>'CANCELLED' AND (status<>'COMPLETED' OR "totalMinor">coalesce((SELECT sum("amountMinor") FROM "ServiceEvent" WHERE "restaurantId"=${restaurantId} AND "orderId"=o.id AND kind='COLLECT'),0)) LIMIT 1`;
+ AND status<>'CANCELLED' AND (status<>'COMPLETED' OR "totalMinor">coalesce((SELECT sum(net) FROM "NetCollection" WHERE "restaurantId"=${restaurantId} AND "orderId"=o.id ),0)
+ OR EXISTS (SELECT 1 FROM "ServiceEvent" e WHERE e."restaurantId"=o."restaurantId" AND e."orderId"=o.id AND e."originalId" IS NOT NULL AND e.kind IN ('CORRECTION','VOID') AND NOT EXISTS (SELECT FROM "ServiceEvent" d WHERE d."restaurantId"=e."restaurantId" AND d."requestId"=e.id))) LIMIT 1`;
     if (pending) conflict('Finish and settle open tickets first');
     await tx.tableSession.update({ where: { restaurantId, id: session.id }, data: { closedAt: new Date() } });
     await evidence(tx, staff, action, { subject: session.id });
@@ -134,34 +150,16 @@ async function apply(tx, staff, m, b) {
     await evidence(tx, staff, action);
   } else if (action === 'SIMULATE') {
     if (!manager || (!m.has('ONLINE_ORDERING') && !m.has('RESERVATIONS'))) throw blocked();
-    return simulateNotices(tx, restaurantId);
+    return { dispatch: true };
   } else if (['COLLECT', 'VOID', 'CORRECTION'].includes(action)) {
     requireSection('CASHIER');
-    const order = await lockedTicket(tx, restaurantId, id);
-    if (order.totalMinor == null || order.status !== 'COMPLETED' || order.paidOnline) throw blocked();
-    const prior = await tx.serviceEvent.findFirst({ where: { restaurantId, submissionKey } });
-    const amount = action === 'COLLECT' ? minor(b.amount, order.currency, true) : null;
-    if (action === 'COLLECT' && order.currency !== b.currency) conflict('Currency mismatch');
-    if (prior) {
-      if (
-        prior.actorId !== staff.id ||
-        prior.kind !== action ||
-        prior.orderId !== id ||
-        prior.method !== (b.method ?? null) ||
-        String(prior.amountMinor) !== String(amount) ||
-        prior.reason !== (reason ?? null)
-      )
-        conflict('Submission key reused');
-      return { recorded: true };
-    }
-    if (amount && amount + (await collected(tx, restaurantId, id)) > BigInt(order.totalMinor.toString()))
-      conflict('Exceeds balance');
-    await evidence(tx, staff, action, {
-      orderId: id,
-      reason,
-      submissionKey,
-      ...(amount && { amountMinor: String(amount), method: b.method, currency: order.currency }),
-    });
+    return collect(tx, staff, b, m.has('CASH_RECONCILIATION'));
+  } else if (action === 'WORK') {
+    requireSection(b.section);
+    if (b.section === 'DRAWER') await drawerAction(tx, staff, manager, b.input);
+    else if (['STOCK', 'PROCUREMENT'].includes(b.section))
+      await supplyAction(tx, staff, manager, m, b.section, b.input);
+    else await noticeAction(tx, staff, m, b.section, b.input);
   } else throw blocked();
   return { recorded: true };
 }
@@ -174,10 +172,9 @@ async function handle(request, write) {
     const body = write ? mutation.parse(raw) : null;
     const result = await prisma.$transaction(async (tx) => {
       const modules = await lockTenantWrite(tx, staff);
-      return write
-        ? apply(tx, staff, modules, body)
-        : board(tx, staff, modules, params.get('section'), params.get('reference'));
+      return write ? apply(tx, staff, modules, body) : board(tx, staff, modules, params.get('section'), params);
     });
+    if (result.dispatch) return success(await simulateNotices(prisma, staff.restaurantId));
     if (result.shortage) return failure('Stock shortage', 409);
     return success(result, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {

@@ -5,7 +5,7 @@ import { ORDER_CONTEXTS, ORDER_SOURCES, canTransitionOrderStatus } from './order
 import { bounded, minor, legacyAmount } from './money';
 import { blocked } from './module-policy';
 import { effectiveModules } from './entitlements';
-import { enqueueNotice } from './operational-notices';
+import { initialConsent, enqueueNotice } from './operational-notices';
 import { snapshot, lockedTicket, conflict, consume, evidence } from './ticket-stock';
 
 export const active = ['NEW', 'ACCEPTED', 'IN_PROGRESS', 'READY'];
@@ -131,6 +131,7 @@ export async function place(tx, restaurantId, input, source, table, actor) {
     },
     include: { items: true },
   });
+  if (customer) await initialConsent(tx, order, true, input);
   await enqueueNotice(tx, order, 'RECEIVED');
   return order;
 }
@@ -195,6 +196,7 @@ export async function transition(tx, staff, input) {
     data: { status, [stamp]: new Date(), version: { increment: 1 } },
   });
   if (!staff.demo) await evidence(tx, staff, status, { orderId: order.id, reason });
+  if (status === 'CANCELLED') await enqueueNotice(tx, updated, 'ORDER_CANCELLED');
   if (['ACCEPTED', 'READY'].includes(status)) await enqueueNotice(tx, updated, status);
   return { order: updated, beforeStatus: order.status };
 }

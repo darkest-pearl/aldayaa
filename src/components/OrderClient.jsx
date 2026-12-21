@@ -1,4 +1,5 @@
 "use client";
+import {submission} from '../lib/submission';
 import {Copy,useLanguage} from './Language';
 import {translate,localAmount} from '../lib/locale';
 
@@ -96,7 +97,7 @@ export default function OrderClient({ currency,
   };
 
   // SUBMIT ORDER
-  const [attempt,remember]=useState({});
+
   const submitOrder = async (e) => {
     e.preventDefault();
     if (cart.length === 0) return;
@@ -106,8 +107,7 @@ export default function OrderClient({ currency,
 
     try {
       const signature=JSON.stringify([cart,form,restaurantSlug,table?.slug]);
-      const submissionKey=attempt.signature===signature?attempt.key:crypto.randomUUID();
-      remember({signature,key:submissionKey});
+      const intent=await submission('order',signature);const submissionKey=intent.key;
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -129,7 +129,7 @@ export default function OrderClient({ currency,
         return;
       }
 
-      remember({});
+      intent.done();
       // assign reference number from backend
       const ref = data.data?.reference;
       setReference(ref || "(missing reference)");
@@ -494,9 +494,7 @@ export default function OrderClient({ currency,
                   <p className="text-xs text-neutral-600">
                     {tr("No messages will be sent.")}
                   </p>
-                  <p className="text-xs text-neutral-600">
-                    You will receive a confirmation message when your order is ready for pickup.
-                  </p>
+
                 </div>
               )}
 

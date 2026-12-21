@@ -1,4 +1,5 @@
 'use client';
+import {submission} from '../../../../lib/submission';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminCard from '../../components/AdminCard.jsx';
@@ -41,7 +42,7 @@ function toQuantity(value) {
 }
 
 export default function AssistedOrderClient() {
-  const [attempt,remember]=useState({});
+
   const [items, setItems] = useState([]);
   const [tables, setTables] = useState([]);
   const [form, setForm] = useState(emptyForm);
@@ -120,8 +121,7 @@ export default function AssistedOrderClient() {
       }
 
       const sig=JSON.stringify([form,quantities]);
-      const submissionKey=attempt.sig===sig?attempt.key:crypto.randomUUID();
-      remember({sig,key:submissionKey});
+      const intent=await submission('order',sig);const submissionKey=intent.key;
       const data = await apiRequest('/api/admin/orders/assisted', {
         method: 'POST',
         body: JSON.stringify({
@@ -134,7 +134,7 @@ export default function AssistedOrderClient() {
       });
 
       setMessage(`Assisted order created: ${data.reference}`);
-      remember({});
+      intent.done();
       setForm(emptyForm);
       setQuantities({});
       await load();

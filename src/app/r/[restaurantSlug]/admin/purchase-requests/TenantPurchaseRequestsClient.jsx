@@ -9,7 +9,7 @@ import {
 
 const inputClass = 'rounded-md border border-neutral-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-700 disabled:bg-neutral-50 disabled:text-neutral-500';
 const statusOptions = getPurchaseRequestStatusOptions();
-const transitionStatusOptions = statusOptions.filter((status) => status.value !== PURCHASE_REQUEST_STATUSES.RECEIVED);
+const transitionStatusOptions = statusOptions.filter((status) => ['DRAFT','REQUESTED'].includes(status.value));
 
 const emptyRequestForm = {
   supplierId: '',
@@ -225,13 +225,13 @@ export default function TenantPurchaseRequestsClient({ restaurantSlug, staffRole
     return Boolean(
       writable &&
       request.status !== PURCHASE_REQUEST_STATUSES.RECEIVED &&
-      request.status !== PURCHASE_REQUEST_STATUSES.CANCELLED &&
+      request.status !== PURCHASE_REQUEST_STATUSES.CANCELLED && ['ORDERED','PARTIAL'].includes(request.status) &&
       request.lines?.length
     );
   }
 
   function canEditRequest(request) {
-    return Boolean(writable && request.status !== PURCHASE_REQUEST_STATUSES.RECEIVED);
+    return Boolean(writable && request.status==='DRAFT');
   }
 
   async function submitRequest(event) {
@@ -286,7 +286,7 @@ export default function TenantPurchaseRequestsClient({ restaurantSlug, staffRole
 
   async function receiveRequest(request) {
     if (!canReceiveRequest(request)) return;
-    if (!window.confirm(`Receive stock for ${request.reference}? Receiving stock increases inventory and records inventory movements for every line. No invoice, payment, supplier sending, email, or WhatsApp workflow is connected.`)) return;
+    if (!window.confirm(`Receive stock for ${request.reference}? Receiving stock increases inventory and records inventory movements for every outstanding quantity. No invoice, payment, supplier sending, email, or WhatsApp workflow is connected.`)) return;
     setReceivingId(request.id);
     setError('');
     setSuccessMessage('');
@@ -316,7 +316,7 @@ export default function TenantPurchaseRequestsClient({ restaurantSlug, staffRole
         </div>
       ) : null}
       <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950">
-        Receiving stock increases inventory and records inventory movements from full request lines. No invoice, payment, supplier sending, email, or WhatsApp workflow is connected. No send-to-vendor action is added.
+        Receiving stock increases inventory and records inventory movements for all outstanding quantities. No invoice, payment, supplier sending, email, or WhatsApp workflow is connected. No send-to-vendor action is added.
       </div>
 
       <section className="grid gap-3 md:grid-cols-4">

@@ -129,9 +129,8 @@ export async function PUT(request, { params: pendingParams }) {
     }
 
     const updateWhere = { id: params.id, restaurantId: staff.restaurantId };
-    if (requestedStatus !== undefined) {
-      updateWhere.status = { not: PURCHASE_REQUEST_STATUSES.RECEIVED };
-    }
+    if(existing.status!=='DRAFT'||(requestedStatus&&!['DRAFT','REQUESTED'].includes(requestedStatus)))return failure('Use purchase review',409);
+    updateWhere.status='DRAFT';
 
     const updated = await tenantWrite(staff, (prisma) => prisma.purchaseRequest.updateMany({
       where: updateWhere,

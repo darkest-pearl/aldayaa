@@ -26,8 +26,8 @@ export default async function TenantPurchaseRequestsPage({ params: pendingParams
           <h1 className="mt-1 text-2xl font-semibold">Purchase requests</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-neutral-600">
             Create manual purchase requests from tenant inventory items, track request status, and receive stock when
-            the goods arrive. Receiving uses full purchase request lines only, increases inventory, and records
-            inventory movements; it does not send requests to suppliers, create invoices, or process payments.
+            the goods arrive. Use Service for approval and partial receiving. Receive stock here accepts every outstanding unit.
+            No supplier order, invoice or payment is sent.
           </p>
         </div>
         <TenantPurchaseRequestsClient restaurantSlug={params.restaurantSlug} staffRole={staff.role} readOnly={staff.readOnly} />

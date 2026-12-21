@@ -1,5 +1,5 @@
 import { normalizeWorkingHoursByDay } from './restaurant-settings';
-import { enqueueNotice } from './operational-notices';
+import { initialConsent, enqueueNotice } from './operational-notices';
 import { z } from 'zod';
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const policy = z.strictObject({
@@ -85,7 +85,7 @@ export async function reserve(tx, restaurantId, input, reference) {
  SELECT coalesce(max(seats),0)::int AS peak FROM running`;
   if (capacity.peak + input.guests > s.bookingCapacity) reject('Booking capacity reached');
   const { name, phone, guests, specialRequests, email, time, consent, locale } = input;
-  return tx.reservation.create({
+  const reservation = await tx.reservation.create({
     data: {
       restaurantId,
       reference,
@@ -102,6 +102,8 @@ export async function reserve(tx, restaurantId, input, reference) {
       durationMinutes: s.bookingMinutes,
     },
   });
+  await initialConsent(tx, reservation, false, input);
+  return reservation;
 }
 export async function changeBooking(tx, restaurantId, id, status, expected) {
   const row = await tx.reservation.findFirstOrThrow({ where: { restaurantId, id } });
@@ -113,5 +115,6 @@ export async function changeBooking(tx, restaurantId, id, status, expected) {
     data: { status, version: { increment: 1 } },
   });
   await enqueueNotice(tx, updated, ['CONFIRMED', 'CANCELLED'].includes(status) ? status : 'CHANGED');
+  if (status === 'CONFIRMED') await enqueueNotice(tx, updated, 'REMINDER');
   return updated;
 }

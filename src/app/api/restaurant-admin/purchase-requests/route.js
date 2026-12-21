@@ -1,3 +1,4 @@
+import {units} from '../../../../lib/ticket-stock';
 import { lockTenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -105,7 +106,7 @@ async function buildScopedLineCreateData(tx, lines, restaurantId) {
       inventoryItemId: item.id,
       itemName: item.name,
       unit: item.unit,
-      quantity: line.quantity,
+      quantity: line.quantity,orderedMicros:String(units(line.quantity)),
       notes: normalizeOptionalText(line.notes),
     };
   });
@@ -159,6 +160,7 @@ export async function POST(request) {
 
     const staff = await requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true });
     const createStatus = getCreateStatus(parsed.data.status);
+    if(!['DRAFT','REQUESTED'].includes(createStatus))return failure('Approval required',400);
     if (createStatus === PURCHASE_REQUEST_STATUSES.RECEIVED) {
       return failure('Use the receive stock action to mark a purchase request as received', 400);
     }
