@@ -221,7 +221,7 @@ export default function OrdersClient() {
   const hasMissingRecipeMappings = recipePreviewLines.some((line) => line.missingMapping);
   const recipeConsumptionAlreadyApplied = Boolean(recipePreview?.appliedConsumption || recipeApplySuccess);
   const canApplyCurrentPreview =
-    canApplyRecipeConsumption &&
+    canApplyRecipeConsumption && recipePreview?.order?.status!=='CANCELLED' &&
     recipePreviewLines.length > 0 &&
     !hasMissingRecipeMappings &&
     !recipeConsumptionAlreadyApplied;
@@ -433,9 +433,9 @@ export default function OrdersClient() {
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      {line.missingMapping ? '-' : `${formatQuantity(line.recipeQuantity)} ${line.unit}`}
+                      {line.missingMapping || line.aggregate ? '-' : `${formatQuantity(line.recipeQuantity)} ${line.unit}`}
                     </td>
-                    <td className="px-3 py-2">{formatQuantity(line.orderQuantity)}</td>
+                    <td className="px-3 py-2">{line.aggregate?'-':formatQuantity(line.orderQuantity)}</td>
                     <td className="px-3 py-2 font-semibold text-neutral-900">
                       {line.missingMapping ? '-' : `${formatQuantity(line.totalRequiredQuantity)} ${line.unit}`}
                     </td>

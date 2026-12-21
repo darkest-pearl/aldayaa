@@ -1,4 +1,4 @@
-import { validateCurrencyChange } from '../../../../lib/menu-price';
+import { validateCurrencyChange, repricingSchema } from '../../../../lib/menu-repricing';
 import { demoWrite } from '../../../../lib/demo-write';
 import { demoDenied } from '../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
@@ -44,6 +44,7 @@ const profileSchema = z.object({
   logoUrl: optionalUrlSchema.optional(),
   primaryColor: colorSchema.optional(),
   secondaryColor: colorSchema.optional(),
+  repricing:repricingSchema,
   currency: z.string().trim().min(2).max(8).optional(),
   enabledFeatures: z.array(z.enum(FEATURE_KEY_VALUES)).optional(),
 });
@@ -93,8 +94,9 @@ export async function PUT(request) {
     }
 
     const updates = cleanProfilePayload(parsed.data);
+    delete updates.repricing;
     const profile = await demoWrite(request, 'WEBSITE', async (prisma) => {
-      await validateCurrencyChange(prisma, DEMO_RESTAURANT_ID, updates.currency);
+      await validateCurrencyChange(prisma, DEMO_RESTAURANT_ID, updates.currency,parsed.data.repricing);
       return prisma.restaurantProfile.upsert({
         where: { restaurantId: DEMO_RESTAURANT_ID },
         create: {

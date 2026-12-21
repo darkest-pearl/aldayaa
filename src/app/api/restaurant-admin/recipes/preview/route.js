@@ -1,3 +1,4 @@
+import {previewSnapshot} from '../../../../../lib/ticket-stock';
 export const dynamic = 'force-dynamic';
 
 import { failure, handleApiError, success } from '../../../../../lib/api-response';
@@ -120,7 +121,7 @@ export async function GET(request) {
       ...new Set((order.items || []).map((item) => item.menuItemId || item.itemId).filter(Boolean)),
     ];
 
-    const recipeIngredients = menuItemIds.length
+    const recipeIngredients = order.totalMinor==null && menuItemIds.length
       ? await prisma.menuItemIngredient.findMany({
           where: {
             restaurantId: staff.restaurantId,
@@ -154,15 +155,7 @@ export async function GET(request) {
         };
       }),
     };
-    const rawConsumption = calculateRecipeConsumptionForOrder(orderWithRecipeIngredients);
-    if(order.totalMinor!=null){
-      const lines=order.recipeSnapshot.map(line=>({
-        inventoryItemId:line.id,inventoryItemName:inventoryById.get(line.id)?.name,
-        unit:line.unit,currentStock:inventoryById.get(line.id)?.currentStock??null,
-        totalRequiredQuantity:Number(line.micros)/1000000,menuItemName:order.reference
-      }));
-      Object.assign(rawConsumption,{lines,missingMappings:[],hasMissingMappings:false,totalLines:lines.length});
-    }
+    const rawConsumption = order.totalMinor!=null?previewSnapshot(order,inventoryById):calculateRecipeConsumptionForOrder(orderWithRecipeIngredients);
     const alreadyApplied = Boolean(await prisma.orderRecipeConsumption.findFirst({
       where: { restaurantId: staff.restaurantId, orderId: order.id, status: APPLIED_CONSUMPTION_STATUS },
       select: { id: true },

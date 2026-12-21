@@ -1,4 +1,5 @@
 'use client';
+import RepriceMenu,{pricePlan} from '../../../../components/RepriceMenu';
 
 import { useCallback, useEffect, useState } from 'react';
 import AdminCard from '../../components/AdminCard.jsx';
@@ -161,6 +162,8 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
   const [announcementFetching, setAnnouncementFetching] = useState(false);
   const [announcementError, setAnnouncementError] = useState(null);
   const [announcementMessage, setAnnouncementMessage] = useState(null);
+  const [originalCurrency,original]=useState(initialProfile?.currency);
+  const [prices,changePrices]=useState(null);
   const [profileForm, setProfileForm] = useState(() => ({
     ...defaultProfile,
     ...(initialProfile || {}),
@@ -208,6 +211,7 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
     setProfileMessage(null);
     try {
       const data = await apiRequest('/api/admin/restaurant-profile');
+      original(data.profile?.currency);changePrices(null);
       setProfileForm({
         ...defaultProfile,
         ...(data.profile || {}),
@@ -302,12 +306,13 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
     try {
       const payload = PROFILE_FIELDS.reduce(
         (values, field) => ({ ...values, [field.key]: profileForm[field.key] || '' }),
-        { enabledFeatures: profileForm.enabledFeatures || [] },
+        { enabledFeatures: profileForm.enabledFeatures || [],repricing:pricePlan(prices,profileForm.currency) },
       );
       const data = await apiRequest('/api/admin/restaurant-profile', {
         method: 'PUT',
         body: JSON.stringify(payload),
       });
+      original(data.profile?.currency);changePrices(null);
       setProfileForm({
         ...defaultProfile,
         ...(data.profile || {}),
@@ -329,6 +334,7 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
   };
 
   const handleProfileChange = (key, value) => {
+    if(key==='currency')changePrices(null);
     setProfileForm((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -431,6 +437,7 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
           }
         >
           <div className="grid gap-4 md:grid-cols-2">
+            {canUpdateProfile&&originalCurrency&&profileForm.currency!==originalCurrency&&<RepriceMenu to={profileForm.currency} plan={prices} change={changePrices}/>}
             {PROFILE_FIELDS.map((field) => (
               <div
                 key={field.key}

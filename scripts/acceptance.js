@@ -87,7 +87,7 @@ async function start() {
     const dashboard = await fetch(origin + '/platform-admin', { headers: { cookie }, redirect: 'manual' });
     assert.equal(dashboard.status, 200);
     assert.ok((await dashboard.text()).includes('Database connected'));
-    await operations({accounts,origin,db,phase:p=>{phase=p}});
+    await operations({accounts,origin,db,code,phase:p=>{phase=p}});
     refresh();
     console.log('Local acceptance setup, MFA, delivery, dashboard and worker passed.');
     return;

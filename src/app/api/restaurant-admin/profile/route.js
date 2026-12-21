@@ -1,6 +1,6 @@
 import {verifyAssets} from '../../../../lib/media';
 import {safeLink,brandImage} from '../../../../lib/branding';
-import { validateCurrencyChange } from '../../../../lib/menu-price';
+import { validateCurrencyChange, repricingSchema } from '../../../../lib/menu-repricing';
 import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -44,11 +44,13 @@ const profileSchema = z.object({
   arabic:z.strictObject({restaurantName:copy.optional(),address:copy.optional(),tagline:copy.optional(),description:copy.optional(),cuisineType:copy.optional()}).optional(),
   primaryColor: colorSchema,
   secondaryColor: colorSchema,
+  repricing:repricingSchema,
   currency: z.string().trim().min(2).max(8),
 });
 
 function stripPlatformOwnedProfileFields(profile) {
   const safeProfile = { ...profile };
+  delete safeProfile.repricing;
   delete safeProfile.restaurantSlug;
   delete safeProfile.enabledFeatures;
   delete safeProfile.restaurantId;
@@ -106,7 +108,7 @@ export async function PUT(request) {
     const updatedProfile = await tenantWrite(staff, async (prisma) => {
       await prisma.$queryRaw`SELECT id FROM "RestaurantProfile" WHERE "restaurantId"=${staff.restaurantId} FOR UPDATE`;
       await verifyAssets(prisma,staff,safeProfile);
-      await validateCurrencyChange(prisma, staff.restaurantId, safeProfile.currency);
+      await validateCurrencyChange(prisma, staff.restaurantId, safeProfile.currency,parsed.data.repricing);
       return prisma.restaurantProfile.update({
         where: { restaurantId: staff.restaurantId },
         data:safeProfile,

@@ -127,3 +127,27 @@ export async function consume(tx, staff, order, mode, reason) {
   await evidence(tx, staff, reverse ? 'RETURNED' : 'CONSUMED', { orderId, reason: reason || mode });
   return { order, consumption: { lines }, appliedConsumption, movements, updatedItems };
 }
+
+// Exact tickets store aggregate quantities, independent of today's recipe.
+export function previewSnapshot(order, inventory) {
+  const lines = order.recipeSnapshot.map((line) => {
+    const item = inventory.get(line.id);
+    return {
+      inventoryItemId: line.id,
+      inventoryItemName: item?.name,
+      unit: line.unit,
+      currentStock: item?.currentStock ?? null,
+      totalRequiredQuantity: stock(BigInt(line.micros)),
+      menuItemName: order.reference,
+      aggregate: true,
+      stockStatusLabel: !item?.isActive || item.unit !== line.unit ? 'Check unit or stock item' : null,
+    };
+  });
+  return {
+    reference: order.reference,
+    lines,
+    missingMappings: [],
+    hasMissingMappings: false,
+    totalLines: lines.length,
+  };
+}

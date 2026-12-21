@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 
-export async function operations({ accounts, origin, db, phase }) {
+export async function operations({ accounts, origin, db, code, phase }) {
   const slug = 'citrus',
     admin = 'restaurant-admin/',
     path = admin + 'service?restaurantSlug=' + slug;
@@ -265,6 +265,60 @@ export async function operations({ accounts, origin, db, phase }) {
   } finally {
     await browser.close();
   }
+  phase('atomic currency repricing');
+  const profile = (await request(admin + 'profile?restaurantSlug=citrus', 'manager')).profile;
+  const reprice = (repricing, status) =>
+    request(
+      admin + 'profile',
+      'manager',
+      { ...profile, restaurantSlug: slug, currency: 'KWD', repricing },
+      status,
+      'PUT'
+    );
+  await reprice(undefined, 409);
+  const load = async () => ({
+    from: 'AED',
+    to: 'KWD',
+    prices: (await request(admin + 'menu/items?restaurantSlug=citrus', 'manager')).items.map(
+      ({ id, updatedAt }) => ({ id, updatedAt, amount: '2.345' })
+    ),
+  });
+  const stale = await load();
+  await request(admin + 'menu/items/grill', 'manager', { restaurantSlug: slug, price: 1.25 }, 200, 'PUT');
+  await reprice(stale, 409);
+  const plan = await load();
+  await reprice({ ...plan, prices: [] }, 409);
+  await reprice({ ...plan, prices: [{ ...plan.prices[0], amount: '1.0001' }] }, 400);
+  assert.equal(
+    (await row(`SELECT currency FROM "RestaurantProfile" WHERE "restaurantId"='citrus'`)).currency,
+    'AED'
+  );
+  await reprice(plan, 200);
+  const repriced = await request('orders', null, { ...body, submissionKey: randomUUID() });
+  assert.deepEqual([repriced.order.currency, repriced.order.totalMinor], ['KWD', '7035']);
+  assert.equal((await row(`SELECT currency FROM "Order" WHERE id=$1`, [id])).currency, 'AED');
+  phase('demo snapshot preview');
+  const demo = accounts.find((a) => a.email === 'demo@example.invalid');
+  const login = await fetch(origin + '/api/admin/login', {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ email: demo.email, password: demo.password, otp: code(demo.seed) }),
+  });
+  assert.equal(login.status, 200);
+  sessions.demo = login.headers.get('set-cookie').split(';')[0];
+  await db.query(`INSERT INTO "InventoryItem"(id,"restaurantId",name,unit,"currentStock","updatedAt") VALUES('peas','demo-restaurant','Peas','kg',6,now());
+  INSERT INTO "MenuItemIngredient"(id,"restaurantId","menuItemId","inventoryItemId",unit,quantity,"updatedAt") VALUES('scoop','demo-restaurant','hummus','peas','kg',0.15,now());`);
+  const demoOrder = await request('admin/orders/assisted', 'demo', {
+    name: 'Test',
+    items: [{ id: 'hummus', quantity: 2 }],
+    submissionKey: randomUUID(),
+  });
+  await db.query(`UPDATE "MenuItemIngredient" SET quantity=0.5 WHERE id='scoop'`);
+  const ticket = 'admin/orders/' + demoOrder.order.id;
+  const demoPreview = await request(ticket + '/recipe-consumption-preview', 'demo');
+  assert.equal(demoPreview.consumption.lines[0].totalRequiredQuantity, 0.3);
+  await request(ticket + '/apply-recipe-consumption', 'demo', {});
+  assert.equal((await row(`SELECT "currentStock" AS n FROM "InventoryItem" WHERE id='peas'`)).n, 5.7);
   phase('permission revocation');
   await request(admin + 'staff/waiter', 'client', { restaurantSlug: slug, permissions: ['KITCHEN'] }, 200, 'PUT');
   await get('waiter', 'WAITER', 403);
