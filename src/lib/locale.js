@@ -1,4 +1,13 @@
 const arabic = {
+  'Add your favorites to the cart and send your order directly to this restaurant.':
+    'أضف أطباقك المفضلة إلى السلة وأرسل طلبك مباشرة إلى المطعم.',
+  'Online ordering is not available yet for this restaurant.': 'الطلب عبر الإنترنت غير متاح حالياً لهذا المطعم.',
+  'Table ordering link is unavailable for this restaurant.': 'رابط طلب الطاولة غير متاح لهذا المطعم.',
+  'Online ordering is unavailable.': 'الطلب عبر الإنترنت غير متاح.',
+  'ordering is not available yet': 'الطلب غير متاح حالياً',
+  'There are no dishes available to order right now.': 'لا توجد أطباق متاحة للطلب حالياً.',
+  'Prefer WhatsApp? Message us directly.': 'يمكنك مراسلتنا مباشرة عبر واتساب.',
+  'Send your booking request below.': 'أرسل طلب الحجز أدناه.',
   'Admin login': 'دخول المسؤول',
   'Enter your administrator credentials.': 'أدخل بيانات حساب المسؤول.',
   'Check the details and try again.': 'تحقق من البيانات وحاول مرة أخرى.',

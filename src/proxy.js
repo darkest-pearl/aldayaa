@@ -63,5 +63,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static/|_next/image$|_next/webpack-hmr).*)'],
+  matcher: ['/((?!_next/static/|_next/image$|_next/webpack-hmr|images/).*)'],
 };

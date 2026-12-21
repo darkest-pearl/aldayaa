@@ -204,7 +204,7 @@ export default function ReservationForm({
         </h1>
 
         <p className="text-center text-neutral-600 mb-6 text-sm">
-          <Copy>Reserve with</Copy> {restaurantName}. Fill in your details and we will confirm over WhatsApp.
+          <Copy>Reserve with</Copy> {restaurantName}. <Copy>Send your booking request below.</Copy>
         </p>
         <form className="grid gap-4" onSubmit={submit}>
           <div className="space-y-1">
@@ -225,7 +225,7 @@ export default function ReservationForm({
             <label className="text-sm font-semibold text-secondary">
               <Copy>Phone number</Copy>
             </label>
-            <p className="text-xs text-neutral-600"><Copy>We will confirm over WhatsApp.</Copy></p>
+
             <input
               className="bg-white"
               placeholder={tr('Your phone number')}
@@ -348,14 +348,14 @@ export default function ReservationForm({
       </div>
 
       <div className="section-bg p-4 sm:p-5 text-center space-y-1">
-        <p className="text-sm text-neutral-700">Prefer WhatsApp? Message us directly.</p>
+        {whatsappLink&&<><p className="text-sm text-neutral-700"><Copy>Prefer WhatsApp? Message us directly.</Copy></p>
         <a
           href={whatsappLink}
           target="_blank"
           className="text-primary font-semibold"
         >
           WhatsApp {whatsappNumber}
-        </a>
+        </a></>}
         <div className="space-y-1 text-xs text-neutral-500">
           {supportActionsEnabled ? (
             <>

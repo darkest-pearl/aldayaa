@@ -285,12 +285,12 @@ export default function OrderClient({ currency,
                         </div>
 
                         <div className="flex items-end justify-between gap-3 sm:flex-col sm:items-end">
-                          <p className="font-semibold text-secondary">
-                            {formatAmount(item.price, currency)}
+                          <p className="shrink-0 whitespace-nowrap font-semibold text-secondary">
+                            <bdi>{formatAmount(item.price, currency)}</bdi>
                           </p>
 
                           <Button
-                            className="mt-auto text-sm px-4 py-2 min-h-[44px] w-full sm:w-auto shadow-soft hover:-translate-y-1 hover:shadow-lifted"
+                            className="mt-auto text-sm px-4 py-2 min-h-[44px] flex-1 sm:flex-none sm:w-auto shadow-soft hover:-translate-y-1 hover:shadow-lifted"
                             onClick={() => addToCart(item)}
                           >
                             <Copy>Add to cart</Copy>
@@ -318,7 +318,7 @@ export default function OrderClient({ currency,
                   cartPulse ? 'animate-pulse' : ''
                 }`}
               >
-                {cart.length} item{cart.length !== 1 ? "s" : ""}
+                {lang==='ar'?cart.length.toLocaleString('ar-AE')+' عناصر':cart.length+(cart.length===1?' item':' items')}
               </span>
             </div>
             {isTableOrder && (

@@ -2173,7 +2173,7 @@ function checkTenantReservationsManagement() {
   assertIncludes(tenantPublicReservationsPage, 'restaurantSlug={context.restaurant.slug}', 'Tenant public reservations page passes restaurantSlug to form');
   assertIncludes(tenantPublicReservationsPage, 'showCancellation={true}', 'Tenant public reservations page enables scoped support actions');
   assertIncludes(tenantPublicReservationsPage, '<ReservationForm', 'Tenant public reservations page renders reservation form');
-  assertIncludes(publicDemoReservationsPage, '<ReservationForm />', 'Demo public reservations page keeps default demo form');
+  assertIncludes(publicDemoReservationsPage, "<ReservationForm restaurantName={profile.restaurantName} whatsappLink={contact?profile.whatsappLink:''}", 'Demo public reservations page uses entitled demo contacts');
   assertIncludes(publicReservationForm, 'restaurantSlug = null', 'Reservation form supports optional restaurantSlug');
   assertIncludes(publicReservationForm, 'restaurantSlug ? { ...form, restaurantSlug } : form', 'Reservation form sends tenant slug when present');
   assertIncludes(publicReservationForm, 'isTenantReservationSupport', 'Reservation form distinguishes tenant support actions');

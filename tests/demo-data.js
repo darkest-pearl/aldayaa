@@ -50,7 +50,9 @@ export async function populate(db, env) {
  SELECT id,name,'/images/interior-2.jpg',(SELECT json_agg(key)::text FROM "CommercialModule"),now()
  FROM "Restaurant" WHERE id IN ('demo-restaurant','citrus')
  ON CONFLICT ("restaurantId") DO UPDATE SET "enabledFeatures"=excluded."enabledFeatures","restaurantName"=excluded."restaurantName";
- INSERT INTO "RestaurantSettings" ("restaurantId","openingTime","closingTime")
+ UPDATE "RestaurantProfile" SET tagline='Lunch by the courtyard', "cuisineType"='Levantine',
+ arabic='{"restaurantName":"مطبخ الحمضيات","tagline":"غداء في الفناء","cuisineType":"مطبخ شامي"}' WHERE "restaurantId"='citrus';
+ INSERT INTO "RestaurantSettings"  ("restaurantId","openingTime","closingTime")
  VALUES ('demo-restaurant','00:00','23:59'),('citrus','00:00','23:59') ON CONFLICT DO NOTHING;
  INSERT INTO "ModuleGrant" (id,"restaurantId","moduleKey",source,reason,"actorId","startsAt",state,"updatedAt")
  SELECT r.id||m.key,r.id,m.key,CASE WHEN r.id='demo-restaurant' THEN 'DEMO' ELSE 'MANUAL' END,
@@ -59,7 +61,9 @@ export async function populate(db, env) {
  INSERT INTO "MenuCategory"(id,name,"restaurantId","updatedAt") VALUES ('mezze','To share','demo-restaurant',now()),('lunch','Lunch','citrus',now());
  INSERT INTO "MenuItem"(id,name,"categoryId",price,recommended,"restaurantId","updatedAt") VALUES
  ('hummus','Hummus','mezze',14,true,'demo-restaurant',now()),('grill','Charcoal grill','lunch',42,true,'citrus',now());
- INSERT INTO "CommercialPackage"(id,revision,"updatedAt") VALUES('sample',1,now()),('service',1,now());
+ UPDATE "MenuItem" SET "imageUrl"='/images/food-grill.jpg' WHERE id='grill';
+ UPDATE "MenuItem" SET "imageUrl"='/images/food-mezze.jpg' WHERE id='hummus';
+ INSERT INTO "CommercialPackage" (id,revision,"updatedAt") VALUES('sample',1,now()),('service',1,now());
  INSERT INTO "PackageVersion"(id,"packageId",number,name,description,included,options,currency,setup,monthly,annual,available,published)
  VALUES('sample1','sample',1,'Sample menu','Synthetic website and menu',ARRAY['WEBSITE','MENU'],'{}','AED',1000,500,5000,true,true),
  ('service1','service',1,'Sample service','Synthetic menu and gallery',ARRAY['WEBSITE','MENU','GALLERY'],'{}','AED',1500,900,9000,true,true);

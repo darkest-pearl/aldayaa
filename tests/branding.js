@@ -164,6 +164,9 @@ export async function branding(t, { db, origin, login, staff, passwordHash, requ
       try {
         const page = await browser.newPage();
         page.setDefaultTimeout(5500);
+        const image = await fetch(origin + '/_next/image?url=%2Fimages%2Ffood-mezze.jpg&w=640&q=75');
+        assert.equal(image.status, 200);
+        assert.match(image.headers.get('content-type'), /^image\//);
         await page.goto(origin + '/');
         await page.waitForFunction(() => document.querySelector('.language')?.dataset.ready === 'true');
         await page.keyboard.press('Tab');
@@ -172,11 +175,22 @@ export async function branding(t, { db, origin, login, staff, passwordHash, requ
         await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
         for (const width of [1280, 390]) {
           await page.setViewportSize({ width, height: 840 });
-          for (const route of ['/', '/r/alpha', '/r/alpha/menu', '/r/beta', '/admin/login', '/customer']) {
+          for (const route of [
+            '/',
+            '/r/alpha',
+            '/r/alpha/menu',
+            '/r/alpha/order',
+            '/r/beta/reservations',
+            '/r/beta',
+            '/admin/login',
+            '/customer',
+          ]) {
             await page.goto(origin + route);
             assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
             assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth), route + ' overflow');
             if (route === '/r/alpha') await page.getByText('\u0645\u0637\u0639\u0645', { exact: true }).waitFor();
+            if (route === '/r/beta/reservations')
+              assert.equal(await page.locator('a[href^="https://wa.me/"]').count(), 0);
             if (route === '/r/beta') assert.equal(await page.locator('a[href$="/gallery"]').count(), 0);
           }
         }

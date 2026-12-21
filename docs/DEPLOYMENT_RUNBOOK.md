@@ -2,6 +2,10 @@
 
 Source integrates on main. Vercel tracks production at the original b1bda89 baseline with preview deployments disabled and All Deployments authentication retained. Verify these controls before publishing changes. Production branch updates can deploy automatically. This document grants no release authorization. See [development workflow](DEVELOPMENT.md). Rebuild the release inventory and rehearse every included migration before authorizing a new candidate.
 
+## PR merge gate
+
+Before integration compare the approved head and candidate tree with CI, close review findings, and verify the protected production branch and project-level deployment suppression. Merge into main with a merge commit. Fetch origin and fast-forward local main with `git merge --ff-only origin/main` in a clean checkout. Verify the resulting main checks and unchanged deployment history. Release authorization remains separate.
+
 ## Current readiness
 
 Batches 76 through 82 were merged into main. Use the [Batch 83 checklist](READINESS_83.md) for the full migration inventory, [worker roles](WORKER_PRIVILEGES.md) for provisioning and [domain runbook](CUSTOM_DOMAINS.md) before changing ingress. Do not apply the historical Batch 76-only sequence to current main. No hosted target has been rehearsed for Batch 83.

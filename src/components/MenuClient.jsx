@@ -61,7 +61,7 @@ export default function MenuClient({ currency, categories }) {
                   <h3 className="font-semibold text-base md:text-lg text-secondary">{item.name}</h3>
                   <p className="text-sm text-neutral-700 leading-relaxed">{item.description}</p>
                 </div>
-                <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-secondary">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-secondary">
                   {formatAmount(item.price, currency)}
                 </span>
               </div>
