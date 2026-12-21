@@ -16,7 +16,7 @@ const emptySupplierForm = {
 };
 
 function canWrite(role) {
-  return role === 'OWNER' || role === 'MANAGER';
+  return role === 'OWNER' || role === 'MANAGER' || role==='OPERATOR';
 }
 
 async function apiRequest(url, options = {}) {

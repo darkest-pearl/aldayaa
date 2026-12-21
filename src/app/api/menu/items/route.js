@@ -60,12 +60,12 @@ export async function POST(request) {
     if (!category) return failure('Category not found', 404);
 
     const item = await demoWrite(request, 'MENU', async (prisma) => {
-      await requireMenuPrice(prisma, 'demo-restaurant', parsed.data.price);
+      const exact=await requireMenuPrice(prisma, 'demo-restaurant', parsed.data.price);
       return prisma.menuItem.create({
         data: withDemoRestaurantData({
           name: parsed.data.name,
           description: parsed.data.description || '',
-          price: parsed.data.price,
+          ...exact, price: parsed.data.price,
           categoryId: parsed.data.categoryId,
           isAvailable: parsed.data.isAvailable !== false,
           imageUrl: parsed.data.imageUrl || null,

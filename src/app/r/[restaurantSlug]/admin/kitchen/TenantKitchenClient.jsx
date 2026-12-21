@@ -11,8 +11,9 @@ import {
 } from '../../../../../lib/order-status';
 
 const inputClass = 'rounded-md border border-neutral-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-700 disabled:bg-neutral-50 disabled:text-neutral-500';
-const activeStatusOptions = [ORDER_STATUSES.NEW, ORDER_STATUSES.IN_PROGRESS];
+const activeStatusOptions = [ORDER_STATUSES.NEW,ORDER_STATUSES.ACCEPTED, ORDER_STATUSES.IN_PROGRESS,ORDER_STATUSES.READY];
 const kitchenActionOptions = [
+  ORDER_STATUSES.ACCEPTED,ORDER_STATUSES.READY,
   ORDER_STATUSES.IN_PROGRESS,
   ORDER_STATUSES.COMPLETED,
   ORDER_STATUSES.CANCELLED,
@@ -111,7 +112,7 @@ export default function TenantKitchenClient({ restaurantSlug, staffRole, readOnl
     try {
       await apiRequest(`/api/restaurant-admin/kitchen/${order.id}`, {
         method: 'PUT',
-        body: JSON.stringify({ restaurantSlug, status }),
+        body: JSON.stringify({ restaurantSlug, status,version:order.version }),
       });
       setSuccessMessage(`Kitchen order ${order.reference} moved to ${getOrderStatusLabel(status)}.`);
       await load(false);
@@ -177,7 +178,7 @@ export default function TenantKitchenClient({ restaurantSlug, staffRole, readOnl
         </div>
       ) : null}
       <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950">
-        Active prep only. Recipe previews are read-only; no stock is deducted and no payment, messaging, inventory, or recipe workflow is triggered.
+        Starting preparation may deduct stock. Check your stock policy in Service.
       </div>
 
       {recipePreview ? (
@@ -338,7 +339,7 @@ export default function TenantKitchenClient({ restaurantSlug, staffRole, readOnl
                 const context = order.orderContext || ORDER_CONTEXTS.STANDARD;
                 const tableLabel = order.tableLabel || order.table?.label || order.tableSlug;
                 const tableZone = order.table?.zone;
-                const actions = kitchenActionOptions.filter((nextStatus) => canTransitionOrderStatus(currentStatus, nextStatus));
+                const actions = kitchenActionOptions.filter((nextStatus) => canTransitionOrderStatus(currentStatus, nextStatus,order.totalMinor!=null));
 
                 return (
                   <article key={order.id} className="rounded-md border border-neutral-100 p-3">

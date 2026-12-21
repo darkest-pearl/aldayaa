@@ -10,7 +10,7 @@ import {
   normalizeOptionalText,
   requireRestaurantStaffAccess,
 } from '../../../../../lib/restaurant-staff-access';
-import { normalizeTable } from '../../../../../lib/tables';
+import { generateQrToken,normalizeTable } from '../../../../../lib/tables';
 
 const updateSchema = z.object({
   restaurantSlug: z.string().trim().min(1),
@@ -18,7 +18,7 @@ const updateSchema = z.object({
   seats: z.number().int().min(1).max(999).optional().nullable(),
   zone: z.string().trim().max(80).optional().nullable(),
   notes: z.string().trim().max(500).optional().nullable(),
-  isActive: z.boolean().optional(),
+  rotate:z.literal(true).optional(),isActive: z.boolean().optional(),
 });
 
 function buildTenantTableOrderUrl(table, restaurantSlug) {
@@ -64,6 +64,7 @@ export async function PUT(request, { params: pendingParams }) {
     }
 
     const data = {};
+    if(parsed.data.rotate)data.qrToken=generateQrToken();
     if (parsed.data.label !== undefined) data.label = parsed.data.label;
     if (parsed.data.seats !== undefined) data.seats = parsed.data.seats ?? null;
     if (parsed.data.zone !== undefined) data.zone = normalizeOptionalText(parsed.data.zone);

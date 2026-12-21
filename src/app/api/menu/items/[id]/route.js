@@ -44,10 +44,10 @@ export async function PUT(request, { params: pendingParams }) {
     }
 
     const item = await demoWrite(request, 'MENU', async (prisma) => {
-      await requireMenuPrice(prisma, 'demo-restaurant', parsed.data.price);
+      const exact=await requireMenuPrice(prisma, 'demo-restaurant', parsed.data.price);
       return prisma.menuItem.update({
         where: { id: params.id, ...withDemoRestaurantWhere() },
-        data: withDemoRestaurantData(parsed.data),
+        data: withDemoRestaurantData({...parsed.data,...exact}),
       });
     });
     return success({ item });

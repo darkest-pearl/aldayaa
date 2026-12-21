@@ -10,5 +10,5 @@ export function publicRestaurant(restaurant) {
 
 export function staffAccess(status, role, write = false) {
   if (status === 'PAUSED') return role === 'OWNER' && !write;
-  return status === 'ACTIVE' && (role === 'OWNER' || role === 'MANAGER' || (!write && role === 'SUPPORT'));
+  return status === 'ACTIVE' && (role === 'OWNER' || role === 'MANAGER' || role==='OPERATOR' || (!write && role === 'SUPPORT'));
 }

@@ -68,13 +68,13 @@ export const FEATURE_DEFINITIONS = Object.freeze([
   {
     key: FEATURE_KEYS.TABLE_QR_ORDERING,
     label: 'Table QR ordering',
-    description: 'Future table-based QR ordering module.',
+    description: 'Order through verified table links.',
     category: 'Ordering',
   },
   {
     key: FEATURE_KEYS.WAITER_ASSISTED_ORDERING,
     label: 'Waiter-assisted ordering',
-    description: 'Future waiter-assisted order entry module.',
+    description: 'Table and counter order entry by authorized restaurant staff.',
     category: 'Ordering',
   },
   {

@@ -23,7 +23,7 @@ export async function generateMetadata({params}){
 async function getTenantHomeSummary(context) {
   const [recommendedDishes, galleryPhotosCount, photos] = await Promise.all([
     isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.MENU) ? prisma.menuItem.findMany({
-      where: getTenantContentWhere(context, { recommended: true, isAvailable:true }),
+      where: getTenantContentWhere(context, { recommended: true, isAvailable:true,OR:[{unavailableUntil:null},{unavailableUntil:{lte:new Date()}}] }),
       select: {
         id: true,
         name: true,
@@ -36,7 +36,7 @@ async function getTenantHomeSummary(context) {
       where: getTenantContentWhere(context),
     }) : 0,
     context.profile.enabledFeatures.includes('GALLERY')?prisma.restaurantMedia.findMany({
-      where:{restaurantId:context.restaurant.id,purpose:'gallery'},take:3,orderBy:[{createdAt:'desc'},{id:'asc'}],select:{id:true,label:true}
+      where:{restaurantId:context.restaurant.id,published:true,purpose:'gallery'},take:3,orderBy:[{createdAt:'desc'},{id:'asc'}],select:{id:true,label:true}
     }):[],
   ]);
 

@@ -97,7 +97,7 @@ export async function POST(request) {
     if (context.error) return context.error;
 
     const order = await prisma.order.findFirst({
-      where: { restaurantId: context.restaurantId, reference: parsed.data.reference, phone: parsed.data.phone },
+      where: { restaurantId: context.restaurantId, orderSource:'CUSTOMER',reference: parsed.data.reference, phone: parsed.data.phone },
       select: {
         id: true,
         reference: true,
@@ -115,7 +115,7 @@ export async function POST(request) {
     const now = new Date();
     const minutesSincePlaced = (now - order.createdAt) / 60000;
 
-    if (order.status === 'COMPLETED') return failure('Order already completed', 400);
+    if (['COMPLETED','READY'].includes(order.status)) return failure('Order already completed', 400);
     if (order.status === 'CANCELLED') return failure('Order already cancelled', 400);
     if (order.paidOnline && !context.settings.allowCancelPaid) return failure('Paid orders cannot be canceled', 400);
     if (order.status === 'IN_PROGRESS' && !context.settings.allowCancelInProgress) {
@@ -125,7 +125,7 @@ export async function POST(request) {
 
     const updated = await publicWrite(context.restaurantId, 'ONLINE_ORDERING', (prisma) => prisma.order.updateMany({
       where: { id: order.id, restaurantId: context.restaurantId, status: order.status },
-      data: { status: 'CANCELLED' },
+      data: { status: 'CANCELLED',version:{increment:1},finishedAt:new Date() },
     }));
 
     if (updated.count !== 1) return failure('Order not found', 404);

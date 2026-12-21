@@ -19,7 +19,7 @@ async function getMenu() {
     orderBy: { sortOrder: 'asc' },
     include: {
       items: {
-        where: getDemoRestaurantFilter(),
+        where: {...getDemoRestaurantFilter(),isAvailable:true,OR:[{unavailableUntil:null},{unavailableUntil:{lte:new Date()}}]},
       },
     },
   });

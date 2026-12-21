@@ -1,3 +1,4 @@
+import {previewSnapshot} from '../../../../../../lib/ticket-stock';
 import { demoDenied } from '../../../../../../lib/entitlements';
 export const dynamic = "force-dynamic";
 import { requireAdmin } from '../../../../../../lib/auth';
@@ -34,6 +35,17 @@ export async function GET(request, { params: pendingParams }) {
       return failure('Order not found', 404);
     }
 
+    if(order.totalMinor!=null){
+      const inventory=await prisma.inventoryItem.findMany({
+        where:withDemoRestaurantWhere({id:{in:order.recipeSnapshot.map(line=>line.id)}}),
+        select:{id:true,name:true,unit:true,currentStock:true,isActive:true}
+      });
+      return success({
+        order:{id:order.id,reference:order.reference,name:order.name,createdAt:order.createdAt,status:order.status},
+        consumption:previewSnapshot(order,new Map(inventory.map(item=>[item.id,item]))),
+        appliedConsumption:order.recipeConsumptions?.[0]||null
+      });
+    }
     const menuItemIds = [
       ...new Set((order.items || []).map((item) => item.menuItemId || item.itemId).filter(Boolean)),
     ];

@@ -1,3 +1,4 @@
+import {previewSnapshot} from '../../../../../lib/ticket-stock';
 export const dynamic = 'force-dynamic';
 
 import { failure, handleApiError, success } from '../../../../../lib/api-response';
@@ -120,7 +121,7 @@ export async function GET(request) {
       ...new Set((order.items || []).map((item) => item.menuItemId || item.itemId).filter(Boolean)),
     ];
 
-    const recipeIngredients = menuItemIds.length
+    const recipeIngredients = order.totalMinor==null && menuItemIds.length
       ? await prisma.menuItemIngredient.findMany({
           where: {
             restaurantId: staff.restaurantId,
@@ -133,6 +134,7 @@ export async function GET(request) {
     const inventoryItemIds = [
       ...new Set(recipeIngredients.map((ingredient) => ingredient.inventoryItemId).filter(Boolean)),
     ];
+    if(order.totalMinor!=null)inventoryItemIds.splice(0,inventoryItemIds.length,...order.recipeSnapshot.map(line=>line.id));
     const inventoryItems = inventoryItemIds.length
       ? await prisma.inventoryItem.findMany({
           where: {
@@ -153,12 +155,13 @@ export async function GET(request) {
         };
       }),
     };
-    const rawConsumption = calculateRecipeConsumptionForOrder(orderWithRecipeIngredients);
+    const rawConsumption = order.totalMinor!=null?previewSnapshot(order,inventoryById):calculateRecipeConsumptionForOrder(orderWithRecipeIngredients);
     const alreadyApplied = Boolean(await prisma.orderRecipeConsumption.findFirst({
       where: { restaurantId: staff.restaurantId, orderId: order.id, status: APPLIED_CONSUMPTION_STATUS },
       select: { id: true },
     }));
     const blockingReasons = getBlockingReasons(rawConsumption, inventoryById, alreadyApplied);
+    if(order.status==='CANCELLED'|| (order.totalMinor!=null && rawConsumption.lines.some(line=>inventoryById.get(line.inventoryItemId)?.unit!==line.unit)))blockingReasons.push('Check ticket status and ingredient units.');
     const canApply = isRestaurantStaffWriteRole(staff.role) && blockingReasons.length === 0;
     const consumption = {
       reference: rawConsumption.reference,

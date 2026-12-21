@@ -19,7 +19,7 @@ function toIsoString(value) {
 
 export function normalizeTenantOrder(order = {}) {
   return {
-    id: order.id,
+    id: order.id,version:order.version,totalMinor:order.totalMinor,
     reference: order.reference || '',
     name: order.name || '',
     phone: order.phone || '',
@@ -51,8 +51,8 @@ export function normalizeTenantOrder(order = {}) {
           id: item.id,
           itemId: item.itemId || null,
           menuItemId: item.menuItemId || null,
-          name: item.name || '',
-          price: typeof item.price === 'number' ? item.price : 0,
+          preparationNotes:item.preparationNotes,name: item.name || '',
+          unitMinor:item.unitMinor,price: typeof item.price === 'number' ? item.price : 0,
           quantity: item.quantity || 0,
         }))
       : [],

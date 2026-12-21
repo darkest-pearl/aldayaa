@@ -24,7 +24,7 @@ export default function ReservationForm({
     date: "",
     time: "",
     guests: 2,
-    specialRequests: "",
+    specialRequests: "",consent:false,
   });
 
   const [status, setStatus] = useState(null);
@@ -57,7 +57,7 @@ export default function ReservationForm({
     const res = await fetch("/api/reservations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({...payload,locale:document.documentElement.lang==='ar'?'ar':'en'}),
     });
 
     const data = await res.json();
@@ -82,7 +82,7 @@ export default function ReservationForm({
         date: "",
         time: "",
         guests: 2,
-        specialRequests: "",
+        specialRequests: "",consent:false,
       });
     } else {
       setStatus({
@@ -305,6 +305,7 @@ export default function ReservationForm({
             />
           </div>
 
+          <label className="block py-2"><input type="checkbox" checked={form.consent} onChange={e=>setForm({...form,consent:e.target.checked})}/> {tr("Simulate booking notifications")} {tr("No messages will be sent.")}</label>
           <div className="flex flex-col sm:flex-row sm:justify-end">
             <Button
               type="submit"

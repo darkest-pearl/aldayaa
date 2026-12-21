@@ -1,5 +1,5 @@
 export const ORDER_STATUSES = Object.freeze({
-  NEW: 'NEW',
+  NEW: 'NEW',ACCEPTED:'ACCEPTED',READY:'READY',
   IN_PROGRESS: 'IN_PROGRESS',
   COMPLETED: 'COMPLETED',
   CANCELLED: 'CANCELLED',
@@ -11,12 +11,12 @@ export const ORDER_CONTEXTS = Object.freeze({
 });
 
 export const ORDER_SOURCES = Object.freeze({
-  CUSTOMER: 'CUSTOMER',
+  CUSTOMER: 'CUSTOMER',WAITER:'WAITER',CASHIER:'CASHIER',
   STAFF_ASSISTED: 'STAFF_ASSISTED',
 });
 
 const ORDER_STATUS_LABELS = Object.freeze({
-  [ORDER_STATUSES.NEW]: 'New',
+  [ORDER_STATUSES.NEW]: 'New',ACCEPTED:'Accepted',READY:'Ready',
   [ORDER_STATUSES.IN_PROGRESS]: 'In progress',
   [ORDER_STATUSES.COMPLETED]: 'Completed',
   [ORDER_STATUSES.CANCELLED]: 'Cancelled',
@@ -28,7 +28,7 @@ const ORDER_CONTEXT_LABELS = Object.freeze({
 });
 
 const ORDER_SOURCE_LABELS = Object.freeze({
-  [ORDER_SOURCES.CUSTOMER]: 'Customer',
+  [ORDER_SOURCES.CUSTOMER]: 'Customer', WAITER:'Waiter',CASHIER:'Cashier',
   [ORDER_SOURCES.STAFF_ASSISTED]: 'Staff-assisted',
 });
 
@@ -60,7 +60,11 @@ export function getOrderSourceLabel(source) {
   return ORDER_SOURCE_LABELS[source] || 'Customer';
 }
 
-export function canTransitionOrderStatus(from, to) {
+export function canTransitionOrderStatus(from, to, exact=false) {
+  if(exact && from!==to){
+    const next={NEW:'ACCEPTED',ACCEPTED:'IN_PROGRESS',IN_PROGRESS:'READY',READY:'COMPLETED'};
+    return Object.hasOwn(next,from) && (next[from]===to || to==='CANCELLED');
+  }
   if (from === to) return isValidOrderStatus(from);
   return Boolean(ORDER_TRANSITIONS[from]?.includes(to));
 }

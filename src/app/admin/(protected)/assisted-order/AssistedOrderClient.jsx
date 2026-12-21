@@ -41,6 +41,7 @@ function toQuantity(value) {
 }
 
 export default function AssistedOrderClient() {
+  const [attempt,remember]=useState({});
   const [items, setItems] = useState([]);
   const [tables, setTables] = useState([]);
   const [form, setForm] = useState(emptyForm);
@@ -69,7 +70,8 @@ export default function AssistedOrderClient() {
   }, []);
 
   useEffect(() => {
-    load();
+    const timer=setTimeout(load,0);
+    return ()=>clearTimeout(timer);
   }, [load]);
 
   const selectedItems = useMemo(() => {
@@ -117,10 +119,13 @@ export default function AssistedOrderClient() {
         throw new Error('Choose at least one available menu item.');
       }
 
+      const sig=JSON.stringify([form,quantities]);
+      const submissionKey=attempt.sig===sig?attempt.key:crypto.randomUUID();
+      remember({sig,key:submissionKey});
       const data = await apiRequest('/api/admin/orders/assisted', {
         method: 'POST',
         body: JSON.stringify({
-          name: form.name.trim(),
+          submissionKey,name: form.name.trim(),
           phone: form.phone.trim() || null,
           tableId: form.tableId || null,
           notes: form.notes.trim() || null,
@@ -129,6 +134,7 @@ export default function AssistedOrderClient() {
       });
 
       setMessage(`Assisted order created: ${data.reference}`);
+      remember({});
       setForm(emptyForm);
       setQuantities({});
       await load();

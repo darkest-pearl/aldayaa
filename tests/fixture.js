@@ -102,7 +102,7 @@ export async function fixture(t,interactive=false) {
   await fresh.query('RESET ROLE');
   await roles(fresh);
   const demo=await populate(fresh,{MFA_ENCRYPTION_KEY:secret()});
-  assert.equal(demo.length,5);
+  assert.equal(demo.length,12);
   await fresh.end();
   }
   await roles(db);
@@ -118,7 +118,7 @@ export async function fixture(t,interactive=false) {
     await copy.connect();
     try {
       await assertCatalog(copy);
-      for (const table of ['RestaurantMedia','TenantDomain','PaymentBarrier','Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
+      for (const table of ['ServiceEvent','TableSession','OperationalNotice','RestaurantMedia','TenantDomain','PaymentBarrier','Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
         const sql='SELECT * FROM "'+table+'" ORDER BY id';
         assert.deepEqual((await copy.query(sql)).rows,(await db.query(sql)).rows);
       }

@@ -76,6 +76,26 @@ export async function populate(db, env) {
     `INSERT INTO "RestaurantTable"(id,label,slug,"qrToken","restaurantId","updatedAt") VALUES('patio','Patio','patio',$1,'citrus',now())`,
     [randomBytes(24).toString('hex')]
   );
+  for (const role of ['MANAGER', 'WAITER', 'KITCHEN', 'CASHIER', 'INVENTORY', 'PROCUREMENT', 'RESERVATIONS']) {
+    const id = role.toLowerCase(),
+      email = id + '@example.invalid',
+      password = randomBytes(22).toString('hex');
+    accounts.push({ email, password, seed: null });
+    await db.query(
+      `INSERT INTO "RestaurantUser"(id,email,"restaurantId",role,permissions,"passwordHash","updatedAt")
+    VALUES($1,$2,'citrus',$3,$4,$5,now())`,
+      [
+        id,
+        email,
+        role === 'MANAGER' ? role : 'OPERATOR',
+        role === 'MANAGER' ? [] : [role],
+        await bcrypt.hash(password, 10),
+      ]
+    );
+  }
+  await db.query(`UPDATE "RestaurantSettings" SET "automaticConsumption"=true WHERE "restaurantId"='citrus';
+  INSERT INTO "InventoryItem"(id,"restaurantId",name,unit,"currentStock","reorderLevel","updatedAt") VALUES('grain','citrus','Rice','kg',5,1,now());
+  INSERT INTO "MenuItemIngredient"(id,"restaurantId","menuItemId","inventoryItemId",unit,quantity,"updatedAt") VALUES('portion','citrus','grill','grain','kg',0.125,now());`);
   const terms = {
     currency: 'AED',
     from: '2020-01-01',

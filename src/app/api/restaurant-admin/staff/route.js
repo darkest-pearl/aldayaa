@@ -1,3 +1,4 @@
+import {permissions} from '../../../../lib/module-policy';
 import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,7 @@ const createStaffSchema = z.object({
   name: z.string().trim().optional().nullable(),
   email: z.string().email(),
   password: z.string().refine(validNewPassword, PASSWORD_GUIDANCE),
+  permissions:z.array(z.enum(permissions)).max(6).optional(),
   role: z.enum(RESTAURANT_STAFF_ROLE_VALUES),
 });
 
@@ -32,7 +34,7 @@ const staffSelect = {
   id: true,
   name: true,
   email: true,
-  role: true,
+  role: true, permissions:true,
   isActive: true,
   createdAt: true,
   updatedAt: true,
@@ -105,7 +107,7 @@ export async function POST(request) {
         name: normalizeOptionalText(parsed.data.name),
         email: parsed.data.email,
         passwordHash,
-        role: parsed.data.role,
+        role: parsed.data.role, permissions:parsed.data.role==='OPERATOR'?[...new Set(parsed.data.permissions||[])]:[],
         isActive: true,
       },
       select: staffSelect,

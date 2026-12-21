@@ -34,6 +34,7 @@ async function apiRequest(url, options = {}) {
 }
 
 const KITCHEN_ACTIONS = [
+  ORDER_STATUSES.ACCEPTED,ORDER_STATUSES.READY,
   ORDER_STATUSES.IN_PROGRESS,
   ORDER_STATUSES.COMPLETED,
   ORDER_STATUSES.CANCELLED,
@@ -87,7 +88,7 @@ export default function KitchenQueueClient() {
 
   const activeOrders = useMemo(() => {
     return (orders || []).filter((order) =>
-      [ORDER_STATUSES.NEW, ORDER_STATUSES.IN_PROGRESS].includes(order.status),
+      [ORDER_STATUSES.NEW,ORDER_STATUSES.ACCEPTED, ORDER_STATUSES.IN_PROGRESS,ORDER_STATUSES.READY].includes(order.status),
     );
   }, [orders]);
 
@@ -99,7 +100,7 @@ export default function KitchenQueueClient() {
     try {
       await apiRequest('/api/orders', {
         method: 'PUT',
-        body: JSON.stringify({ id: order.id, status }),
+        body: JSON.stringify({ id: order.id, status,version:order.version }),
       });
       setMessage(`Order ${order.reference} moved to ${getOrderStatusLabel(status)}.`);
       await load(false);
@@ -126,7 +127,7 @@ export default function KitchenQueueClient() {
 
       <AdminCard
         title="Active orders"
-        description="Shows NEW and IN_PROGRESS orders only. Completed and cancelled orders are excluded."
+        description="Shows active orders. Completed and cancelled orders are excluded."
         actions={
           <button
             type="button"
@@ -149,7 +150,7 @@ export default function KitchenQueueClient() {
               const tableLabel = order.tableLabel || order.table?.label || order.tableSlug;
               const tableZone = order.table?.zone;
               const availableActions = KITCHEN_ACTIONS.filter((nextStatus) =>
-                canTransitionOrderStatus(status, nextStatus),
+                canTransitionOrderStatus(status, nextStatus,order.totalMinor!=null),
               );
 
               return (

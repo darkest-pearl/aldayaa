@@ -7,6 +7,8 @@ From the repository root in PowerShell, with no dotenv files except .env.example
 ```powershell
 node --version
 Get-Command initdb, pg_ctl, pg_dump, pg_restore
+npm.cmd ci
+npx.cmd playwright install chromium
 .\scripts\acceptance.ps1 -Check
 .\scripts\acceptance.ps1 -SkipBuild
 ```
@@ -23,7 +25,7 @@ Open the printed local owner.html path privately. It contains temporary password
 4. At http://127.0.0.1:3320/platform-admin/quotations?lead=proposal open the sample draft for Saffron Table. Alternatively review Elm Cafe in /platform-admin/leads, progress through review and requirements confirmation, then create a draft with the synthetic AED policies. Preview totals, save, approve, issue and issue a customer code as owner. Verify /platform-admin/customers and the latest inbox entry.
 5. At http://127.0.0.1:3320/customer exchange that single-use code. Check the printed terms, explicitly accept, and verify replay fails in another profile. From the quotation prepare a unique slug, provision the paused restaurant, issue an owner invitation and use the owner setup tab in a signed-out customer window. Choose a disposable password. For a trial use the platform activation controls with the agreed modules and approved test window. Check expiry and access. Use a separate application without a manual activation for payment testing.
 6. **Fixture only.** Return to the accepted customer agreement with a fresh code as needed. Start test checkout and type `settle` in PowerShell. This completes all open simulated payment and setup sessions, sends signed synthetic events locally and runs reconciliation. No card, message or Stripe page is involved. Refresh verified status, check receipt, activation and invoice download. Opt in separately to recurring billing, `settle` again, then `renew` for the earliest scheduled boundary or `decline` to simulate failure. Only the worker clock advances. For recovery use the payment method action and `settle`. Review /platform-admin/billing. Cancel at period end and verify no new confirmation at the next boundary. Use fresh data for independent scenarios. A committed charge can require review. Never infer a refund from cancellation.
-7. At http://127.0.0.1:3320/r/citrus/admin/login use client@example.invalid. Open http://127.0.0.1:3320/r/citrus/admin/settings. Upload a synthetic PNG, JPEG or WebP logo and cover, preview colors and type, enter Arabic copy and publish. Gallery uploads publish immediately. Check http://127.0.0.1:3320/r/citrus and /r/citrus/menu, /r/citrus/gallery, /r/citrus/order and /r/citrus/reservations. Switch language and verify the translated description. Domain proof uses automated synthetic host tests only.
+7. At http://127.0.0.1:3320/r/citrus/admin/login use client@example.invalid. Open http://127.0.0.1:3320/r/citrus/admin/settings. Upload a synthetic PNG, JPEG or WebP logo and cover, preview colors and type, enter Arabic copy and publish. Confirm drafts return 404 publicly, then publish gallery images individually. Check http://127.0.0.1:3320/r/citrus and /r/citrus/menu, /r/citrus/gallery, /r/citrus/order and /r/citrus/reservations. Switch language and verify the translated description. Domain proof uses automated synthetic host tests only.
 8. Use the following paths relative to http://127.0.0.1:3320/r/citrus/admin/ in sequence. The fixture grants every currently available client module. Missing entitlements must hide controls and reject direct requests.
 
 | Path | Expected observation |
@@ -42,3 +44,25 @@ See [route inventory](ROUTE_INVENTORY.md) for exact access and paths. These step
 ## Stop and recovery
 
 Type `stop` in the interactive terminal. Close the private file and browser profiles. The harness terminates Next and the simulator, stops its own PostgreSQL process and removes its temporary folder. Confirm the printed path is gone. For an abnormal termination, identify the exact printed aldayaa-test-* directory in your private TEMP and check its data/postmaster.pid and port against the fixture before using `pg_ctl -D "<exact fixture directory>\data" -m fast -w stop`. Verify no application process remains on port 3320. Remove only that confirmed ephemeral folder including owner.html. Never use a wildcard cleanup. Start again for a fresh database and fresh credentials.
+
+## Repeatable service rehearsal
+
+The check command also runs tests/operations.js. To repeat after a local build with Chromium installed, run `node scripts/acceptance.js --check`. Use the interactive session for manual checks. Only the temporary private owner.html contains generated credentials. Use separate browser profiles or sign out between roles at http://127.0.0.1:3320/r/citrus/admin/login. Synthetic tenant addresses have the following prefixes at example.invalid.
+
+| Prefix | Expected access |
+| --- | --- |
+| client | Tenant OWNER, policy, staff and reports |
+| manager | Purchased operations, stock overrides and reporting |
+| waiter | Table orders, own change requests, cancellation and closure |
+| kitchen | Active ticket preparation, no customer details or totals |
+| cashier | Counter orders and manual collections |
+| inventory | Stock and movements |
+| procurement | Suppliers, requests and receiving |
+| reservations | Booking management |
+
+1. Visit http://127.0.0.1:3320/r/citrus/order and order one Charcoal grill for pickup using synthetic details. Opt in to simulation. Note the reference.
+2. In http://127.0.0.1:3320/r/citrus/admin/service use Kitchen to accept and begin preparation. At /r/citrus/admin/inventory rice falls from 5 to 4.875 kg once. Mark Ready and Served. A second stale update must fail.
+3. In Cashier find the reference and record the outstanding amount as cash or external terminal. Confirm zero outstanding. Request a correction and verify the original amount remains. In Reports compare completed gross minor units by currency and the stock movement. Simulate notices twice. The second run should have no work.
+4. Open http://127.0.0.1:3320/r/citrus/admin/tables as manager. Follow the current Patio order link privately and submit a QR order. As waiter select Patio, add an item and preparation note, send, request a change and cancel your ticket. Check one occupied session. Settle or cancel the other ticket before closing. Rotate the table link and verify the old one fails.
+5. Request 50 grills. Confirm preparation stops for shortage. Use an authorized reason for a bypass or replenish and retry. Cancel a separately prepared order. Stock stays consumed until a manager records a justified return. Mark a dish unavailable and verify stale baskets fail.
+6. In Bookings set four seats, 90 minutes and the restaurant time zone. At http://127.0.0.1:3320/r/citrus/reservations submit overlapping future requests for three guests each. Only one should fit. Confirm and cancel at /r/citrus/admin/reservations, then retry. Check mobile Arabic, tablet kitchen and desktop cashier. Follow the cleanup steps above.

@@ -20,7 +20,7 @@ export async function GET(request) {
     const orders = await prisma.order.findMany({
       where: withDemoRestaurantWhere({
         status: {
-          in: [ORDER_STATUSES.NEW, ORDER_STATUSES.IN_PROGRESS],
+          in: [ORDER_STATUSES.NEW, ORDER_STATUSES.IN_PROGRESS, ORDER_STATUSES.ACCEPTED, ORDER_STATUSES.READY],
           notIn: [ORDER_STATUSES.COMPLETED, ORDER_STATUSES.CANCELLED],
         },
       }),

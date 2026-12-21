@@ -24,19 +24,19 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Tenant identity and isolation | Partially implemented | Two-tenant tests exercise composite foreign keys, tenant-local SKUs and table slugs, scoped access, selective parent deletion and paused owner history. Live reconciliation and lifecycle approval remain open. |
 | Branding, settings, hours, public site, gallery and menu | Partially implemented | Slug context, content CRUD, demo announcements and tenant menu read/write tests. Tenant media, DNS proof and domain routing tested locally. External DNS, content translation and accessibility review remain open. |
 | Module catalog, provisioning and upgrades | Partially implemented | [Catalog and grant controls](COMMERCIAL_ACCESS.md) enforce scoped manual, trial and demo access with dependencies and audit. Verified paid provisioning and upgrades remain open. |
-| Reservations | Partially implemented | HTTP creation and disabled-module denial tested. Tenant reference/phone lookup and cancellation exist. Verify local time, concurrency, capacity and communications. |
+| Reservations | Locally verified | Local scheduling, capacity, party size, confirmation and cancellation. Verify settings at each tenant. |
 | Customer orders | Implemented | Server pricing, tenant ownership, phone/reference lookup and conditional cancellation exercised together. No card capture. |
-| QR tables | Runtime verification required | Active table, slug, QR token and module checks in table pages and public order handler. Test printed links and rotations. |
-| Assisted entry | Partially implemented | Demo staff order route and client. No equivalent tenant checkout workflow. |
-| Kitchen and status transitions | Runtime verification required | Scoped queue, conditional updates and status rules. Test two simultaneous operators through completion. |
+| QR tables | Locally verified | Scoped links, rotation, occupancy and settlement. Verify real printed scans. |
+| Assisted entry | Locally verified | Tenant waiter and counter entries, notes and change requests. No live checkout. |
+| Kitchen and status transitions | Locally verified | Versioned queue, prep timestamps and duplicate transition denial. |
 | Inventory | Implemented | Item and movement endpoints, low-stock calculations and guard against concurrent withdrawal. Larger stock workflows still require load tests. |
-| Recipes and consumption | Partially implemented | Ingredient mapping, preview and manual transactional application with duplicate guard. Automatic depletion absent. |
+| Recipes and consumption | Locally verified | Snapshot, automatic or manual application, shortages and compensating movements. |
 | Suppliers and purchase requests | Runtime verification required | Local tests exercise request creation and concurrent receiving with stock checks. Verify supplier edits, retries and reconciliation in staging. |
 | Purchase invoices and manual payments | Runtime verification required | Local tests cover invoice creation and concurrent payment recording. Verify voids and reconciliation. These record vendor obligations only. |
 | Reports and audit | Partially implemented | Period summaries and restricted audit/event lists. Coverage gaps, retention, tamper resistance, alerting and exports remain. |
 | Provider integration and refunds | Partially implemented | Signed commercial events, capture, approved refunds and reconciliation tested against a local contract. Merchant verification and payouts remain open. |
 | SaaS purchase, renewal, proration and cancellation | Partially implemented | Sandbox recurring collection, scheduled revisions, service invoices, cancellation and recovery. Legal policies and merchant acceptance remain open. |
-| Communications | Partially implemented | Demo contact and ready-message code. Provider delivery unverified. No tenant notification service or retry queue. |
+| Communications | Partially implemented | Tenant simulation and consent checks. Real operational delivery is disabled. |
 | Staff payroll, attendance, cash reconciliation, tax reporting, AI ordering | Missing | Module keys do not supply workflows. |
 | Operational readiness | Partially implemented | CI, isolated regression suite and runbooks exist. Live recovery, scale, observability and incident response drills outstanding. |
 
@@ -51,3 +51,7 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 7. **Batch 82** covers the [subscription lifecycle](PAYMENT_INTEGRATION_81.md#batch-82-contract), renewal consent, period keys, cancellation, adjustment policy and payout comparison.
 8. **Batch 83** adds [local acceptance](LOCAL_ACCEPTANCE.md), [tenant publishing and Arabic](BRANDING_LOCALIZATION.md), [custom domains](CUSTOM_DOMAINS.md), [worker grants](WORKER_PRIVILEGES.md) and collection safeguards. Its migration remains pending outside disposable tests.
 9. **Batch 84** should complete the [hosted gates](READINESS_83.md), merchant and settlement verification, real ingress and delivery checks, backup and revocation drills, Arabic review and owner pilot. Do not enable real integrations or promote production without separate approval.
+
+## Batch 84 and next steps
+
+[Restaurant operations](RESTAURANT_OPERATIONS.md) connects six operator permissions, exact pricing, service, manual diner collections, inventory automation, reservations, scoped reporting and synthetic notifications. Batch 85 should verify hosted isolation and recovery, rehearse physical table links and larger queues, add provider sandbox notification delivery with verified recipients and opt-out, then implement shift close and independent correction approval. Retain separate approval for taxes, accounting and any diner payment processor.

@@ -114,7 +114,7 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole, readOnly
     try {
       await apiRequest(`/api/restaurant-admin/orders/${order.id}`, {
         method: 'PUT',
-        body: JSON.stringify({ restaurantSlug, status }),
+        body: JSON.stringify({ restaurantSlug, status,version:order.version }),
       });
       setSuccessMessage(`Order ${order.reference} updated.`);
       await load(false);
@@ -181,7 +181,7 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole, readOnly
         </div>
       ) : null}
       <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950">
-        This is status management only: public tenant ordering creates orders only when ONLINE_ORDERING is enabled, and no inventory, recipe, payment, email, or WhatsApp workflow is triggered.
+        For this restaurant, public tenant ordering creates orders only when ONLINE_ORDERING is enabled. Starting preparation may deduct stock under the policy in Service.
       </div>
 
       <p className="text-sm">Status and context filter all pages. Counts, text search and date apply to loaded orders only. {next && <button type="button" className="rounded border px-3 py-2 text-sm font-semibold" disabled={loading} onClick={loadOlder}>Load older orders</button>}</p>
@@ -281,7 +281,7 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole, readOnly
                       onChange={(event) => updateStatus(order, event.target.value)}
                     >
                       {orderStatusOptions.map((status) => (
-                        <option key={status} value={status} disabled={!canTransitionOrderStatus(currentStatus, status)}>
+                        <option key={status} value={status} disabled={!canTransitionOrderStatus(currentStatus, status,order.totalMinor!=null)}>
                           {getOrderStatusLabel(status)}
                         </option>
                       ))}

@@ -72,7 +72,8 @@ export default function TenantTablesClient({ restaurantSlug, staffRole, readOnly
   }
 
   useEffect(() => {
-    load();
+    const timer=setTimeout(load,0);
+    return ()=>clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 
@@ -92,6 +93,15 @@ export default function TenantTablesClient({ restaurantSlug, staffRole, readOnly
     });
     setError('');
     setSuccessMessage('');
+  }
+
+  async function rotate(table){
+    if(!writable || !window.confirm('Invalidate the printed link and issue a new one?'))return;
+    setSaving(true);
+    try{
+      await apiRequest('/api/restaurant-admin/tables/'+table.id,{method:'PUT',body:JSON.stringify({restaurantSlug,rotate:true})});
+      await load(false);
+    }catch(error){setError(error.message)}finally{setSaving(false)}
   }
 
   async function submitTable(event) {
@@ -293,6 +303,7 @@ export default function TenantTablesClient({ restaurantSlug, staffRole, readOnly
                       )}
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+                      {writable&&<button type="button" className="py-2 underline" disabled={saving} onClick={()=>rotate(table)}>Rotate QR link</button>}
                       <span className="break-all font-mono">{table.qrToken}</span>
                       <button
                         type="button"

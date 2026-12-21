@@ -69,10 +69,10 @@ export async function PUT(request, { params: pendingParams }) {
     if (parsed.data.imageUrl !== undefined) data.imageUrl = normalizeOptionalText(parsed.data.imageUrl);
 
     const item = await tenantWrite(staff, async (prisma) => {
-      await requireMenuPrice(prisma, staff.restaurantId, parsed.data.price);
+      const exact=await requireMenuPrice(prisma, staff.restaurantId, parsed.data.price);
       return prisma.menuItem.update({
         where: { id: params.id, restaurantId: staff.restaurantId },
-        data,
+        data:{...data,...exact},
       });
     });
     return success({ item });

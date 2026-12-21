@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Button from "./Button";
 import MenuItemImage from "./MenuItemImage";
 
-import { formatAmount as englishAmount } from '../lib/money';
+import { orderAmount,formatAmount as englishAmount } from '../lib/money';
 
 export default function OrderClient({ currency,
   categories,
@@ -85,8 +85,8 @@ export default function OrderClient({ currency,
     setCart((prev) => prev.filter((x) => x.id !== id));
 
   const total = useMemo(
-    () => cart.reduce((sum, i) => sum + i.price * i.quantity, 0),
-    [cart]
+    () => {try{return orderAmount(cart,currency)}catch{return null}},
+    [cart,currency]
   );
 
   const handleScrollToCart = () => {
@@ -96,18 +96,24 @@ export default function OrderClient({ currency,
   };
 
   // SUBMIT ORDER
+  const [attempt,remember]=useState({});
   const submitOrder = async (e) => {
     e.preventDefault();
     if (cart.length === 0) return;
+    if(total===null){alert(tr('Check the details and try again.'));return;}
 
     setLoading(true);
 
     try {
+      const signature=JSON.stringify([cart,form,restaurantSlug,table?.slug]);
+      const submissionKey=attempt.signature===signature?attempt.key:crypto.randomUUID();
+      remember({signature,key:submissionKey});
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          submissionKey,locale:document.documentElement.lang==='ar'?'ar':'en',
           ...(restaurantSlug ? { restaurantSlug } : {}),
           ...(isTableOrder ? { tableSlug: table.slug, tableToken: table.tableToken } : {}),
           items: cart.map((item) => ({ id: item.id, quantity: item.quantity })),
@@ -123,6 +129,7 @@ export default function OrderClient({ currency,
         return;
       }
 
+      remember({});
       // assign reference number from backend
       const ref = data.data?.reference;
       setReference(ref || "(missing reference)");
@@ -481,11 +488,11 @@ export default function OrderClient({ currency,
                         })
                       }
                     />
-                    Notify me via WhatsApp when my order is ready
+                    {tr("Simulate order notifications")}
                   </label>
 
                   <p className="text-xs text-neutral-600">
-                    Please enter your WhatsApp number in the phone field.
+                    {tr("No messages will be sent.")}
                   </p>
                   <p className="text-xs text-neutral-600">
                     You will receive a confirmation message when your order is ready for pickup.

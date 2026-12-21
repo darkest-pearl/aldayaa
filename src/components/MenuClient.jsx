@@ -74,7 +74,7 @@ export default function MenuClient({ currency, categories }) {
                   <Copy>Chef recommendation</Copy>
                 </span>
               )}
-              {!item.isAvailable && (
+              {(!item.isAvailable || (item.unavailableUntil && new Date(item.unavailableUntil)>new Date())) && (
                 <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
                   <Copy>Currently unavailable</Copy>
                 </span>

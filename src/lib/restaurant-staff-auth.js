@@ -10,7 +10,7 @@ const DEMO_RESTAURANT_SLUG = 'demo-restaurant';
 export const RESTAURANT_STAFF_ROLES = Object.freeze({
   OWNER: 'OWNER',
   MANAGER: 'MANAGER',
-  SUPPORT: 'SUPPORT',
+  SUPPORT: 'SUPPORT', OPERATOR:'OPERATOR',
 });
 
 export const RESTAURANT_STAFF_ROLE_VALUES = Object.freeze(Object.values(RESTAURANT_STAFF_ROLES));

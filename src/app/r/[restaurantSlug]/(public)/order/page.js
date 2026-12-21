@@ -23,7 +23,7 @@ async function getTenantMenu(context) {
     orderBy: { sortOrder: 'asc' },
     include: {
       items: {
-        where: getTenantRelationWhere(context, { isAvailable: true }),
+        where: getTenantRelationWhere(context, { isAvailable:true,OR:[{unavailableUntil:null},{unavailableUntil:{lte:new Date()}}] }),
       },
     },
   });
@@ -106,7 +106,7 @@ export default async function TenantOrderPage({ params: pendingParams, searchPar
           categories={categories}
           table={table}
           restaurantSlug={context.restaurant.slug}
-          enableReadyNotification={false}
+          enableReadyNotification={true}
           showOrderSupportActions={true}
         />
       )}

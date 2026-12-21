@@ -1,3 +1,4 @@
+import {changeBooking} from '../../../../../lib/booking';
 import { tenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -33,18 +34,7 @@ export async function PUT(request, { params: pendingParams }) {
     });
     if (!existingReservation) return failure('Reservation not found', 404);
 
-    const updated = await tenantWrite(staff, (prisma) => prisma.reservation.updateMany({
-      where: { id: params.id, restaurantId: staff.restaurantId },
-      data: { status: parsed.data.status },
-    }));
-
-    if (updated.count !== 1) return failure('Reservation not found', 404);
-
-    const reservation = await prisma.reservation.findFirst({
-      where: { id: params.id, restaurantId: staff.restaurantId },
-    });
-
-    if (!reservation) return failure('Reservation not found', 404);
+    const reservation=await tenantWrite(staff,tx=>changeBooking(tx,staff.restaurantId,params.id,parsed.data.status,existingReservation.status));
 
     await createTenantAuditLog({
       staff,

@@ -1,4 +1,5 @@
 'use client';
+import RepriceMenu,{pricePlan} from '../../../../../components/RepriceMenu';
 
 import BrandStudio from '../../../../../components/BrandStudio';
 import { useEffect, useState } from 'react';
@@ -62,6 +63,8 @@ function settingsDefaults() {
 }
 
 export default function TenantSettingsClient({ restaurantSlug, staffRole, readOnly = false }) {
+  const [originalCurrency,original]=useState('');
+  const [prices,changePrices]=useState(null);
   const writable = !readOnly && canWrite(staffRole);
   const [profile, setProfile] = useState(profileDefaults);
   const [settings, setSettings] = useState(settingsDefaults);
@@ -80,6 +83,7 @@ export default function TenantSettingsClient({ restaurantSlug, staffRole, readOn
         apiRequest(`/api/restaurant-admin/profile?restaurantSlug=${encodeURIComponent(restaurantSlug)}`),
         apiRequest(`/api/restaurant-admin/settings?restaurantSlug=${encodeURIComponent(restaurantSlug)}`),
       ]);
+      original(profileData.profile?.currency);changePrices(null);
       setProfile({ ...profileDefaults(), ...(profileData.profile || {}) });
       setSettings({ ...settingsDefaults(), ...(settingsData.settings || {}) });
     } catch (requestError) {
@@ -95,6 +99,7 @@ export default function TenantSettingsClient({ restaurantSlug, staffRole, readOn
   }, [restaurantSlug]);
 
   function updateProfileField(field, value) {
+    if(field==='currency')changePrices(null);
     setProfile((current) => ({ ...current, [field]: value }));
   }
 
@@ -138,9 +143,10 @@ export default function TenantSettingsClient({ restaurantSlug, staffRole, readOn
           arabic:profile.arabic,description:profile.description,typography:profile.typography,
           primaryColor: profile.primaryColor,
           secondaryColor: profile.secondaryColor,
-          currency: profile.currency,
+          currency: profile.currency,repricing:pricePlan(prices,profile.currency),
         }),
       });
+      original(data.profile?.currency);changePrices(null);
       setProfile({ ...profileDefaults(), ...(data.profile || {}) });
       setSuccessMessage('Profile saved.');
     } catch (requestError) {
@@ -215,7 +221,8 @@ export default function TenantSettingsClient({ restaurantSlug, staffRole, readOn
           <input className={inputClass} disabled={!writable} placeholder="TikTok URL" value={profile.tiktokUrl} onChange={(event) => updateProfileField('tiktokUrl', event.target.value)} />
           <input className={inputClass} disabled={!writable} placeholder="Linktree URL" value={profile.linktreeUrl} onChange={(event) => updateProfileField('linktreeUrl', event.target.value)} />
           <input className={inputClass} disabled={!writable} placeholder="Logo/image URL" value={profile.logoUrl} onChange={(event) => updateProfileField('logoUrl', event.target.value)} />
-          <input className={inputClass} required disabled={!writable} placeholder="Currency" value={profile.currency} onChange={(event) => updateProfileField('currency', event.target.value)} />
+          {writable&&originalCurrency&&profile.currency!==originalCurrency&&<RepriceMenu slug={restaurantSlug} to={profile.currency} plan={prices} change={changePrices}/>}
+          <input className={inputClass} required disabled={!writable} placeholder="Currency"  value={profile.currency} onChange={(event) => updateProfileField('currency', event.target.value)} />
           <input className={inputClass} required disabled={!writable} type="color" value={profile.primaryColor} onChange={(event) => updateProfileField('primaryColor', event.target.value)} />
           <input className={inputClass} required disabled={!writable} type="color" value={profile.secondaryColor} onChange={(event) => updateProfileField('secondaryColor', event.target.value)} />
           <div className="md:col-span-2">

@@ -1,3 +1,4 @@
+import {lockedTicket,consume} from '../../../../../lib/ticket-stock';
 import { lockTenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -149,8 +150,10 @@ export async function POST(request) {
     }
 
     const staff = await requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true });
-    const { order, consumption, appliedConsumption, movements, updatedItems } = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       await lockTenantWrite(tx, staff);
+      const ticket=await lockedTicket(tx,staff.restaurantId,parsed.data.orderId);
+      if(ticket.totalMinor!=null)return consume(tx,staff,ticket,'MANUAL',parsed.data.notes);
       const order = await tx.order.findFirst({
         where: { id: parsed.data.orderId, restaurantId: staff.restaurantId },
         include: {
@@ -272,6 +275,8 @@ export async function POST(request) {
       return { order, consumption, appliedConsumption, movements, updatedItems };
     });
 
+    if(result.shortage)return failure('Stock shortage',409);
+    const { order, consumption, appliedConsumption, movements, updatedItems }=result;
     await createTenantAuditLog({
       staff,
       request,

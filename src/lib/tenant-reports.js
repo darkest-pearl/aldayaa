@@ -244,8 +244,8 @@ async function buildOrderSummary({ restaurantId, range }) {
   const where = { restaurantId, ...getDateRangeWhere('createdAt', range) };
   const [totals, statusRows, contextRows, orderItems] = await Promise.all([
     prisma.$queryRaw`SELECT currency, count(*)::int AS records,
-      sum(CASE WHEN currency IS NOT NULL THEN "totalPrice"::text::numeric END)::text AS "totalValue",
-      avg(CASE WHEN currency IS NOT NULL THEN "totalPrice"::text::numeric END)::text AS "averageOrderValue"
+      sum(CASE WHEN currency IS NOT NULL THEN coalesce("totalMinor"/CASE WHEN currency IN ('JPY','KRW') THEN 1 WHEN currency IN ('KWD','BHD','OMR') THEN 1000 ELSE 100 END,"totalPrice"::text::numeric) END)::text AS "totalValue",
+      avg(CASE WHEN currency IS NOT NULL THEN coalesce("totalMinor"/CASE WHEN currency IN ('JPY','KRW') THEN 1 WHEN currency IN ('KWD','BHD','OMR') THEN 1000 ELSE 100 END,"totalPrice"::text::numeric) END)::text AS "averageOrderValue"
       FROM "Order" WHERE "restaurantId"=${restaurantId} AND "createdAt">=${range.inclusiveStart}
       AND "createdAt"<${range.exclusiveEnd} GROUP BY currency ORDER BY currency`,
     prisma.order.groupBy({
@@ -333,7 +333,7 @@ async function buildKitchenSummary({ restaurantId }) {
       },
     }),
   ]);
-  const byStatus = mapKnownStatusCounts([ORDER_STATUSES.NEW, ORDER_STATUSES.IN_PROGRESS], statusRows, getOrderStatusLabel);
+  const byStatus = mapKnownStatusCounts([ORDER_STATUSES.NEW, ORDER_STATUSES.ACCEPTED, ORDER_STATUSES.IN_PROGRESS, ORDER_STATUSES.READY], statusRows, getOrderStatusLabel);
 
   return {
     activeOrdersNow: activeOrders,

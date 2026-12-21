@@ -6,7 +6,7 @@ export const ADMIN_TYPE = 'platform_admin';
 export const STAFF_TYPE = 'restaurant_staff';
 const roles = {
   [ADMIN_TYPE]: ['ADMIN', 'MANAGER', 'SUPPORT'],
-  [STAFF_TYPE]: ['OWNER', 'MANAGER', 'SUPPORT'],
+  [STAFF_TYPE]: ['OWNER', 'MANAGER', 'SUPPORT','OPERATOR'],
 };
 const lifetime = 7 * 24 * 3600;
 

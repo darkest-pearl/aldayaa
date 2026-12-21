@@ -32,6 +32,8 @@ function page(path, source) {
       assert.match(source, /requireRestaurantStaffAccess\(/);
       const restricted = ['audit-logs', 'payment-provider-events'].includes(path.split('/').at(-1));
       access = restricted ? 'OWNER, MANAGER' : tenant;
+      if(/\/(admin|reservations|inventory|suppliers|purchase-requests)$/.test(path))access+=', scoped OPERATOR';
+      if(path.endsWith('/service'))access='Active OWNER, MANAGER, scoped OPERATOR';
     }
   }
   if (path.startsWith('/admin')) {
@@ -65,8 +67,12 @@ function api(path, source) {
     let access;
     if (path.startsWith('/api/admin/users')) access = 'Ungrouped demo ADMIN';
     else if (path === '/api/platform/demo-profile/reset') access = 'Demo ADMIN, explicit DEMO for grouped operators';
+    else if(path==='/api/restaurant-admin/service'){
+      assert.match(helpers,/requireRestaurantStaffAccess\(/);
+      access='Active manager, owner or OPERATOR with section permission and effective modules';
+    }
     else if(path==='/api/restaurant-admin/branding')access='OWNER, MANAGER for media. OWNER for domains';
-    else if (path === '/api/media/[restaurantSlug]/[id]') access='Public tenant media with active module';
+    else if (path === '/api/media/[restaurantSlug]/[id]') access='Published tenant media with active module';
     else if (path === '/api/commercial/webhook') {
       assert.match(body,/signedEvent\(c,\s*Buffer.concat/);
       access='Stripe test signature, 64 KiB, durable risk holds';
@@ -83,6 +89,7 @@ function api(path, source) {
     } else if (staff) {
       access = body.includes('requireRestaurantStaffOwnerAccess') ? 'OWNER' :
         /write: true|!isRestaurantStaffWriteRole/.test(body) ? 'OWNER, MANAGER' : tenant;
+      if(/^\/api\/restaurant-admin\/(reservations|inventory|suppliers|purchase-requests)(\/|$)/.test(path))access+=', scoped OPERATOR';
       if (method !== 'GET') assert.ok(!access.includes('SUPPORT'), path);
     } else {
       const check = body.match(/require\w+\(request, \[([^\]]+)\]/) ||
@@ -123,6 +130,7 @@ function capability(path, access) {
     if (['login', 'logout'].includes(name)) return 'Account';
     assert.ok(Object.hasOwn(operations, name), path);
     if (path.startsWith('/api/')) assert.equal(routeOperation(path, access.split(' ')[0]), name, path);
+    if(name==='service')return 'Permission and effective modules per section (RESTAURANT_OPERATIONS.md)';
     return name === 'overview' ? 'Account, INSIGHTS for summaries' : operations[name];
   }
   if (['/recovery','/api/security'].includes(path)) return 'Recovery and enrollment';

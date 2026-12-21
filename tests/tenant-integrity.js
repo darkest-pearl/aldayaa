@@ -120,7 +120,7 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
       await db.query('BEGIN');
       try {
         await db.query(`UPDATE "RestaurantProfile" SET currency='KWD' WHERE "restaurantId"='a';
-          UPDATE "MenuItem" SET price=10.501 WHERE id='i'`);
+          UPDATE "MenuItem" SET price=10.501,"priceCurrency"='KWD',"priceMinor"=10501 WHERE id='i'`);
         const waiting = request('orders',{body,ip:'192.0.2.212'});
         await db.query('SELECT pg_sleep(0.2)');
         await db.query('COMMIT');
@@ -138,7 +138,7 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
       assert.equal((await update(10.501)).status,200);
     } finally {
       await db.query(`UPDATE "RestaurantProfile" SET currency='AED' WHERE "restaurantId"='a';
-        UPDATE "MenuItem" SET price=15 WHERE id='i'`);
+        UPDATE "MenuItem" SET price=15,"priceCurrency"='AED',"priceMinor"=1500 WHERE id='i'`);
     }
   });
   await t.test('table and inventory APIs scope collisions to the authenticated tenant', async () => {
