@@ -830,7 +830,7 @@ function checkPublicDemoReadTenantScoping() {
     assertIncludes(helper, expected, `Restaurant read scope helper ${expected}`);
   }
 
-  assertIncludes(publicHome, 'withDemoRestaurantWhere({ recommended: true })', 'Public home recommended menu tenant filter');
+  assertIncludes(publicHome, 'withDemoRestaurantWhere({ recommended: true,isAvailable:true })', 'Public home recommended menu tenant filter');
   assertIncludes(publicMenu, 'withDemoRestaurantWhere()', 'Public menu category tenant filter');
   assertIncludes(publicMenu, 'where: getDemoRestaurantFilter()', 'Public menu item tenant filter');
   assertIncludes(publicOrder, 'withDemoRestaurantWhere()', 'Public order menu category tenant filter');
@@ -1157,7 +1157,7 @@ function checkTenantPublicRouteAlias() {
   assertIncludes(tenantOrder, 'if (context.isDemoRestaurant)', 'Tenant order non-demo unsafe global order guard');
   assertIncludes(tenantOrder, 'return <PublicOrderPage searchParams={searchParams} />', 'Tenant order demo order branch preserved');
 
-  assertIncludes(publicHome, 'withDemoRestaurantWhere({ recommended: true })', 'Tenant alias public home scoped read');
+  assertIncludes(publicHome, 'withDemoRestaurantWhere({ recommended: true,isAvailable:true })', 'Tenant alias public home scoped read');
   assertIncludes(publicMenu, 'withDemoRestaurantWhere()', 'Tenant alias public menu category scoped read');
   assertIncludes(publicMenu, 'where: getDemoRestaurantFilter()', 'Tenant alias public menu item scoped read');
   assertIncludes(publicOrder, 'withDemoRestaurantWhere()', 'Tenant alias public order category scoped read');
@@ -1685,7 +1685,7 @@ function checkRestaurantStaffAuthSchemaBoundary() {
   assertIncludes(middleware, '`/r/${restaurantSlug}/admin/login`', 'Middleware tenant login redirect');
   assertIncludes(middleware, "tenant[2] === 'login'", 'Stale tokens must not prevent login');
   assertNotIncludes(middleware, 'COOKIE_NAME = "aldayaa_admin";\nconst JWT_SECRET', 'Middleware should not rely on weak platform fallback secret');
-  assertIncludes(middleware, "matcher: ['/admin/:path*', '/platform-admin/:path*', '/r/:restaurantSlug/admin/:path*']", 'Middleware matcher includes tenant admin');
+  assertIncludes(middleware, "matcher: ['/((?!_next/static/", 'Proxy covers public host and administration boundaries');
 
   assertIncludes(tenantAdmin, 'requireRestaurantStaffAccess(await cookies(), params.restaurantSlug, { page:', 'Tenant admin page verifies DB-backed staff session');
   assertIncludes(tenantAdmin, "redirect(`/r/${params.restaurantSlug}/admin/login`)", 'Tenant admin page redirects unauthenticated staff');
@@ -1973,7 +1973,7 @@ function checkTenantProfileSettingsAdmin() {
   assertIncludes(profileRoute, 'stripPlatformOwnedProfileFields', 'Tenant profile API strips platform-owned fields');
   assertIncludes(profileRoute, 'delete safeProfile.restaurantSlug', 'Tenant profile API strips restaurant slug');
   assertIncludes(profileRoute, 'delete safeProfile.enabledFeatures', 'Tenant profile API strips enabledFeatures');
-  assertIncludes(profileRoute, 'stripPlatformOwnedProfileFields(toPrismaRestaurantProfileData(', 'Tenant profile API preserves enabledFeatures');
+  assertIncludes(profileRoute, 'stripPlatformOwnedProfileFields(parsed.data)', 'Tenant profile API preserves enabledFeatures');
   assertIncludes(profileRoute, 'where: { restaurantId: staff.restaurantId }', 'Tenant profile API restaurantId unique lookup');
   assertIncludes(settingsRoute, 'where: { restaurantId: staff.restaurantId }', 'Tenant settings API restaurantId unique lookup');
   assertIncludes(settingsRoute, 'normalizeWorkingHoursByDay', 'Tenant settings API normalizes working hours');
@@ -4976,7 +4976,7 @@ function checkAdminSeparationAndDemoBranding() {
   assertIncludes(platformSource, 'Client Restaurants', 'Platform client restaurants placeholder navigation');
   assertIncludes(platformSource, 'Platform Settings', 'Platform settings placeholder navigation');
   assertIncludes(platformSource, "admin.role !== 'ADMIN'", 'Platform admin ADMIN-only guard');
-  assertIncludes(platformSource, 'This is the platform owner admin', 'Platform admin purpose copy');
+  assertIncludes(platformSource, 'Platform owner area', 'Platform admin purpose copy');
 
   assertNotIncludes(adminShell, "href: '/admin/gateway-leads'", 'Restaurant admin gateway lead nav');
   assertNotIncludes(adminShell, "label: 'Gateway Leads'", 'Restaurant admin gateway lead nav label');

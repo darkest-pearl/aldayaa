@@ -7,6 +7,8 @@ datasource db {
 }
 
 model Restaurant {
+  media RestaurantMedia[]
+  domains TenantDomain[]
   onboarding Onboarding?
   ownerInvites CommercialInvite[]
   grants ModuleGrant[]
@@ -274,6 +276,11 @@ model RestaurantSettings {
 }
 
 model RestaurantProfile {
+  coverUrl String @default("")
+  faviconUrl String @default("")
+  typography String @default("modern")
+  description String @default("")
+  arabic Json @default("{}")
   id                 Int      @id @default(autoincrement())
   restaurantName     String   @default("Demo Restaurant")
   tagline            String   @default("A configurable restaurant demo for modern digital operations.")
@@ -935,6 +942,7 @@ model PaymentAttempt {
 }
 
 model VerifiedPayment {
+  barrier PaymentBarrier?
   id String @id
   checkout CheckoutIntent @relation(fields:[id],references:[id],onDelete:Restrict)
   attemptId String @unique
@@ -1046,6 +1054,7 @@ model SubscriptionRevision {
 }
 
 model SubscriptionEvent {
+  @@index([subscriptionId,createdAt,id])
   id String @id @default(cuid())
   subscriptionId String
   subscription Subscription @relation(fields:[subscriptionId],references:[id],onDelete:Restrict)
@@ -1073,6 +1082,7 @@ model RenewalSetup {
 }
 
 model RenewalCollection {
+  @@index([subscriptionId,startsAt,id])
   id String @id @default(cuid())
   subscriptionId String
   subscription Subscription @relation(fields:[subscriptionId],references:[id],onDelete:Restrict)
@@ -1118,6 +1128,7 @@ model RenewalPeriod {
 }
 
 model BillingHold {
+  @@index([charge,createdAt,id])
   id String @id @default(cuid())
   merchant String
   charge String
@@ -1140,4 +1151,35 @@ model SettlementObservation {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   @@unique([merchant,reference,kind,status])
   @@index([merchant,createdAt])
+}
+
+model PaymentBarrier {
+ id String @id
+ payment VerifiedPayment @relation(fields:[id],references:[id],onDelete:Restrict)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model RestaurantMedia {
+ id String @id @default(uuid())
+ restaurantId String
+ restaurant Restaurant @relation(fields:[restaurantId],references:[id],onDelete:Restrict)
+ purpose String
+ content Bytes
+ label String
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([restaurantId,purpose,createdAt,id])
+}
+
+model TenantDomain {
+ id String @id @default(uuid())
+ restaurantId String
+ restaurant Restaurant @relation(fields:[restaurantId],references:[id],onDelete:Restrict)
+ host String
+ challenge String @unique
+ state String @default("PENDING")
+ canonical Boolean @default(false)
+ verifiedAt DateTime? @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@index([restaurantId,state,host])
 }

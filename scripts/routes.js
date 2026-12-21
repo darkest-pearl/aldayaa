@@ -65,6 +65,7 @@ function api(path, source) {
     let access;
     if (path.startsWith('/api/admin/users')) access = 'Ungrouped demo ADMIN';
     else if (path === '/api/platform/demo-profile/reset') access = 'Demo ADMIN, explicit DEMO for grouped operators';
+    else if (path === '/api/media/[restaurantSlug]/[id]') access='Public tenant media with active module';
     else if (path === '/api/commercial/webhook') {
       assert.match(body,/signedEvent\(c,\s*Buffer.concat/);
       access='Stripe test signature, 64 KiB, durable risk holds';
@@ -114,6 +115,7 @@ if (process.argv.includes('--build')) {
 }
 
 function capability(path, access) {
+  if(path.startsWith('/api/media/'))return 'WEBSITE, GALLERY for gallery uploads';
   const staff = path.match(/^\/(?:api\/restaurant-admin|r\/\[restaurantSlug\]\/admin)(?:\/([^/]+))?/);
   if (staff) {
     const name = staff[1] || 'overview';

@@ -1,5 +1,6 @@
 'use client';
 
+import BrandStudio from '../../../../../components/BrandStudio';
 import { useEffect, useState } from 'react';
 
 const inputClass = 'rounded-md border border-neutral-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-700 disabled:bg-neutral-50 disabled:text-neutral-500';
@@ -133,7 +134,8 @@ export default function TenantSettingsClient({ restaurantSlug, staffRole, readOn
           facebookUrl: profile.facebookUrl,
           tiktokUrl: profile.tiktokUrl,
           linktreeUrl: profile.linktreeUrl,
-          logoUrl: profile.logoUrl,
+          logoUrl: profile.logoUrl,coverUrl:profile.coverUrl,faviconUrl:profile.faviconUrl,
+          arabic:profile.arabic,description:profile.description,typography:profile.typography,
           primaryColor: profile.primaryColor,
           secondaryColor: profile.secondaryColor,
           currency: profile.currency,
@@ -188,6 +190,7 @@ export default function TenantSettingsClient({ restaurantSlug, staffRole, readOn
         </div>
       ) : null}
 
+      {writable&&!loading&&<BrandStudio slug={restaurantSlug} profile={profile} update={updateProfileField} owner={staffRole==='OWNER'}/>}
       <section className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
         <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
           <div>
@@ -217,7 +220,7 @@ export default function TenantSettingsClient({ restaurantSlug, staffRole, readOn
           <input className={inputClass} required disabled={!writable} type="color" value={profile.secondaryColor} onChange={(event) => updateProfileField('secondaryColor', event.target.value)} />
           <div className="md:col-span-2">
             <button disabled={!writable || savingProfile} className="rounded-md bg-[#10241f] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
-              {savingProfile ? 'Saving profile...' : 'Save profile'}
+              {savingProfile ? 'Saving profile...' : 'Publish profile'}
             </button>
           </div>
         </form>

@@ -51,7 +51,7 @@ Review [20261216000000_session_revocation_and_throttling](../prisma/migrations/2
 
 ## Required deployment configuration
 
-Follow the [coordinated rollout](DEPLOYMENT_RUNBOOK.md) before merge. The hosting settings still need owner verification.
+Follow the [coordinated rollout](DEPLOYMENT_RUNBOOK.md) before production release. Reconfirm hosting settings for each candidate.
 
 1. Set APP_ORIGIN to the exact externally visible HTTPS origin with no path or trailing slash, consistent with the proxy Host. Preserve Origin and overwrite trusted forwarding headers. Missing/mismatched production origin returns 403 on protected API mutations. Set NEXT_PUBLIC_BASE_URL for public links. COOKIE_DOMAIN is ignored. Expire any previously issued domain cookies at the legacy scope during transition.
 2. Generate three independent random values of at least 32 bytes each in a secret manager. Inject ADMIN_JWT_SECRET, RESTAURANT_STAFF_JWT_SECRET and RATE_LIMIT_SECRET consistently across replicas, including local development. Missing, weak or equal JWT keys prevent verification and signing. Rotation invalidates sessions. Never use sample strings or NEXT_PUBLIC variables for secrets.
@@ -116,3 +116,12 @@ See [recovery](INVITATION_RECOVERY.md) and [integrated verification](INTEGRATION
 | Staff credential recovery | Independent encrypted factors, scope-bound tickets, single-use recovery hashes, password and factor version revocation | Mandatory cutover approval and verified mail delivery |
 
 See the [financial response procedures](PAYMENT_INTEGRATION_81.md#intake-and-operations). Keep live secrets absent. Treat lost signing or encryption keys, mismatched merchant identity and unverified service as incidents. Stop the affected worker and preserve evidence before recovery.
+
+## Batch 83
+
+| Risk | Local control and evidence | Remaining gate |
+| --- | --- | --- |
+| Charge during cancellation | Locked commitment, explicit pending states, canonical inspection, retained captures, bounded barrier checks and deterministic worker gates | Independent [processor verification](READINESS_83.md), refund and access disposition |
+| Domain confusion | Fresh DNS proof plus approved host/slug, no credential forwarding, scoped writes and no-store. Synthetic host and origin tests | [TLS, ingress and revocation rehearsal](CUSTOM_DOMAINS.md) |
+| Content and media | Owner or manager writes, module recheck, scoped keys, bounded decoder, re-encoding, static path restrictions, fixed fonts and validated colors | [Capacity and translation review](BRANDING_LOCALIZATION.md) |
+| Worker overreach | [Role scripts and disposable privilege checks](WORKER_PRIVILEGES.md), aggregate owner-only health, isolated archive restore | Hosted least privilege, retention, telemetry and disaster recovery sign-off |

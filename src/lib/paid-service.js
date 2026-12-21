@@ -194,7 +194,7 @@ export async function fulfill(db, id) {
     await tx.servicePeriod.create({ data: { id, startsAt: now, endsAt: end } });
     await tx.paidActivation.create({ data: { id, restaurantId, modules } });
     await tx.restaurant.update({ where: { id: restaurantId }, data: { status: 'ACTIVE' } });
-    await tx.restaurantUser.update({ where: { id: owner.id }, data: { isActive: true } });
+    await tx.restaurantUser.update({ select:{id:true}, where: { id: owner.id }, data: { isActive: true } });
     await tx.restaurantProfile.update({
       where: { restaurantId },
       data: { enabledFeatures: JSON.stringify([...new Set([...preferences, ...modules])]) },

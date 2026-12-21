@@ -1,4 +1,6 @@
 'use client';
+import {Copy,useLanguage} from '../../../../components/Language';
+import {translate} from '../../../../lib/locale';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -6,6 +8,8 @@ import AdminCard from '../../components/AdminCard';
 import AdminPageHeader from '../../components/AdminPageHeader';
 
 export default function AdminLogin() {
+  const lang=useLanguage();
+  const tr=text=>translate(lang,text);
   const router = useRouter();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState(null);
@@ -41,11 +45,11 @@ export default function AdminLogin() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-lg space-y-6">
-        <AdminPageHeader title="Admin login" description="Enter your administrator credentials." />
+        <AdminPageHeader title={tr('Admin login')} description={tr("Enter your administrator credentials.")} />
         <AdminCard>
           <form method="post" className="space-y-4" onSubmit={submit}>
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-neutral-800" htmlFor="email">Email</label>
+              <label className="text-sm font-semibold text-neutral-800" htmlFor="email"><Copy>Email</Copy></label>
               <input
                 id="email"
                 className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
@@ -56,7 +60,7 @@ export default function AdminLogin() {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-neutral-800" htmlFor="password">Password</label>
+              <label className="text-sm font-semibold text-neutral-800" htmlFor="password"><Copy>Password</Copy></label>
               <input
                 id="password"
                 type="password"
@@ -67,19 +71,19 @@ export default function AdminLogin() {
                 required
               />
             </div>
-            <label className="block text-sm font-semibold">Authenticator or recovery code (if enrolled)
+            <label className="block text-sm font-semibold"><Copy>Authenticator or recovery code (if enrolled)</Copy>
               <input className="mt-2 w-full rounded-lg border p-3" autoComplete="one-time-code" type="password"
                 onChange={e => setForm({...form,otp:e.target.value})} />
             </label>
-            <a className="block text-sm underline" href="/recovery">Recover access or set up MFA</a>
+            <a className="block text-sm underline" href="/recovery"><Copy>Recover access or set up MFA</Copy></a>
             <button
               type="submit"
               disabled={loading}
               className="flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? 'Signing in...' : 'Sign in'}
+              {loading ? tr('Signing in...') : tr('Sign in')}
             </button>
-            {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+            {error && <p className="text-sm font-medium text-red-600">{lang==='ar'?tr('Invalid credentials'):error}</p>}
           </form>
         </AdminCard>
       </div>

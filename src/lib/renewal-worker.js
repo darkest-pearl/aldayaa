@@ -37,7 +37,7 @@ async function verifyMethod(db, c, api, row, now) {
     const s = await locked(tx, c, id);
     if (s.stopped || +s.through !== +row.boundary || planId(s) !== row.revisionId) data.state = 'CLOSED';
     const job = await pending(tx, s);
-    if (job && !['FAILED', 'PAST_DUE'].includes(job.state)) data.state = 'CLOSED';
+    if (job && !['FAILED', 'PAST_DUE', 'CANCELLED'].includes(job.state)) data.state = 'CLOSED';
     const changed = await tx.renewalSetup.updateMany({
       where: { id: row.id, state: 'OPEN' },
       data: { ...data, nextAt: later(120000) },
@@ -184,7 +184,21 @@ async function issue(db, c, j, now) {
     const id = j.id;
     const s = await locked(tx, c, j.subscriptionId);
     if (await tx.renewalPeriod.findUnique({ where: { id } })) return;
-    check(j.endsAt > now, 'EXPIRED_CAPTURE');
+    if (!s.enabled || s.stopped || s.cancel || j.endsAt <= now) {
+      const changed = await tx.renewalCollection.updateMany({
+        where: { id, state: 'CAPTURED' },
+        data: { state: 'REVIEW', nextAt: new Date(+now + day) },
+      });
+      if (changed.count) {
+        await tx.subscription.update({
+          where: { id: s.id },
+          data: { state: 'CAPTURE_REVIEW', enabled: false, due: null },
+        });
+        await history(tx, s.id, actor, 'CAPTURE_REVIEW', { invoice: id });
+        await incident(tx, 'REFUND_ACCESS_REVIEW', id);
+      }
+      return;
+    }
     const { restaurantId, profile, modules } = await tenant(tx, c, s, j);
     const { startsAt, endsAt } = j;
     await tx.renewalPeriod.create({ data: { id, restaurantId, startsAt, endsAt } });
@@ -244,6 +258,10 @@ async function failed(db, c, j, now) {
       data: { state, nextAt },
     });
     if (!changed.count) return;
+    if (!s.enabled) {
+      await tx.subscription.update({ where: { id: s.id }, data: { state: s.stopped ? 'STOPPED' : 'CANCELLED' } });
+      await history(tx, s.id, actor, 'COMMITTED_DECLINE', { invoice: j.id });
+    }
     if (s.enabled) await tx.subscription.update({ where: { id: s.id }, data: { state: retry ? 'GRACE' : state } });
     await history(tx, s.id, actor, 'PAYMENT_FAILED', {
       invoice: j.id,
@@ -260,9 +278,14 @@ async function processInvoice(db, c, api, j, now) {
   const where = { id: j.id };
   let result;
   if (j.providerIntent) result = await api.inspect(j, setup);
-  if (j.state === 'PAID' || j.state === 'CAPTURED') check(result?.state === 'CAPTURED', 'CAPTURE_CHANGED');
+  if (['PAID', 'CAPTURED', 'REVIEW'].includes(j.state)) check(result?.state === 'CAPTURED', 'CAPTURE_CHANGED');
   if (result?.state !== 'CAPTURED') {
-    if (!s.enabled || j.state === 'PAST_DUE') {
+    if (!s.enabled && j.state === 'CONFIRMING') {
+      if (result?.state === 'canceled') return failed(db, c, j, now);
+      await incident(db, 'CONFIRMATION_REVIEW', j.id);
+      return;
+    }
+    if (!s.enabled || ['PAST_DUE', 'CANCELLED'].includes(j.state)) {
       await db.renewalCollection.updateMany({
         where: { ...where, state: j.state },
         data: { nextAt: new Date(+now + day) },
@@ -283,7 +306,7 @@ async function processInvoice(db, c, api, j, now) {
       });
       return;
     }
-    if (j.state === 'CONFIRMING' && ['requires_action', 'requires_payment_method'].includes(result?.state)) {
+    if (j.state === 'CONFIRMING') {
       // An interrupted confirmation may have reached Stripe. Reuse its exact key within the safe window.
       check(Date.now() - j.createdAt.getTime() < 23 * 3600000, 'CONFIRMATION_REVIEW');
     }
@@ -301,8 +324,15 @@ async function processInvoice(db, c, api, j, now) {
           data: { state: 'CONFIRMING', attempts: { increment: j.state === 'CONFIRMING' ? 0 : 1 } },
         });
         check(changed.count);
-        if (j.state !== 'CONFIRMING') j.attempts++;
-        await history(tx, s.id, actor, 'COLLECTION_ATTEMPT', { invoice: j.id, attempt: j.attempts });
+        // No provider call until the commitment and event commit under the same subscription lock.
+        if (j.state !== 'CONFIRMING') {
+          j.attempts++;
+          await tx.subscription.update({ where: { id: s.id }, data: { state: 'COLLECTION_COMMITTED' } });
+        }
+        await history(tx, s.id, actor, j.state === 'CONFIRMING' ? 'CONFIRM_RECONCILED' : 'COLLECTION_COMMITTED', {
+          invoice: j.id,
+          attempt: j.attempts,
+        });
       });
       result = await api.collect(j, setup, prepared.payment_method);
       if (['requires_payment_method', 'requires_action'].includes(result.state)) return failed(db, c, j, now);
@@ -310,7 +340,7 @@ async function processInvoice(db, c, api, j, now) {
   }
   if (result?.state !== 'CAPTURED') return;
   await saveCapture(db, c, j, result);
-  if (j.state !== 'PAID') await issue(db, c, j, now);
+  if (!['PAID', 'REVIEW'].includes(j.state)) await issue(db, c, j, now);
   else await db.renewalCollection.update({ where, data: { nextAt: new Date(+now + day) } });
 }
 

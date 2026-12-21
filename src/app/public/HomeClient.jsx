@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import {Copy,useLanguage} from '../../components/Language';
+import {localAmount} from '../../lib/locale';
+import {localImage} from '../../lib/branding';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -53,14 +56,9 @@ const getItemsPerView = (width) => {
   return 1;
 };
 
-const formatPrice = (price) => {
-  if (typeof price === 'number' && !Number.isNaN(price)) {
-    return `AED ${price.toFixed(2)}`;
-  }
-  return 'AED —';
-};
-
 export default function HomeClient({ recommendedDishes = [], profile = {} }) {
+  const lang=useLanguage();
+  const formatPrice=v=>localAmount(lang,v,profile.currency);
   const hasRecommendedDishes = recommendedDishes.length > 0;
   const [itemsPerView, setItemsPerView] = useState(1);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -155,15 +153,15 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
           <div className="flex-1 space-y-4 text-center md:text-left">
             <div className="inline-flex items-center gap-3 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full text-xs md:text-sm tracking-wide">
               <span className="h-2 w-2 rounded-full bg-amber-400" />
-              <span>Modern Levantine Luxury</span>
+              <span>{profile.cuisineType}</span>
             </div>
 
             <h1 className="text-2xl md:text-4xl lg:text-5xl font-semibold text-white/90 tracking-tight leading-tight font-serif">
-              Authentic Levantine flavors, elevated
+              {restaurantName}
             </h1>
 
             <p className="text-sm md:text-base lg:text-lg leading-relaxed text-white/80 max-w-2xl mx-auto md:mx-0">
-              Experience {restaurantName}, a neutral live demo where fire-grilled favorites, mezze, and biryani come together in a refined, warm atmosphere.
+              {profile.tagline}
             </p>
 
             {(onlineOrderingEnabled || reservationsEnabled) && (
@@ -171,14 +169,14 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
                 {onlineOrderingEnabled && (
                   <Link href="/public/order">
                     <Button className="bg-amber-500 hover:bg-amber-400 text-neutral-950 rounded-full px-6 py-3 shadow-lg hover:shadow-xl transition-all">
-                      Order Online
+                      <Copy>Order Online</Copy>
                     </Button>
                   </Link>
                 )}
                 {reservationsEnabled && (
                   <Link href="/public/reservations">
                     <Button className="border border-white/30 bg-white/10 hover:bg-white/20 text-white rounded-full px-6 py-3 backdrop-blur-sm transition-all">
-                      Reserve a Table
+                      <Copy>Reserve a Table</Copy>
                     </Button>
                   </Link>
                 )}
@@ -209,7 +207,7 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
       <Section className="bg-[#f6f0e7]">
         <div className="text-center mb-8 md:mb-12">
           <h2 className="text-lg md:text-3xl font-semibold tracking-tight text-neutral-900 font-serif">
-            Why Guests Love Us
+            <Copy>Why Guests Love Us</Copy>
           </h2>
           <p className="text-sm md:text-base leading-relaxed text-neutral-700 max-w-2xl mx-auto">
             Signature plates and heartfelt hospitality inspired by the Levant.
@@ -240,12 +238,12 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
               <p className="text-sm md:text-base leading-relaxed text-neutral-700 mb-3">
                 {item.desc}
               </p>
-              <Link
+              {isFeatureEnabled(profile.enabledFeatures,FEATURE_KEYS.MENU)&&<Link
                 href="/public/menu"
                 className="text-amber-700 font-semibold hover:text-amber-600 transition-colors text-sm"
               >
-                View Menu →
-              </Link>
+                <Copy>View Menu</Copy>
+              </Link>}
             </motion.div>
           ))}
         </div>
@@ -279,10 +277,10 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
               <div>
                 <p className="uppercase tracking-[0.2em] text-amber-400 text-xs mb-2">
-                  Recommended Dishes
+                  <Copy>Recommended Dishes</Copy>
                 </p>
                 <h3 className="text-xl md:text-3xl font-semibold tracking-tight font-serif">
-                  A taste of the menu
+                  <Copy>A taste of the menu</Copy>
                 </h3>
                 <p className="text-sm md:text-base text-white/70 mt-2 max-w-xl">
                   Crafted with tradition and served with a modern touch. Explore a few favorites before you dive into the full selection.
@@ -290,7 +288,7 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
               </div>
               <Link href="/public/menu">
                 <Button className="bg-white text-neutral-950 rounded-full px-5 py-3 shadow-md hover:-translate-y-0.5 transition-all">
-                  View Full Menu
+                  <Copy>View Full Menu</Copy>
                 </Button>
               </Link>
             </div>
@@ -338,7 +336,7 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
                         >
                           <div className="relative mb-3 h-28 rounded-xl overflow-hidden border border-white/10">
                             <Image
-                              src={dish.imageUrl || recommendedFallbackImage}
+                              src={localImage(dish.imageUrl)?dish.imageUrl:recommendedFallbackImage}
                               alt={dish.name}
                               fill
                               sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 320px"
@@ -392,7 +390,7 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
                   >
                     <div className="relative mb-3 h-28 rounded-xl overflow-hidden border border-white/10">
                       <Image
-                        src={dish.imageUrl || recommendedFallbackImage}
+                        src={localImage(dish.imageUrl)?dish.imageUrl:recommendedFallbackImage}
                         alt={dish.name}
                         fill
                         sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 320px"
@@ -424,7 +422,7 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
         <div className="flex flex-col md:grid md:grid-cols-[1.2fr,1fr] gap-5 md:gap-8 items-center">
           <div className="space-y-3">
             <h3 className="text-lg md:text-3xl font-semibold font-serif text-neutral-900">
-              Our Story, Served Warm
+              <Copy>Our Story, Served Warm</Copy>
             </h3>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
               We bring the warmth of Levantine hospitality with a menu spanning shawarma, grills, biryani, mezze, and fresh juices. Late-night diners and families alike gather here for flame-kissed meats and vibrant flavors.
@@ -467,10 +465,10 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-amber-50/80 border border-amber-100 rounded-2xl px-4 py-5 md:px-8 md:py-8 shadow-sm">
           <div>
             <p className="text-base md:text-xl font-semibold text-neutral-900">
-              Ready to enjoy?
+              <Copy>Ready to enjoy?</Copy>
             </p>
             <p className="text-sm md:text-base text-neutral-700">
-              Order for delivery or book your table in a few taps.
+              {(onlineOrderingEnabled||reservationsEnabled)&&<Copy>Choose a service below.</Copy>}
             </p>
           </div>
           {(onlineOrderingEnabled || reservationsEnabled) && (
@@ -478,14 +476,14 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
               {onlineOrderingEnabled && (
                 <Link href="/public/order" className="w-full sm:w-auto">
                   <Button className="bg-amber-500 hover:bg-amber-400 text-neutral-950 rounded-full w-full px-5 py-3 shadow-md hover:shadow-lg transition-all">
-                    Order for Delivery or Pickup
+                    <Copy>Order for Delivery or Pickup</Copy>
                   </Button>
                 </Link>
               )}
               {reservationsEnabled && (
                 <Link href="/public/reservations" className="w-full sm:w-auto">
                   <Button className="border border-amber-300 bg-white text-neutral-900 hover:bg-amber-100 rounded-full w-full px-5 py-3 transition-all">
-                    Reserve a Table
+                    <Copy>Reserve a Table</Copy>
                   </Button>
                 </Link>
               )}

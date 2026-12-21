@@ -1,3 +1,4 @@
+import {branding} from './branding.js';
 import { testPlatform } from './platform.js';
 import { testQuotes } from './quotations.js';
 import { testCommercial } from './commercial.js';
@@ -168,6 +169,7 @@ test('isolated production build', async (t) => {
   await db.query(`DELETE FROM "Order" WHERE id='ORD-1005';
     ALTER TABLE "Order" ALTER COLUMN "restaurantId" SET NOT NULL`);
 
+  await branding(t,{db,origin,login,staff,passwordHash,request});
   const platform=await testPlatform(t,{db,request,login,admin,passwordHash,origin,inbox});
   await testCommercial(t, { cookie:platform.cookie, db, request, login, admin, passwordHash, origin });
   await testQuotes(t, { db, origin, request, login, admin, inbox, provider, ...platform });

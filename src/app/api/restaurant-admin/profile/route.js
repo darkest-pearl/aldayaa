@@ -1,3 +1,5 @@
+import {verifyAssets} from '../../../../lib/media';
+import {safeLink,brandImage} from '../../../../lib/branding';
 import { validateCurrencyChange } from '../../../../lib/menu-price';
 import { tenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
@@ -7,9 +9,7 @@ import { z } from 'zod';
 import { failure, handleApiError, success } from '../../../../lib/api-response';
 import { prisma } from '../../../../lib/prisma';
 import {
-  normalizeRestaurantProfile,
   toPublicRestaurantProfile,
-  toPrismaRestaurantProfileData,
 } from '../../../../lib/restaurant-profile';
 import {
   getRestaurantSlugFromRequest,
@@ -17,13 +17,9 @@ import {
 } from '../../../../lib/restaurant-staff-access';
 import { TENANT_AUDIT_ACTIONS, createTenantAuditLog } from '../../../../lib/tenant-audit';
 
-const optionalUrlSchema = z
-  .string()
-  .trim()
-  .refine((value) => value === '' || value.startsWith('/') || /^https?:\/\//i.test(value), {
-    message: 'Must be empty, an absolute URL, or an app-relative path',
-  });
-
+const optionalUrlSchema=z.string().trim().refine(safeLink);
+const image=z.string().trim().max(240).refine(brandImage);
+const copy=z.string().trim().max(1200).regex(/^[^<>]*$/);
 const colorSchema = z
   .string()
   .trim()
@@ -43,7 +39,9 @@ const profileSchema = z.object({
   facebookUrl: optionalUrlSchema,
   tiktokUrl: optionalUrlSchema,
   linktreeUrl: optionalUrlSchema,
-  logoUrl: optionalUrlSchema,
+  logoUrl:image,coverUrl:image.optional(),faviconUrl:image.optional(),
+  description:copy.optional(),typography:z.enum(['modern','classic','humanist']).optional(),
+  arabic:z.strictObject({restaurantName:copy.optional(),address:copy.optional(),tagline:copy.optional(),description:copy.optional(),cuisineType:copy.optional()}).optional(),
   primaryColor: colorSchema,
   secondaryColor: colorSchema,
   currency: z.string().trim().min(2).max(8),
@@ -93,8 +91,8 @@ export async function PUT(request) {
     const body = await readBody(request);
     if (body instanceof Response) return body;
     const parsed = profileSchema.safeParse(body);
-    if (!parsed.success) {
-      return failure('Invalid restaurant profile payload', 400, { details: parsed.error.flatten() });
+    if (!parsed.success||Object.values(parsed.data).some(v=>typeof v==='string'&&/[<>]/.test(v))) {
+      return failure('Invalid restaurant profile payload', 400, { details: parsed.error?.flatten() });
     }
 
     const staff = await requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true });
@@ -106,13 +104,12 @@ export async function PUT(request) {
 
     const safeProfile = stripPlatformOwnedProfileFields(parsed.data);
     const updatedProfile = await tenantWrite(staff, async (prisma) => {
+      await prisma.$queryRaw`SELECT id FROM "RestaurantProfile" WHERE "restaurantId"=${staff.restaurantId} FOR UPDATE`;
+      await verifyAssets(prisma,staff,safeProfile);
       await validateCurrencyChange(prisma, staff.restaurantId, safeProfile.currency);
       return prisma.restaurantProfile.update({
         where: { restaurantId: staff.restaurantId },
-        data: stripPlatformOwnedProfileFields(toPrismaRestaurantProfileData({
-          ...normalizeRestaurantProfile(existingProfile),
-          ...safeProfile,
-        })),
+        data:safeProfile,
       });
     });
 

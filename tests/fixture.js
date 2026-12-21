@@ -1,9 +1,11 @@
+import {populate} from './demo-data.js';
+import {roles} from './roles.js';
 import { upgrade81 } from './upgrade81.js';
 import { contract } from './provider-contract.js';
 import { assertCatalog, rehearseIntegrityMigration } from './tenant-integrity.js';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { writeFileSync,unlinkSync,mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
@@ -25,7 +27,7 @@ async function freePort() {
 }
 
 // Never consume a supplied URL, local .env credentials, or an existing cluster.
-export async function fixture(t) {
+export async function fixture(t,interactive=false) {
   const dir = mkdtempSync(join(tmpdir(), 'aldayaa-test-'));
   const data = join(dir, 'data');
   const port = await freePort();
@@ -34,7 +36,14 @@ export async function fixture(t) {
   const run = (command, args) => execFileSync(command, args, {
     windowsHide: true, stdio: 'ignore', timeout: 60000,
   });
-  run('initdb', ['-D', data, '-U', role, '-A', 'trust', '-E', 'UTF8', '--no-locale']);
+  const pwfile=join(dir,'init-password');
+  const auth=interactive?['-A','scram-sha-256','--pwfile='+pwfile]:['-A','trust'];
+  if(interactive){
+    process.env.PGPASSWORD=secret();
+    writeFileSync(pwfile,process.env.PGPASSWORD+'\n',{mode:0o600,flag:'wx'});
+  }
+  try{run('initdb',['-D',data,'-U',role,...auth,'-E','UTF8','--no-locale']);}
+  finally{if(interactive)unlinkSync(pwfile);}
   run('pg_ctl', ['-D', data, '-l', join(dir, 'postgres.log'), '-o',
     `-h 127.0.0.1 -p ${port} -c unix_socket_directories=`, '-w', 'start']);
   let app;
@@ -54,10 +63,15 @@ export async function fixture(t) {
   const migrations=readdirSync('prisma/migrations', { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   assert.equal(migrations[25],'20261216000000_session_revocation_and_throttling');
+  if(interactive){
+    for(const migration of migrations)await db.query(readFileSync(join('prisma/migrations',migration,'migration.sql'),'utf8'));
+  }else{
   await upgrade81(db,connectionString,migrations);
   await db.query('CREATE DATABASE fresh');
   const fresh=new pg.Client({connectionString:connectionString.replace('/postgres','/fresh')});
   await fresh.connect();
+  await fresh.query(readFileSync('scripts/bootstrap-roles.sql','utf8'));
+  await fresh.query('SET ROLE ald_schema');
   for (const migration of migrations) {
     const sql = readFileSync(join('prisma/migrations', migration, 'migration.sql'), 'utf8');
     await fresh.query(sql);
@@ -85,12 +99,18 @@ export async function fixture(t) {
     [{termsText:'Test history',termsPolicyId:null}]);
   await assertCatalog(db);
   await assertCatalog(fresh);
+  await fresh.query('RESET ROLE');
+  await roles(fresh);
+  const demo=await populate(fresh,{MFA_ENCRYPTION_KEY:secret()});
+  assert.equal(demo.length,5);
   await fresh.end();
-  assert.deepEqual((await db.query(`SELECT groups,"sessionVersion" FROM "AdminUser" WHERE id='legacy75'`)).rows,[{groups:[],sessionVersion:0}]);
+  }
+  await roles(db);
+  if(!interactive)assert.deepEqual((await db.query(`SELECT groups,"sessionVersion" FROM "AdminUser" WHERE id='legacy75'`)).rows,[{groups:[],sessionVersion:0}]);
   assert.equal((await db.query(`SELECT * FROM "ModuleGrant" WHERE "restaurantId"='legacy75'`)).rowCount,0);
   const restore=async()=>{
     const backup=join(dir,'synthetic.dump');
-    run('pg_dump',['-Fc','-f',backup,connectionString]);
+    run('pg_dump',['--role=ald_backup','-Fc','-f',backup,connectionString]);
     await db.query('CREATE DATABASE restored');
     const destination=connectionString.replace('/postgres','/restored');
     run('pg_restore',['--exit-on-error','-d',destination,backup]);
@@ -98,7 +118,7 @@ export async function fixture(t) {
     await copy.connect();
     try {
       await assertCatalog(copy);
-      for (const table of ['Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
+      for (const table of ['RestaurantMedia','TenantDomain','PaymentBarrier','Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
         const sql='SELECT * FROM "'+table+'" ORDER BY id';
         assert.deepEqual((await copy.query(sql)).rows,(await db.query(sql)).rows);
       }
@@ -108,18 +128,21 @@ export async function fixture(t) {
   const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},
     privateKeyEncoding:{type:'pkcs8',format:'pem'}});
   const mfaKey=secret();
-  const httpPort = await freePort();
+  const httpPort = interactive?3320:await freePort();
   const origin = `http://127.0.0.1:${httpPort}`;
   const env = {
     PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: tmpdir(), TMP: tmpdir(),
+    TENANT_DOMAIN_ROUTES:'{"alpha.example.test":"alpha","beta.example.test":"beta"}',
     STAFF_MFA_ENCRYPTION_KEY:secret(),PAYMENT_MODE:'TEST',PAYMENT_ENVIRONMENT:'ISOLATED',
     PAYMENT_SANDBOX_ID:secret().slice(0,32),STRIPE_TEST_KEY:'sk_test_'+secret(),STRIPE_TEST_WEBHOOK:'whsec_'+secret(),
     STRIPE_TEST_ACCOUNT:'acct_'+secret().slice(0,16),
     DELIVERY_PUBLIC_KEY:publicKey, DELIVERY_PRIVATE_KEY:privateKey, MFA_ENCRYPTION_KEY:mfaKey,
     COMMERCIAL_ISSUANCE_APPROVED:'true', COMMERCIAL_TEST_IPC: 'isolated', NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: connectionString,
     ADMIN_JWT_SECRET: secret(), RESTAURANT_STAFF_JWT_SECRET: secret(), RATE_LIMIT_SECRET: secret(),
-    TRUSTED_CLIENT_IP_HEADER: 'x-fixture-ip', APP_ORIGIN: origin,
+    ...(interactive?{PGPASSWORD:process.env.PGPASSWORD,LOCAL_ACCEPTANCE:'yes'}:{}),
+    TRUSTED_CLIENT_IP_HEADER: interactive?'x-forwarded-for':'x-fixture-ip', APP_ORIGIN: origin,
   };
+  const accounts=interactive?await populate(db,env):[];
   const provider=await contract(t,env,db);
   app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(httpPort)],
     { env, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
@@ -128,7 +151,7 @@ export async function fixture(t) {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (app.exitCode !== null) throw new Error('Test server failed to start');
     const ready = await fetch(origin + '/admin/login').catch(() => null);
-    if (ready?.ok) return { db, origin, inbox, restore,provider };
+    if (ready?.ok) return { db, origin, inbox, restore,provider,accounts,dir };
     await delay(150);
   }
   throw new Error('Local test server unavailable');

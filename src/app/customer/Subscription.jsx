@@ -1,8 +1,15 @@
 'use client';
+import { Copy, useLanguage } from '../../components/Language';
 import { QuotePrices } from '../../components/Quotation';
 const button = 'rounded-lg bg-emerald-950 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50';
-const date = (d) => new Date(d).toUTCString();
+import { localDate, localAmount } from '../../lib/locale';
+function useDate() {
+  const lang = useLanguage();
+  return (d) => (lang === 'ar' ? localDate(lang, d) : new Date(d).toUTCString());
+}
 function Invoice({ invoice: i }) {
+  const date = useDate();
+  const lang = useLanguage();
   const doc = { document: 'Sandbox commercial service invoice', ...i };
   function download() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }));
@@ -15,7 +22,9 @@ function Invoice({ invoice: i }) {
   return (
     <details className="rounded-lg border p-4">
       <summary className="cursor-pointer font-semibold">
-        {date(i.start)} / {i.pricing.currency} {i.amount} / {i.state}
+        {date(i.start)} /{' '}
+        {lang === 'ar' ? localAmount(lang, i.amount, i.pricing.currency) : i.pricing.currency + ' ' + i.amount} /{' '}
+        {i.state}
       </summary>
       <div className="mt-4 space-y-4">
         <p>Sandbox commercial service invoice {i.id}</p>
@@ -39,10 +48,10 @@ function Invoice({ invoice: i }) {
         ))}
         <div className="flex gap-4 print:hidden">
           <button className="underline" onClick={() => window.print()}>
-            Print open documents
+            <Copy>Print open documents</Copy>
           </button>
           <button className="underline" onClick={download}>
-            Download invoice (JSON)
+            <Copy>Download invoice (JSON)</Copy>
           </button>
         </div>
       </div>
@@ -50,10 +59,11 @@ function Invoice({ invoice: i }) {
   );
 }
 export default function Subscription({ billing, pricing, busy, act }) {
+  const date = useDate();
   const s = billing.subscription;
   const next = s.scheduled || s.current;
   const p = next.pricing;
-  const j = s.invoices[0];
+  const j = s.outstanding;
   const failed = ['FAILED', 'PAST_DUE'].includes(j?.state);
   const run = (action) =>
     act({
@@ -101,7 +111,9 @@ export default function Subscription({ billing, pricing, busy, act }) {
         <p>
           {s.current.pricing.interval} / {s.current.pricing.items.map((l) => l.label).join(', ')}
         </p>
-        <p>Paid period ends {date(s.through)}</p>
+        <p>
+          <Copy>Paid period ends</Copy> {date(s.through)}
+        </p>
         <p>
           {s.enabled && !failed
             ? 'Next renewal ' + date(s.through)
@@ -112,6 +124,12 @@ export default function Subscription({ billing, pricing, busy, act }) {
                 : 'Automatic renewal off'}
         </p>
       </header>
+      {['STOP_PENDING', 'CANCEL_PENDING', 'COLLECTION_COMMITTED', 'CAPTURE_REVIEW'].includes(s.state) && (
+        <p role="status">
+          A charge has already been submitted or committed. Its outcome or access requires review. No refund is
+          automatic.
+        </p>
+      )}
       {failed && (
         <div role="alert" className="rounded-lg bg-amber-50 p-4">
           Payment failed for {date(j.start)} to {date(j.end)}. Collection grace ends {date(j.graceUntil)}.{' '}
@@ -128,7 +146,8 @@ export default function Subscription({ billing, pricing, busy, act }) {
       )}
       {!s.stopped && (
         <div className="space-y-4 print:hidden">
-          {s.canReverse ? consent('reverseCancellation') : consent('consent')}
+          {!['STOP_PENDING', 'CANCEL_PENDING', 'COLLECTION_COMMITTED', 'CAPTURE_REVIEW'].includes(s.state) &&
+            (s.canReverse ? consent('reverseCancellation') : consent('consent'))}
           {!s.cancel && (
             <button
               className="underline"
@@ -137,7 +156,7 @@ export default function Subscription({ billing, pricing, busy, act }) {
                 if (window.confirm('End service at the paid boundary and stop renewal?')) run('cancelRenewal');
               }}
             >
-              Cancel at period end
+              <Copy>Cancel at period end</Copy>
             </button>
           )}
         </div>
@@ -166,18 +185,39 @@ export default function Subscription({ billing, pricing, busy, act }) {
             interval shown above until cancellation.
           </label>
           <button className={button} disabled={busy}>
-            Approve revised agreement
+            <Copy>Approve revised agreement</Copy>
           </button>
         </form>
       )}
-      <h3 className="font-semibold">Service invoices</h3>
+      <h3 className="font-semibold">
+        <Copy>Service invoices</Copy>
+      </h3>
       <p className="text-sm">Sandbox documents only. Tax and legal policies await approval.</p>
       {s.invoices.map((i) => (
         <Invoice key={i.id} invoice={{ ...i, renewal: true }} />
       ))}
       <Invoice invoice={{ ...billing.receipt, state: 'PAID', issued: true, pricing }} />
+      <nav className="flex gap-4 print:hidden" aria-label="Billing history">
+        <button
+          className={button}
+          disabled={busy || s.page === 1}
+          onClick={() => act({ action: 'refresh', page: s.page - 1 })}
+        >
+          <Copy>Newer</Copy>
+        </button>
+        <span>{s.page}</span>
+        <button
+          className={button}
+          disabled={busy || !s.more}
+          onClick={() => act({ action: 'refresh', page: s.page + 1 })}
+        >
+          <Copy>Older</Copy>
+        </button>
+      </nav>
       <details>
-        <summary className="cursor-pointer font-semibold">Recent account activity</summary>
+        <summary className="cursor-pointer font-semibold">
+          <Copy>Recent account activity</Copy>
+        </summary>
         {s.events.map((r, k) => (
           <p key={k} className="mt-2 text-sm">
             {date(r.createdAt)} / {r.action}

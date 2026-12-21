@@ -1,3 +1,4 @@
+import {Copy} from '../../../../../components/Language';
 import { FEATURE_KEYS, isFeatureEnabled } from '../../../../../lib/features';
 import { notFound } from 'next/navigation';
 export const dynamic = 'force-dynamic';
@@ -42,7 +43,7 @@ export default async function TenantMenuPage({ params: pendingParams }) {
           {context.profile.restaurantName}
         </p>
         <h1 className="text-2xl md:text-3xl lg:text-4xl font-semibold text-secondary">
-          Our Menu
+          <Copy>Our Menu</Copy>
         </h1>
         <p className="text-sm md:text-base leading-relaxed text-neutral-600">
           {hasItems ? 'Browse available menu items.' : 'Menu content has not been added yet.'}
@@ -53,9 +54,9 @@ export default async function TenantMenuPage({ params: pendingParams }) {
         <MenuClient currency={context.profile.currency} categories={categories} />
       ) : (
         <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50 p-8 text-center">
-          <p className="text-lg font-semibold text-amber-950">Menu content has not been added yet.</p>
+          <p className="text-lg font-semibold text-amber-950"><Copy>Menu content has not been added yet.</Copy></p>
           <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-amber-900">
-            Please check back for our latest dishes.
+            <Copy>Please check back for our latest dishes.</Copy>
           </p>
         </div>
       )}

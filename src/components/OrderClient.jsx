@@ -1,10 +1,12 @@
 "use client";
+import {Copy,useLanguage} from './Language';
+import {translate,localAmount} from '../lib/locale';
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import Button from "./Button";
 import MenuItemImage from "./MenuItemImage";
 
-import { formatAmount } from '../lib/money';
+import { formatAmount as englishAmount } from '../lib/money';
 
 export default function OrderClient({ currency,
   categories,
@@ -13,6 +15,9 @@ export default function OrderClient({ currency,
   enableReadyNotification = true,
   showOrderSupportActions = true,
 }) {
+  const lang=useLanguage();
+  const tr=text=>translate(lang,text);
+  const formatAmount=(amount,code)=>lang==='ar'?localAmount(lang,amount,code):englishAmount(amount,code);
   const isTableOrder = Boolean(table?.slug && table?.tableToken);
   const isTenantOrderSupport = Boolean(restaurantSlug);
   const defaultDeliveryType = isTableOrder ? "PICKUP" : "DELIVERY";
@@ -114,7 +119,7 @@ export default function OrderClient({ currency,
       setLoading(false);
 
       if (!data?.success) {
-        alert("Unable to place order. Please try again.");
+        alert(tr("Unable to place order. Please try again."));
         return;
       }
 
@@ -128,7 +133,7 @@ export default function OrderClient({ currency,
       setForm(createEmptyForm());
     } catch (err) {
       setLoading(false);
-      alert("Order failed. Check your connection.");
+      alert(tr("Order failed. Check your connection."));
     }
   };
 
@@ -222,7 +227,7 @@ export default function OrderClient({ currency,
         {showOrderSupportActions && (
         <div className="space-y-1 text-xs text-neutral-600">
           <p>
-            Need to track your order?{" "}
+            <Copy>Need to track your order?</Copy>{" "}
             <button
               type="button"
               onClick={() => {
@@ -232,7 +237,7 @@ export default function OrderClient({ currency,
               }}
               className="font-semibold text-secondary underline decoration-neutral-300 decoration-2 underline-offset-4 transition-colors hover:text-primary"
             >
-              Track here
+              <Copy>Track here</Copy>
             </button>
           </p>
           
@@ -288,7 +293,7 @@ export default function OrderClient({ currency,
                             className="mt-auto text-sm px-4 py-2 min-h-[44px] w-full sm:w-auto shadow-soft hover:-translate-y-1 hover:shadow-lifted"
                             onClick={() => addToCart(item)}
                           >
-                            Add to cart
+                            <Copy>Add to cart</Copy>
                           </Button>
                         </div>
                       </div>
@@ -307,7 +312,7 @@ export default function OrderClient({ currency,
             }`}
           >
             <div className="flex items-center justify-between gap-3">
-              <h3 className="font-semibold text-lg md:text-xl text-secondary">Your Cart</h3>
+              <h3 className="font-semibold text-lg md:text-xl text-secondary"><Copy>Your Cart</Copy></h3>
               <span
                 className={`rounded-full bg-primary/15 text-secondary px-3 py-1 text-sm font-medium transition ${
                   cartPulse ? 'animate-pulse' : ''
@@ -318,7 +323,7 @@ export default function OrderClient({ currency,
             </div>
             {isTableOrder && (
               <div className="rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm text-secondary shadow-soft">
-                <p className="font-semibold">Ordering for {table.label}</p>
+                <p className="font-semibold"><Copy>Ordering for</Copy> {table.label}</p>
                 <p className="mt-1 text-xs leading-relaxed text-neutral-700">
                   Staff will receive this table order with your table number. No delivery address is needed.
                 </p>
@@ -326,7 +331,7 @@ export default function OrderClient({ currency,
             )}
 
             {cart.length === 0 ? (
-              <p className="text-sm text-neutral-600">No items yet.</p>
+              <p className="text-sm text-neutral-600"><Copy>No items yet.</Copy></p>
             ) : (
               <div className="space-y-3">
                 {cart.map((item) => (
@@ -337,7 +342,7 @@ export default function OrderClient({ currency,
                         className="text-xs text-red-600 hover:text-red-700 focus-visible:outline-none focus-visible:underline"
                         onClick={() => removeItem(item.id)}
                       >
-                        Remove
+                        <Copy>Remove</Copy>
                       </button>
                     </div>
 
@@ -368,7 +373,7 @@ export default function OrderClient({ currency,
               ))}
 
                <div className="flex justify-between font-semibold text-lg text-secondary">
-                <span>Total</span>
+                <span><Copy>Total</Copy></span>
                 <span>{formatAmount(total, currency)}</span>
               </div>
               </div>
@@ -378,7 +383,7 @@ export default function OrderClient({ currency,
             <form className="grid gap-3" onSubmit={submitOrder}>
               <input
                 className="rounded-xl border border-neutral-200/80 px-3.5 py-3 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-                placeholder="Full name"
+                placeholder={tr('Full name')}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 required
@@ -386,7 +391,7 @@ export default function OrderClient({ currency,
 
               <input
                 className="rounded-xl border border-neutral-200/80 px-3.5 py-3 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-                placeholder="Phone number"
+                placeholder={tr('Phone number')}
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 required
@@ -455,7 +460,7 @@ export default function OrderClient({ currency,
               {!isTableOrder && form.deliveryType === "DELIVERY" && (
                 <input
                   className="rounded-xl border border-neutral-200/80 px-3.5 py-3 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  placeholder="Delivery address"
+                  placeholder={tr('Delivery address')}
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   required
@@ -491,7 +496,7 @@ export default function OrderClient({ currency,
               <textarea
                 className="rounded-xl border border-neutral-200/80 px-3.5 py-3 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                 rows="3"
-                placeholder="Order notes"
+                placeholder={tr('Order notes')}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
@@ -501,7 +506,7 @@ export default function OrderClient({ currency,
                 disabled={loading}
                 className="w-full justify-center min-h-[44px] text-base font-semibold focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary/60"
               >
-                {loading ? "Placing order..." : isTableOrder ? "Send table order" : "Checkout"}
+                {loading ? "Placing order..." : isTableOrder ? tr("Send table order") : tr("Checkout")}
               </Button>
             </form>
             {showOrderSupportActions && (
@@ -570,7 +575,7 @@ export default function OrderClient({ currency,
           }`}
           onClick={(e) => e.stopPropagation()}
         >
-          <h2 className="text-xl font-bold mb-3">Order Placed!</h2>
+          <h2 className="text-xl font-bold mb-3"><Copy>Order Placed!</Copy></h2>
 
           <p className="text-sm mb-3 text-white/90">Your reference number:</p>
 
@@ -593,7 +598,7 @@ export default function OrderClient({ currency,
             onClick={() => setShowDialog(false)}
             className="w-full mt-4 py-2 rounded-lg bg-white/30 text-white backdrop-blur-lg font-semibold hover:bg-white/40 transition"
           >
-            Close
+            <Copy>Close</Copy>
           </button>
         </div>
       </div>
@@ -618,7 +623,7 @@ export default function OrderClient({ currency,
           <div className="flex items-start justify-between mb-4">
             <div>
               <p className="text-xs uppercase tracking-wide text-white/70">Support</p>
-              <h2 className="text-xl font-bold">Track Your Order</h2>
+              <h2 className="text-xl font-bold"><Copy>Track Your Order</Copy></h2>
             </div>
             <button
               className="text-white/70 hover:text-white"
@@ -639,41 +644,42 @@ export default function OrderClient({ currency,
           <form className="space-y-3 text-sm" onSubmit={handleTrack}>
             <input
               className="w-full rounded-lg border border-neutral-200/80 bg-white/90 px-3 py-3 text-neutral-900 placeholder:text-neutral-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-              placeholder="Enter reference number"
+              placeholder={tr('Enter reference number')}
               value={trackRef}
               onChange={(e) => setTrackRef(e.target.value)}
             />
             <input
               className="w-full rounded-lg border border-neutral-200/80 bg-white/90 px-3 py-3 text-neutral-900 placeholder:text-neutral-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
               type="tel" required minLength={4} maxLength={60}
-              placeholder="Phone number used for the order"
+              placeholder={tr('Phone number used for the order')}
               value={trackPhone}
               onChange={(e) => setTrackPhone(e.target.value)}
             />
 
+            {trackError&&<p role="alert">{lang==='ar'?tr('Check the details and try again.'):trackError}</p>}
             {trackResult && (
               <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/90 p-3 space-y-2 text-sm text-emerald-900 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm">Status</p>
+                  <p className="text-sm"><Copy>Status</Copy></p>
                   <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-800">
                     {trackResult.status}
                   </span>
                 </div>
                 {trackResult.deliveryType && (
                   <div className="flex items-center justify-between text-sm">
-                    <span>Type</span>
+                    <span><Copy>Type</Copy></span>
                     <span className="font-semibold">{trackResult.deliveryType}</span>
                   </div>
               )}
                 {trackResult.tableLabel && (
                   <div className="flex items-center justify-between text-sm">
-                    <span>Table</span>
+                    <span><Copy>Table</Copy></span>
                     <span className="font-semibold">{trackResult.tableLabel}</span>
                   </div>
                 )}
 
                 <div className="flex items-center justify-between text-sm">
-                  <span>Placed on</span>
+                  <span><Copy>Placed on</Copy></span>
                   <span className="font-semibold">{formatDateTime(trackResult.createdAt)}</span>
                 </div>
               </div>
@@ -684,7 +690,7 @@ export default function OrderClient({ currency,
               disabled={trackLoading}
               className="w-full justify-center shadow-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary/60"
             >
-              {trackLoading ? "Checking..." : "Check Status"}
+              {trackLoading ? "Checking..." : tr("Check Status")}
             </Button>
           </form>
         </div>
@@ -711,7 +717,7 @@ export default function OrderClient({ currency,
           <div className="flex items-start justify-between mb-4">
             <div>
               <p className="text-xs uppercase tracking-wide text-white/70">Support</p>
-              <h2 className="text-xl font-bold">Cancel Your Order</h2>
+              <h2 className="text-xl font-bold"><Copy>Cancel Your Order</Copy></h2>
             </div>
             <button
               className="text-white/70 hover:text-white"
@@ -732,21 +738,21 @@ export default function OrderClient({ currency,
           <form className="space-y-3 text-sm" onSubmit={handleCancel}>
             <input
               className="w-full rounded-lg border border-neutral-200/80 bg-white/90 px-3 py-3 text-neutral-900 placeholder:text-neutral-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-              placeholder="Enter reference number"
+              placeholder={tr('Enter reference number')}
               value={cancelRef}
               onChange={(e) => setCancelRef(e.target.value)}
             />
             <input
               className="w-full rounded-lg border border-neutral-200/80 bg-white/90 px-3 py-3 text-neutral-900 placeholder:text-neutral-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
               type="tel" required minLength={4} maxLength={60}
-              placeholder="Phone number used for the order"
+              placeholder={tr('Phone number used for the order')}
               value={cancelPhone}
               onChange={(e) => setCancelPhone(e.target.value)}
             />
 
             {cancelError && (
               <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 shadow-sm">
-                {cancelError}
+                {lang==='ar'?tr('Check the details and try again.'):cancelError}
               </div>
             )}
 
@@ -764,7 +770,7 @@ export default function OrderClient({ currency,
               disabled={cancelLoading}
               className="w-full justify-center shadow-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary/60"
             >
-              {cancelLoading ? "Cancelling..." : "Cancel Order"}
+              {cancelLoading ? "Cancelling..." : tr("Cancel Order")}
             </Button>
           </form>
         </div>

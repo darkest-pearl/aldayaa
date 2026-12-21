@@ -2,6 +2,10 @@
 
 **Commercial release remains blocked.** Source integration remains separate from release authorization. Record the tested revision, environment, evidence and accountable reviewer for each open gate.
 
+## Batch 83 verification
+
+Use the [readiness checklist](READINESS_83.md) and [owner walkthrough](LOCAL_ACCEPTANCE.md). Require the three controlled collection races, bounded customer history, role denials, queue cleanup, segregated backup restore, tenant image authorization, synthetic DNS and host rejection, keyboard focus and persistent RTL at desktop and mobile sizes. Compare the generated route inventory to the production build. Independently verify hosted backups, provider settlement, client IP forwarding, TLS, MFA recovery and editorial approval before launch.
+
 ## Batch 82 verification
 
 Require the [integration workflow](DEVELOPMENT.md) and [sandbox procedures](PAYMENT_INTEGRATION_81.md#batch-82-contract). Reproduce migration on empty and upgraded databases, preserve paid identities, compare restored rows, and exercise the customer and finance portals. Prove the initial payment cannot authorize renewal. Require a separate capture for each period through month-end, leap-year, concurrency, interruption, failed retry, withdrawal, replacement card, change, cancellation, dispute and trial review. Verify nonproduction grants disappear without the marker. Exercise delayed signed events, account and currency mismatches, stale sessions and MFA. Compare settlement observations to a merchant export and independent bank evidence before release.
@@ -24,6 +28,7 @@ npm run routes -- --build
 git diff --exit-code -- docs/ROUTE_INVENTORY.md
 npx playwright install chromium
 npm run test:integration
+node scripts/acceptance.js --check
 npm audit
 git diff --check
 git diff --cached --check
@@ -45,19 +50,19 @@ The table above records the Batch 76 baseline. Batch 77 adds three migrations an
 
 - Require the [ownership and recovery gates](TENANT_INTEGRITY_RUNBOOK.md) including zero blocking findings, reviewed attribution, tested PostgreSQL version, measured lock duration and restore verification. Local fixtures provide no evidence of actual legacy row counts.
 - Obtain approval of the PAUSED policy, test in-flight work and measure remaining unbounded reads. Confirm support visibility and role transitions.
-- Keep Git deployment disabled for the Batch 77 development branch until an independently isolated preview is ready. Review CI at the exact head and target only the reviewed Batch 76 branch while it is unmerged.
+- Batches 76 through 82 are merged. Continue verifying deployment suppression at project and repository level.
 
 ## Batch 78 evidence and gates
 
 The isolated production build exercises 31 migrations, 8 unit tests, 27 integration cases including five Chromium journeys (28 passes counting the parent), 67 smoke groups and the [route matrix](ROUTE_INVENTORY.md) against the build manifest. The matrix lists 58 pages, 88 API paths and 144 handlers. Tests cover role and tenant denial, trial expiry, queued writes during suspension, revocation, immutable prices, browser price tampering, invalid dependencies, unavailable modules, archival and index plans with revoked history. The test fixtures simulate different module sets without creating purchases.
 
-- Require a green head on the draft PR stacked on Batch 77. Keep both branch-specific deployment rules in place.
+- Verify a ready PR against the current main and checks on its exact candidate.
 - Rehearse [migration 30 and the existing tenant transition](COMMERCIAL_ACCESS.md) with explicit grants, a zero-grant account and no production credentials. Verify permissions, price preservation, expiry and recovery under hosted concurrency.
 - Obtain approval for the dependency graph, grant policy, existing access mappings, role boundaries and pause behavior. Keep commerce disabled until quotation, verified payment and reconciliation are separately implemented and accepted.
 
-## Before merge or deployment
+## Before production release
 
-- Follow the [Batch 76 rollout](DEPLOYMENT_RUNBOOK.md). Resolve hosting access, environment isolation and automatic promotion before merging.
+- Follow the [release procedure](DEPLOYMENT_RUNBOOK.md). Verify staging isolation and control automatic promotion before updating production.
 
 - Review the migration separately, compare the actual schema with migration history, rehearse on a sanitized copy, confirm backup restore and check lock duration and rollback. No live data was consulted for this baseline.
 - Confirm old cookies fail, host-only login and logout work, each role retains intended access and the origin and client IP controls work behind the actual edge. Prove the origin cannot be reached directly. Check the [configuration and failure modes](SECURITY_REMEDIATION_REGISTER.md).

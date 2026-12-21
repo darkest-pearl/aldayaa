@@ -93,10 +93,11 @@ export default async function PlatformDashboardPage() {
   const admin = await getOperator(await cookies(),undefined,'customers');
   if (!admin) redirect('/admin/login');
   if (!admin.groups.includes('OWNER')) redirect('/platform-admin/customers');
-  const [leadOverview, profile, demoRestaurant] = await Promise.all([
+  const [leadOverview, profile, demoRestaurant, health] = await Promise.all([
     getLeadOverview(),
     getRestaurantProfile(),
     getCurrentDemoRestaurant(),
+    prisma.$queryRaw`SELECT * FROM "OperationalHealth"`.then(([row])=>row).catch(()=>null),
   ]);
   const enabledModuleCount = profile.enabledFeatures.length;
 
@@ -178,10 +179,18 @@ export default async function PlatformDashboardPage() {
       <section className="rounded-lg border border-emerald-950/10 bg-white p-6 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Platform owner area</p>
         <h1 className="mt-2 text-3xl font-semibold text-neutral-950">Platform Dashboard</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-neutral-600">
-          This is the platform owner admin for the restaurant automation business. It summarizes gateway leads, demo
-          profile health, and the fastest links across the public gateway and demo restaurant.
-        </p>
+        <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold text-emerald-900 underline">
+          <Link href="/platform-admin/quotations">Prepare a quote</Link>
+          <Link href="/platform-admin/billing">Review sandbox billing</Link>
+          <Link href="/platform-admin/operations">Manage access</Link>
+        </div>
+      </section>
+      <section className="rounded-xl bg-[#10392f] p-6 text-white">
+        <h2 className="font-semibold text-lg text-white">Operations</h2>
+        {health?<><dl className="my-5 grid gap-4 grid-cols-2 lg:grid-cols-5">
+          {Object.entries({'Delivery backlog':health.delivery,'Billing backlog':health.billing,'Failed delivery':health.failed,'Open billing exceptions':health.exceptions,'Expired limits awaiting cleanup':health.expired}).map(([key,n])=>
+            <div key={key}><dt className="text-sm text-emerald-100">{key}</dt><dd className="text-3xl">{n}</dd></div>)}
+        </dl><p className="text-sm">Database connected &middot; Oldest pending job {health.oldest?.toISOString()||'none'} &middot; External backup unverified</p></>:<p role="status">Operational checks unavailable</p>}
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

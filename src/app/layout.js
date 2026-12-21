@@ -1,3 +1,5 @@
+import {cookies} from 'next/headers';
+import {LanguageProvider} from '../components/Language';
 export const dynamic = 'force-dynamic';
 import "./globals.css";
 import { getRestaurantProfile } from '../lib/restaurant-profile';
@@ -19,11 +21,12 @@ export async function generateMetadata() {
  * @param {{ children: React.ReactNode }} props - Layout children to render.
  * @returns {JSX.Element} HTML document scaffold for all pages.
  */
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const lang=(await cookies()).get('language')?.value==='ar'?'ar':'en';
   return (
-    <html lang="en">
+    <html lang={lang} dir={lang==='ar'?'rtl':'ltr'}>
       <body className="bg-beige text-textdark font-sans antialiased">
-        {children}
+        <LanguageProvider lang={lang}>{children}</LanguageProvider>
       </body>
     </html>
   );

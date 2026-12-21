@@ -1,4 +1,6 @@
 "use client";
+import {Copy,useLanguage} from './Language';
+import {translate} from '../lib/locale';
 
 import { useEffect, useMemo, useState } from 'react';
 
@@ -63,6 +65,8 @@ function validateForm(form) {
 }
 
 export default function GatewayLeadForm({ initialPackageInterest = '', packages, modules }) {
+  const lang=useLanguage();
+  const tr=text=>translate(lang,text);
   const [form, setForm] = useState(() => createInitialForm(initialPackageInterest));
   const [status, setStatus] = useState('IDLE');
   const [feedback, setFeedback] = useState('');
@@ -165,13 +169,13 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
       </div>
 
       <label className="block text-sm font-semibold">
-        Request the package or module mix
+        <Copy>Request the package or module mix</Copy>
         <select
           className="mt-2"
           value={form.packageInterest}
           onChange={(event) => updatePackageInterest(event.target.value)}
         >
-          <option value="">I am not sure yet</option>
+          <option value=""><Copy>I am not sure yet</Copy></option>
           {packages.map((option) => (
             <option key={option.id} value={option.id}>
               {option.name}
@@ -185,7 +189,7 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold">
-          Restaurant / business name
+          <Copy>Restaurant / business name</Copy>
           <input
             className="mt-2"
             value={form.restaurantName}
@@ -195,10 +199,10 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
             maxLength={160}
             aria-invalid={fieldErrors.restaurantName ? 'true' : 'false'}
           />
-          {fieldErrors.restaurantName ? <span className="mt-1 block text-xs font-medium text-red-700">{fieldErrors.restaurantName}</span> : null}
+          {fieldErrors.restaurantName ? <span className="mt-1 block text-xs font-medium text-red-700">{tr(fieldErrors.restaurantName)}</span> : null}
         </label>
         <label className="block text-sm font-semibold">
-          Contact name
+          <Copy>Contact name</Copy>
           <input
             className="mt-2"
             value={form.contactName}
@@ -208,10 +212,10 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
             maxLength={120}
             aria-invalid={fieldErrors.contactName ? 'true' : 'false'}
           />
-          {fieldErrors.contactName ? <span className="mt-1 block text-xs font-medium text-red-700">{fieldErrors.contactName}</span> : null}
+          {fieldErrors.contactName ? <span className="mt-1 block text-xs font-medium text-red-700">{tr(fieldErrors.contactName)}</span> : null}
         </label>
         <label className="block text-sm font-semibold">
-          Phone / WhatsApp
+          <Copy>Phone / WhatsApp</Copy>
           <input
             className="mt-2"
             value={form.phone}
@@ -221,10 +225,10 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
             maxLength={60}
             aria-invalid={fieldErrors.phone ? 'true' : 'false'}
           />
-          {fieldErrors.phone ? <span className="mt-1 block text-xs font-medium text-red-700">{fieldErrors.phone}</span> : null}
+          {fieldErrors.phone ? <span className="mt-1 block text-xs font-medium text-red-700">{tr(fieldErrors.phone)}</span> : null}
         </label>
         <label className="block text-sm font-semibold">
-          Email optional
+          <Copy>Email optional</Copy>
           <input
             className="mt-2"
             type="email"
@@ -233,13 +237,13 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
             maxLength={160}
             aria-invalid={fieldErrors.email ? 'true' : 'false'}
           />
-          {fieldErrors.email ? <span className="mt-1 block text-xs font-medium text-red-700">{fieldErrors.email}</span> : null}
+          {fieldErrors.email ? <span className="mt-1 block text-xs font-medium text-red-700">{tr(fieldErrors.email)}</span> : null}
         </label>
       </div>
 
       <fieldset className="mt-6">
         <legend className="text-sm font-semibold">
-          {selected ? 'Optional modules' : 'Interested modules'} <span className="font-normal text-neutral-500">({selectedModuleCount} selected)</span>
+          {selected ? tr('Optional modules') : tr('Interested modules')} <span className="font-normal text-neutral-500">({selectedModuleCount} selected)</span>
         </legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {moduleOptions.map((module) => (
@@ -260,13 +264,13 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
       </fieldset>
       {selected && <div aria-live="polite" className="mt-5 rounded-lg bg-emerald-50 p-4 text-sm tabular-nums">
         {quote?.selection !== selection ? 'Updating estimate...' : quote.price ?
-          <><strong>Indicative total in {quote.price.currency}</strong>
-            <p>{quote.price.setup} setup &middot; {quote.price.monthly} monthly or {quote.price.annual} annually</p>
+          <><strong>{lang==='ar'?'المجموع التقديري بعملة ':'Indicative total in '}{quote.price.currency}</strong>
+            <p>{quote.price.setup} {tr('Setup')} &middot; {quote.price.monthly} {lang==='ar'?'شهرياً أو':'monthly or'} {quote.price.annual} {lang==='ar'?'سنوياً':'annually'}</p>
           </> : quote.error}
       </div>}
 
       <label className="mt-6 block text-sm font-semibold">
-        Message / customization request
+        <Copy>Message / customization request</Copy>
         <textarea
           className="mt-2 min-h-[132px]"
           value={form.message}
@@ -275,7 +279,7 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
           maxLength={1200}
           aria-invalid={fieldErrors.message ? 'true' : 'false'}
         />
-        {fieldErrors.message ? <span className="mt-1 block text-xs font-medium text-red-700">{fieldErrors.message}</span> : null}
+        {fieldErrors.message ? <span className="mt-1 block text-xs font-medium text-red-700">{tr(fieldErrors.message)}</span> : null}
       </label>
 
       <button
@@ -283,7 +287,7 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
         disabled={submitting}
         className="mt-6 w-full rounded-full bg-[#143a31] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#2f7d5b] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:bg-[#143a31]"
       >
-        {submitting ? 'Sending request...' : 'Send customization request'}
+        {submitting ? 'Sending request...' : tr('Send customization request')}
       </button>
 
       {feedback ? (
@@ -295,8 +299,8 @@ export default function GatewayLeadForm({ initialPackageInterest = '', packages,
           }`}
           aria-live="polite"
         >
-          <p className="font-semibold">{status === 'SUCCESS' ? 'Request received' : 'Request not sent yet'}</p>
-          <p className="mt-1 leading-6">{feedback}</p>
+          <p className="font-semibold">{status === 'SUCCESS' ? tr('Request received') : tr('Request not sent yet')}</p>
+          <p className="mt-1 leading-6">{lang==='ar'?(status==='SUCCESS'?'سنراجع طلبك ونتواصل معك.':tr('Check the details and try again.')):feedback}</p>
         </div>
       ) : null}
     </form>

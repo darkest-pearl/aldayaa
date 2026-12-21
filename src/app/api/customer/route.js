@@ -1,3 +1,4 @@
+import {isolated} from '../../../lib/delivery';
 import { customerChange, subscriptionView } from '../../../lib/subscription';
 import { setupRedirect } from '../../../lib/renewal-worker';
 import { approved, scope } from '../../../lib/payment-boundary';
@@ -149,6 +150,12 @@ async function sessionContext(tx, request, shared = false) {
   return { session, now, quote };
 }
 
+// Keep synthetic checkout URLs off the network during interactive rehearsal.
+function navigation(result){
+ if(result.url&&process.env.LOCAL_ACCEPTANCE==='yes'&&isolated())return {localPending:true};
+ return result;
+}
+
 export async function GET(request) {
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -187,7 +194,7 @@ export async function GET(request) {
         const amount = minor(r.pricing.firstPeriod, r.currency);
         const p = i?.payment;
         agreement.billing = {
-          subscription: p?.period ? await subscriptionView(tx, i.id, now) : null,
+          subscription: p?.period ? await subscriptionView(tx,i.id,now,z.coerce.number().int().min(1).max(10000).catch(1).parse(new URL(request.url).searchParams.get('page'))) : null,
           amount: r.pricing.firstPeriod,
           currency: r.currency,
           available:
@@ -261,7 +268,7 @@ export async function POST(request) {
         return { row: await customerChange(tx, c, input, await sessionContext(tx, request)), c };
       });
       try {
-        return success(row ? await setupRedirect(prisma, c, row) : { recorded: true }, {
+        return success(row ? navigation(await setupRedirect(prisma, c, row)) : { recorded: true }, {
           headers: { 'Cache-Control': 'private, no-store' },
         });
       } catch {
@@ -275,7 +282,7 @@ export async function POST(request) {
         const a = await prisma.$transaction(async (tx) =>
           reserve(tx, c, input.agreementId, await sessionContext(tx, request))
         );
-        return success(await redirectToCheckout(prisma, c, a), {
+        return success(navigation(await redirectToCheckout(prisma, c, a)), {
           headers: { 'Cache-Control': 'private, no-store' },
         });
       } catch {

@@ -1,3 +1,4 @@
+import {Copy} from './Language';
 export function QuotePrices({ pricing: p, renewal=false }) {
   return <div className="space-y-4 text-sm tabular-nums">
     <div className="flex flex-wrap justify-between gap-2 font-semibold">
@@ -5,7 +6,7 @@ export function QuotePrices({ pricing: p, renewal=false }) {
       <span>{p.currency} &middot; {p.interval.toLowerCase()}</span>
     </div>
     <table className="w-full text-right">
-      <thead className="border-y border-neutral-300"><tr><th className="py-3 text-left">Service</th><th>Setup</th><th>Recurring</th></tr></thead>
+      <thead className="border-y border-neutral-300"><tr><th className="py-3 text-left"><Copy>Service</Copy></th><th><Copy>Setup</Copy></th><th><Copy>Recurring</Copy></th></tr></thead>
       <tbody>{p.items.map(row => <tr key={row.key}><td className="py-2 text-left">{row.label}</td><td>{renewal?'0':row.setup}</td><td>{row.recurring}</td></tr>)}
         {Object.entries({ subtotal: 'Subtotal', discount: 'Discount', tax: p.taxLabel + ' (' + p.basisPoints + ' bps)', total: 'Total' })
           .map(([key, label]) => <tr className="border-t border-neutral-200" key={key}><th className="py-2 text-left">{label}</th>
@@ -33,7 +34,7 @@ export function QuoteSheet({ quote }) {
     <section><h3 className="font-semibold">Service terms &middot; {r.termsVersion}</h3>
       <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{r.termsText}</p>
     </section>
-    {quote.agreement && <p>Agreement {quote.agreement.id} &middot; Accepted {new Date(quote.agreement.acceptedAt).toUTCString()}</p>}
-    <button type="button" className="font-semibold text-emerald-900 underline print:hidden" onClick={() => window.print()}>Print quotation</button>
+    {quote.agreement && <p><Copy>Agreement</Copy> {quote.agreement.id} &middot; Accepted {new Date(quote.agreement.acceptedAt).toUTCString()}</p>}
+    <button type="button" className="font-semibold text-emerald-900 underline print:hidden" onClick={() => window.print()}><Copy>Print quotation</Copy></button>
   </article>;
 }

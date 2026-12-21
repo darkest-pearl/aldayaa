@@ -1,3 +1,5 @@
+import {localImage} from '../../../lib/branding';
+import {Copy} from '../../../components/Language';
 export const dynamic = "force-dynamic";
 import Section from '../../../components/Section';
 import GalleryClient from '../../../components/GalleryClient';
@@ -23,10 +25,10 @@ export default async function GalleryPage() {
   return (
     <Section>
       <div className="mb-5 md:mb-6 text-center">
-        <h1 className="text-2xl md:text-3xl font-semibold mb-2">Gallery</h1>
-        <p className="text-sm md:text-base text-textdark/70">Food, interiors, and vibrant nights at Demo Restaurant.</p>
+        <h1 className="text-2xl md:text-3xl font-semibold mb-2"><Copy>Gallery</Copy></h1>
+        <p className="text-sm md:text-base text-textdark/70"><Copy>Food, interiors, and vibrant nights at Demo Restaurant.</Copy></p>
       </div>
-      <GalleryClient categories={categories} />
+      <GalleryClient categories={categories.map(c=>({...c,photos:c.photos.filter(photo=>localImage(photo.imageUrl))}))} />
     </Section>
   );
 }

@@ -8,7 +8,8 @@
       "batch-80-platform-administration-activation": false,
       "batch-81-sandbox-payments-activation": false,
       "main": false,
-      "batch-82-subscription-lifecycle": false
+      "batch-82-subscription-lifecycle": false,
+      "batch-83-branding-operational-readiness": false
     }
   }
 }

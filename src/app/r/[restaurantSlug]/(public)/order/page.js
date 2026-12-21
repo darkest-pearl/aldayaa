@@ -1,3 +1,4 @@
+import {Copy} from '../../../../../components/Language';
 export const dynamic = 'force-dynamic';
 
 import PublicOrderPage from '../../../../public/order/page';
@@ -81,7 +82,7 @@ export default async function TenantOrderPage({ params: pendingParams, searchPar
         <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
           {context.profile.restaurantName}
         </p>
-        <h1 className="text-2xl md:text-3xl font-semibold mb-1 text-secondary">Order Online</h1>
+        <h1 className="text-2xl md:text-3xl font-semibold mb-1 text-secondary"><Copy>Order Online</Copy></h1>
         <p className="text-sm md:text-base text-neutral-600">
           {orderingUnavailable
             ? 'Online ordering is not available yet for this restaurant.'

@@ -26,7 +26,7 @@ export function sandbox(env = process.env) {
       return null;
     const databaseName = new URL(url).pathname.slice(1);
     const fixture =
-      env.COMMERCIAL_TEST_IPC === 'isolated' &&
+      !env.VERCEL && env.COMMERCIAL_TEST_IPC === 'isolated' &&
       /^postgresql:\/\/runner_[a-f0-9]{32}@127\.0\.0\.1:\d+\/postgres$/.test(url);
     const port = Number(env.PAYMENT_CONTRACT_PORT);
     if (

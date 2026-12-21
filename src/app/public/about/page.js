@@ -1,3 +1,4 @@
+import {Copy} from '../../../components/Language';
 import Image from 'next/image';
 import Section from '../../../components/Section';
 
@@ -11,7 +12,7 @@ export default function AboutPage() {
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-secondary">
             Crafted with heritage
           </div>
-          <h1 className="text-2xl md:text-3xl lg:text-4xl font-semibold text-secondary">Our Story</h1>
+          <h1 className="text-2xl md:text-3xl lg:text-4xl font-semibold text-secondary"><Copy>Our Story</Copy></h1>
           <p className="text-sm md:text-base leading-relaxed text-neutral-700">
             Demo Restaurant is a neutral restaurant website demo created to show how the public dining experience can feel once menus, reservations, ordering, gallery, and contact flows are configured. From shawarma carved off the spit to sizzling grills and fragrant biryanis, every dish is presented as sample demo content.
           </p>

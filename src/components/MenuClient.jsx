@@ -1,10 +1,14 @@
 'use client';
+import {Copy,useLanguage} from './Language';
+import {localAmount} from '../lib/locale';
 import { useState } from 'react';
 import MenuItemImage from './MenuItemImage';
 
-import { formatAmount } from '../lib/money';
+import { formatAmount as englishAmount } from '../lib/money';
 
 export default function MenuClient({ currency, categories }) {
+  const lang=useLanguage();
+  const formatAmount=(amount,code)=>lang==='ar'?localAmount(lang,amount,code):englishAmount(amount,code);
   const [active, setActive] = useState('all');
   const items =
     active === 'all'
@@ -24,7 +28,7 @@ export default function MenuClient({ currency, categories }) {
               : 'bg-white/90 border border-neutral-200 text-neutral-800 hover:-translate-y-0.5 hover:shadow-soft'
           }`}
         >
-          All
+          <Copy>All</Copy>
         </button>
         {categories.map((cat) => (
           <button
@@ -67,12 +71,12 @@ export default function MenuClient({ currency, categories }) {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {item.recommended && (
                 <span className="rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary">
-                  Chef recommendation
+                  <Copy>Chef recommendation</Copy>
                 </span>
               )}
               {!item.isAvailable && (
                 <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
-                  Currently unavailable
+                  <Copy>Currently unavailable</Copy>
                 </span>
               )}
             </div>

@@ -1,27 +1,10 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
+import {localImage} from '../lib/branding';
 
 const fallbackImage = '/images/food-mezze.jpg';
-const invalidTokens = new Set(['', 'null', 'undefined', 'n/a', 'na']);
-
-const isValidImageSrc = (value) => {
-  if (typeof value !== 'string') return false;
-  const trimmed = value.trim();
-  if (!trimmed) return false;
-  if (invalidTokens.has(trimmed.toLowerCase())) return false;
-  if (trimmed.startsWith('/') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
-    return true;
-  }
-
-  try {
-    return Boolean(new URL(trimmed));
-  } catch {
-    return false;
-  }
-};
-
 export default function MenuItemImage({
   src,
   alt,
@@ -30,16 +13,9 @@ export default function MenuItemImage({
   priority = false,
 }) {
   const normalizedSrc = typeof src === 'string' ? src.trim() : '';
-  const hasValidSrc = useMemo(() => isValidImageSrc(normalizedSrc), [normalizedSrc]);
-  const [currentSrc, setCurrentSrc] = useState(hasValidSrc ? normalizedSrc : '');
-
-  useEffect(() => {
-    if (hasValidSrc) {
-      setCurrentSrc(normalizedSrc);
-    } else {
-      setCurrentSrc('');
-    }
-  }, [hasValidSrc, normalizedSrc]);
+  const hasValidSrc=localImage(normalizedSrc);
+  const [failed,setFailed]=useState('');
+  const currentSrc=failed===normalizedSrc?fallbackImage:normalizedSrc;
 
   if (!hasValidSrc) {
     return (
@@ -87,7 +63,7 @@ export default function MenuItemImage({
         className="object-cover"
         onError={() => {
           if (currentSrc !== fallbackImage) {
-            setCurrentSrc(fallbackImage);
+            setFailed(normalizedSrc);
           }
         }}
       />

@@ -1,6 +1,6 @@
 # Product completion roadmap
 
-Batches 76 through 81 integrated at 840582c7. Batch 82 adds sandbox subscription management. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
+Batches 76 through 82 integrated at dff90e4d. Main is the integration baseline. Production is the separately authorized release branch. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
 
 ## Commercial assessment
 
@@ -22,7 +22,7 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Onboarding and provisioning | Partially implemented | [Paused preparation and first-owner invitation](ONBOARDING_RUNBOOK.md). Owner-authorized manual and trial activation. Verified sandbox payments can activate initial service. Live delivery remains gated. |
 | Admin and staff sign-in | Implemented | Live DB revalidation and two Chromium flows. Platform MFA and scoped recovery. Tenant MFA is opt-in. Mandatory cutover and per-device sessions are pending. |
 | Tenant identity and isolation | Partially implemented | Two-tenant tests exercise composite foreign keys, tenant-local SKUs and table slugs, scoped access, selective parent deletion and paused owner history. Live reconciliation and lifecycle approval remain open. |
-| Branding, settings, hours, public site, gallery and menu | Partially implemented | Slug context, content CRUD, demo announcements and tenant menu read/write tests. No domain mapping. Verify images, links, schedules and fallback copy. |
+| Branding, settings, hours, public site, gallery and menu | Partially implemented | Slug context, content CRUD, demo announcements and tenant menu read/write tests. Tenant media, DNS proof and domain routing tested locally. External DNS, content translation and accessibility review remain open. |
 | Module catalog, provisioning and upgrades | Partially implemented | [Catalog and grant controls](COMMERCIAL_ACCESS.md) enforce scoped manual, trial and demo access with dependencies and audit. Verified paid provisioning and upgrades remain open. |
 | Reservations | Partially implemented | HTTP creation and disabled-module denial tested. Tenant reference/phone lookup and cancellation exist. Verify local time, concurrency, capacity and communications. |
 | Customer orders | Implemented | Server pricing, tenant ownership, phone/reference lookup and conditional cancellation exercised together. No card capture. |
@@ -49,4 +49,5 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 5. **Batch 80** requires [integrated review](INTEGRATION_76_80.md), delegated access sign-off, a verified mail relay, MFA recovery drill, policy approvals and trial rules.
 6. **Batch 81** requires credentialed verification of the [sandbox contract](PAYMENT_INTEGRATION_81.md), independent worker and migration review, owner sign-off and a staff recovery drill.
 7. **Batch 82** covers the [subscription lifecycle](PAYMENT_INTEGRATION_81.md#batch-82-contract), renewal consent, period keys, cancellation, adjustment policy and payout comparison.
-8. **Batch 83** should rehearse protected staging, isolated merchant verification, delivery and worker privileges, settlement comparison, refund disposition, retention and support workflows. Run the full lifecycle, failure drills and limited pilot before general sale.
+8. **Batch 83** adds [local acceptance](LOCAL_ACCEPTANCE.md), [tenant publishing and Arabic](BRANDING_LOCALIZATION.md), [custom domains](CUSTOM_DOMAINS.md), [worker grants](WORKER_PRIVILEGES.md) and collection safeguards. Its migration remains pending outside disposable tests.
+9. **Batch 84** should complete the [hosted gates](READINESS_83.md), merchant and settlement verification, real ingress and delivery checks, backup and revocation drills, Arabic review and owner pilot. Do not enable real integrations or promote production without separate approval.

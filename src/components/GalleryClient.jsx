@@ -1,4 +1,5 @@
 'use client';
+import {Copy} from './Language';
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -26,7 +27,7 @@ export default function GalleryClient({ categories }) {
               : 'bg-white/90 border border-neutral-200 text-secondary hover:-translate-y-0.5 hover:shadow-soft'
           }`}
         >
-          All
+          <Copy>All</Copy>
         </button>
         {categories.map((cat) => (
           <button
@@ -42,6 +43,7 @@ export default function GalleryClient({ categories }) {
           </button>
         ))}
       </div>
+      {!photos.length&&<p className="py-12 text-center" role="status"><Copy>Gallery content has not been added yet.</Copy></p>}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
         {photos.map((photo) => (
           <motion.button
@@ -51,7 +53,7 @@ export default function GalleryClient({ categories }) {
             className="group relative h-36 sm:h-44 rounded-2xl overflow-hidden shadow focus:outline-none focus:ring-2 focus:ring-primary"
             onClick={() => setSelectedPhoto(photo)}
           >
-            <Image
+            <Image unoptimized
               src={photo.imageUrl}
               alt={photo.title}
               fill
@@ -70,7 +72,8 @@ export default function GalleryClient({ categories }) {
       </div>
       <AnimatePresence>
         {selectedPhoto && (
-          <motion.div
+          <motion.div role="dialog" aria-modal="true" aria-label={selectedPhoto.title}
+            onKeyDown={e=>{if(e.key==='Escape')setSelectedPhoto(null);if(e.key==='Tab')e.preventDefault();}}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -89,12 +92,12 @@ export default function GalleryClient({ categories }) {
               <button
                 onClick={() => setSelectedPhoto(null)}
                 className="absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80"
-                aria-label="Close image"
+                autoFocus aria-label="Close image"
               >
                 ×
               </button>
               <div className="relative w-full overflow-hidden rounded-3xl bg-black aspect-[4/3] sm:aspect-[16/10]">
-                <Image
+                <Image unoptimized
                   src={selectedPhoto.imageUrl}
                   alt={selectedPhoto.title}
                   fill

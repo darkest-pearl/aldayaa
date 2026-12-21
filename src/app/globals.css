@@ -63,3 +63,44 @@ button:disabled {
   body:has(.quote-sheet) *:not(:has(.quote-sheet), .quote-sheet, .quote-sheet *) { display: none !important; }
   .quote-sheet tr { break-inside: avoid; }
 }
+
+:root { --forest:#10392f; --gutter:clamp(1rem,3vw,2rem); --line:#d5dfdc; }
+html {scroll-padding-block-start:9rem}
+body {font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+:where(main,section,article,form,fieldset,nav,div) { min-width:0 }
+:where(button,a,input,textarea,select,summary):focus-visible { outline:3px solid #0d9488!important;outline-offset:3px;box-shadow:0 0 0 3px white!important }
+:where(button,summary) {cursor:pointer}
+:where(button:disabled,[aria-busy=true]) {cursor:progress}
+:where([role=alert]) {border-inline-start:3px solid #be123c;padding-inline-start:1rem;color:#9f1239}
+:where([role=status]) {line-height:1.6}
+:where(dialog,[role=dialog]) {max-block-size:90dvh;overflow:auto;border-radius:1rem;background:white;box-shadow:var(--shadow-lifted)}
+:where(table th) {font-weight:600;background:#edf3f1}
+:where(th,td) {padding:.8rem;border-bottom:1px solid var(--line);text-align:start}
+:where(tbody tr:hover){background:#f4f8f6}
+:where(nav a){display:inline-flex;align-items:center;min-height:40px}
+.skip-link,.language{position:fixed;z-index:75;background:white;color:var(--forest);border:1px solid var(--line);font-weight:600;padding:.6rem 1rem;box-shadow:var(--shadow-soft);border-radius:2rem}
+.language{inset-inline-end:1rem;bottom:max(1rem,env(safe-area-inset-bottom))}
+.skip-link{top:-10rem;inset-inline-start:1rem}
+.skip-link:focus{top:1rem}
+#content-start{padding-bottom:4rem;outline:none}
+.gateway-hero{background:#10392f}
+.gateway-image{position:absolute;inset:0;background:linear-gradient(90deg,#10392f 12%,#10392fee 37%,#10392f22 82%),linear-gradient(#041f1abb,transparent 36%),url('/images/interior-2.jpg') center right/cover}
+.gateway-intro{max-width:min(34em,54%)}
+.gateway-intro h1{letter-spacing:-.045em;line-height:1.06;text-wrap:balance}
+.restaurant-hero{background:var(--ink);border-block-end:6px solid var(--accent);padding-block:clamp(2rem,6vw,6rem)}
+.restaurant header{border-block-end:3px solid var(--accent)}
+.restaurant header .bg-primary,.restaurant footer .bg-primary {background:var(--accent);color:#141414;background:color-mix(in srgb,var(--accent),white 40%)}
+.restaurant main h2{color:color-mix(in srgb,var(--ink),black 45%)}
+[dir=rtl] .gateway-image{transform:scaleX(-1)}
+[dir=rtl] :is(h1,h2,h3,p,span,button,label,a){letter-spacing:normal;line-height:1.55}
+[dir=rtl] .text-left{text-align:right}
+[dir=rtl] .text-right{text-align:left}
+[dir=rtl] :is(input[type=email],input[type=tel],input[type=number],input[type=url]){direction:ltr;text-align:right}
+@media(max-width:767px){
+ .gateway-intro{max-width:100%}
+ .gateway-image{opacity:.4}
+ .gateway-hero header>div{gap:.6rem;flex-wrap:wrap}
+ .gateway-hero header a{font-size:.82rem}
+ input,select,textarea{max-width:100%;font-size:1rem}
+}
+@media(prefers-reduced-motion:reduce){html,body{scroll-behavior:auto}*,*::before,*::after{transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}

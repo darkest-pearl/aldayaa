@@ -1,3 +1,4 @@
+import {Copy} from '../../../../components/Language';
 export const dynamic = "force-dynamic";
 
 import Link from 'next/link';
@@ -29,7 +30,7 @@ function UnavailableMessage({ title, message }) {
   return (
     <Section className="max-w-2xl space-y-5 text-center">
       <div className="rounded-2xl border border-neutral-200 bg-white/90 p-6 shadow-soft">
-        <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Table ordering</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-neutral-500"><Copy>Table ordering</Copy></p>
         <h1 className="mt-2 text-2xl font-semibold text-secondary">{title}</h1>
         <p className="mt-3 text-sm leading-relaxed text-neutral-600">{message}</p>
         <Link
@@ -82,7 +83,7 @@ export default async function PublicTablePage({ params: pendingParams, searchPar
   return (
     <Section className="max-w-2xl space-y-6 text-center">
       <div className="rounded-2xl border border-neutral-200 bg-white/95 p-6 shadow-soft">
-        <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">QR table ordering</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-neutral-500"><Copy>QR table ordering</Copy></p>
         <h1 className="mt-2 text-3xl font-semibold text-secondary">{table.label}</h1>
         {table.zone && <p className="mt-1 text-sm font-medium text-neutral-600">{table.zone}</p>}
         <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-neutral-600">

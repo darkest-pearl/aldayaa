@@ -1,4 +1,6 @@
 'use client';
+import {Copy,useLanguage} from '../../components/Language';
+import {translate,localDate} from '../../lib/locale';
 
 import { useEffect, useState } from 'react';
 import Subscription from './Subscription';
@@ -7,8 +9,8 @@ import { PASSWORD_GUIDANCE } from '../../lib/password-policy';
 
 const button = 'rounded-lg bg-[#143a31] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50';
 const field = 'mt-2 block w-full rounded-lg border border-neutral-300 bg-white p-3';
-async function send(body) {
-  const response = await fetch('/api/customer', {
+async function send(body,page=1) {
+  const response = await fetch(page>1?'/api/customer?page='+page:'/api/customer', {
     method: body ? 'POST' : 'GET',
     cache: 'no-store',
     headers: { 'Content-Type': 'application/json' },
@@ -20,6 +22,9 @@ async function send(body) {
 }
 
 export default function Customer() {
+  const lang=useLanguage();
+  const tr=text=>translate(lang,text);
+
   const [data, set] = useState(null);
   const [message, notice] = useState('');
   const [busy, lock] = useState(true);
@@ -50,11 +55,12 @@ export default function Customer() {
     notice('');
     try {
       if (body.action === 'refresh') {
-        set(await send());
+        set(await send(undefined,body.page));
         return;
       }
       const result = await send(body);
       if (['checkout', 'consent'].includes(body.action)) {
+        if(result.localPending)return notice('Local simulation ready. Run settle in the acceptance console, then refresh.');
         if (result.url) {
           window.location.assign(result.url);
           return;
@@ -95,13 +101,13 @@ export default function Customer() {
           </div>
           {data && (
             <button disabled={busy} onClick={() => act({ action: 'logout' })}>
-              Sign out
+              <Copy>Sign out</Copy>
             </button>
           )}
         </header>
         {message && (
           <p role="status" className="rounded-lg bg-white p-4">
-            {message}
+            <Copy>{message}</Copy>
           </p>
         )}
         {!data && !busy && (
@@ -126,12 +132,12 @@ export default function Customer() {
                     notice('');
                   }}
                 >
-                  {label}
+                  {tr(label)}
                 </button>
               ))}
             </div>
             <label className="block text-sm font-medium">
-              Single-use code
+              <Copy>Single-use code</Copy>
               <input
                 key={String(owner)}
                 name="code"
@@ -145,7 +151,7 @@ export default function Customer() {
             </label>
             {owner && (
               <label className="block text-sm">
-                Choose your password
+                <Copy>Choose your password</Copy>
                 <input
                   name="password"
                   type="password"
@@ -158,20 +164,20 @@ export default function Customer() {
               </label>
             )}
             <p className="text-sm text-neutral-600">
-              Codes expire in 15 minutes.{' '}
+              {lang==='ar'?'تنتهي صلاحية الرموز خلال ١٥ دقيقة.':'Codes expire in 15 minutes.'}{' '}
               <a href="/recovery" className="underline">
-                Recover quotation access
+                <Copy>Recover quotation access</Copy>
               </a>{' '}
-              or contact your onboarding team.
+              {lang==='ar'?'أو تواصل مع فريق الدعم.':'or contact your onboarding team.'}
             </p>
-            <button className={button}>{owner ? 'Create owner account' : 'View quotation'}</button>
+            <button className={button}>{tr(owner ? 'Create owner account' : 'View quotation')}</button>
           </form>
         )}
-        {busy && <p role="status">Checking access...</p>}
+        {busy && <p role="status"><Copy>Checking access...</Copy></p>}
         {data && (
           <>
             <p className="text-sm print:hidden">
-              Application for {data.application.business} &middot; {data.application.email}
+              <Copy>Application for</Copy> {data.application.business} &middot; {data.application.email}
             </p>
             <QuoteSheet quote={data} />
             {data.state === 'ISSUED' && (
@@ -192,17 +198,17 @@ export default function Customer() {
                 </p>
                 <div className="flex gap-5">
                   <button className={button} disabled={busy}>
-                    Accept quotation
+                    <Copy>Accept quotation</Copy>
                   </button>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() =>
-                      window.confirm('Decline this quotation?') &&
+                      window.confirm(tr('Decline this quotation?')) &&
                       act({ action: 'decline', revisionId: data.revision.id, confirm: true })
                     }
                   >
-                    Decline
+                    <Copy>Decline</Copy>
                   </button>
                 </div>
               </form>
@@ -227,20 +233,20 @@ export default function Customer() {
                 {billing.receipt ? (
                   <>
                     <p>
-                      Verified {new Date(billing.receipt.verified).toUTCString()} &middot; Receipt{' '}
+                      <Copy>Verified</Copy> {localDate(lang,billing.receipt.verified)} &middot; Receipt{' '}
                       {billing.receipt.id}
                     </p>
                     <p>
                       {billing.receipt.end
                         ? 'Service period from ' +
-                          new Date(billing.receipt.start).toUTCString() +
+                          localDate(lang,billing.receipt.start) +
                           ' until ' +
-                          new Date(billing.receipt.end).toUTCString()
+                          localDate(lang,billing.receipt.end)
                         : 'Activation pending. No further payment needed.'}
                     </p>
                     {billing.receipt.refunds.map((r, n) => (
                       <p key={n}>
-                        Refund verified {billing.currency} {r.amount} on {new Date(r.date).toUTCString()}
+                        Refund verified {billing.currency} {r.amount} on {localDate(lang,r.date)}
                       </p>
                     ))}
                   </>
@@ -250,14 +256,14 @@ export default function Customer() {
                     disabled={busy}
                     onClick={() => act({ action: 'checkout', agreementId: data.agreement.id })}
                   >
-                    Start or resume test checkout
+                    <Copy>Start or resume test checkout</Copy>
                   </button>
                 ) : (
                   <p>{billing.free ? 'No payment due.' : 'Checkout unavailable pending review.'}</p>
                 )}
                 {billing.history.map((x, n) => (
                   <p key={n}>
-                    {new Date(x.date).toUTCString()} &middot; {x.state}
+                    {localDate(lang,x.date)} &middot; {x.state}
                   </p>
                 ))}
                 <button
@@ -265,7 +271,7 @@ export default function Customer() {
                   disabled={busy}
                   onClick={() => act({ action: 'refresh' })}
                 >
-                  Refresh verified status
+                  <Copy>Refresh verified status</Copy>
                 </button>
               </section>
             )}
