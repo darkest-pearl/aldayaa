@@ -315,14 +315,13 @@ export default function Board({ slug, sections }) {
         if (!r.ok) throw Error();
         if (live) {
           loaded = true;
+          if (tableId && j.data.tables && !j.data.tables.some((t) => t.id === tableId)) choose('');
           set((prev) =>
             poll && prev
               ? {
                   ...j.data,
                   menu: prev.menu,
-                  tables: prev.tables,
                   moreMenu: prev.moreMenu,
-                  moreTables: prev.moreTables,
                 }
               : j.data
           );

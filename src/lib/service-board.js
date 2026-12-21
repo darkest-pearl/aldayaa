@@ -109,7 +109,7 @@ export async function board(tx, staff, modules, section, params) {
       return data;
     }
   }
-  if (!poll && (section === 'WAITER' || section === 'TABLES')) {
+  if (section === 'WAITER' || section === 'TABLES') {
     const tables = await tx.$queryRaw`SELECT t.id,t.label,t."isActive",s.id AS session,
  CASE WHEN s."waiterId"=${staff.id} THEN 'mine' WHEN s."waiterId" IS NOT NULL THEN 'other' END assigned
  FROM "RestaurantTable" t LEFT JOIN "TableSession" s ON s."restaurantId"=t."restaurantId" AND s."tableId"=t.id AND s."closedAt" IS NULL

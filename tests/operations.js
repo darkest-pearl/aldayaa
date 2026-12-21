@@ -238,7 +238,15 @@ export async function operations({ accounts, origin, db, code, phase }) {
   await send('manager', back);
   await send('manager', back, 409);
   assert.equal(await grain(), 4.625);
+  const pollTable = async () => {
+    const current = await get('waiter', 'WAITER&tableId=patio&poll=1');
+    assert.equal(current.menu, undefined);
+    return current.tables.find((t) => t.id === 'patio');
+  };
+  assert.equal((await pollTable()).session, close.session);
   await send('waiter', close);
+  assert.equal((await pollTable()).session, null);
+  assert.equal((await pollTable()).assigned, null);
   await request(admin + 'tables/patio', 'manager', { restaurantSlug: slug, rotate: true }, 200, 'PUT');
   await request(
     'orders',
