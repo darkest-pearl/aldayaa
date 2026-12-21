@@ -62,6 +62,9 @@ model MenuCategory {
 }
 
 model MenuItem {
+  priceMinor Decimal? @db.Decimal(15,0)
+  priceCurrency String?
+  unavailableUntil DateTime?
   id          String               @id @default(cuid())
   name        String
   description String?
@@ -112,6 +115,13 @@ model Photo {
 }
 
 model Reservation {
+  durationMinutes Int @default(60)
+  bookingZone String @default("Asia/Dubai")
+  consent Boolean @default(false)
+  locale String @default("en")
+  version Int @default(0)
+  @@index([restaurantId,date])
+  @@unique([restaurantId,id])
   id              String      @id @default(cuid())
   name            String
   phone           String
@@ -130,6 +140,22 @@ model Reservation {
 }
 
 model Order {
+  totalMinor Decimal? @db.Decimal(15,0)
+  submissionKey String?
+  submissionDigest String?
+  serviceSessionId String?
+  staffActorId String?
+  recipeSnapshot Json?
+  automaticConsumption Boolean @default(false)
+  version Int @default(0)
+  acceptedAt DateTime?
+  startedAt DateTime?
+  readyAt DateTime?
+  finishedAt DateTime?
+  locale String @default("en")
+  @@unique([restaurantId,submissionKey])
+  @@index([restaurantId,status,createdAt,id])
+  @@index([restaurantId,serviceSessionId])
   id                  String                   @id @default(cuid())
   name                String
   phone               String
@@ -182,6 +208,8 @@ model OrderRecipeConsumption {
 }
 
 model OrderItem {
+  unitMinor Decimal? @db.Decimal(15,0)
+  preparationNotes String?
   id           String      @id @default(cuid())
   orderId      String
   itemId       String?
@@ -213,6 +241,8 @@ model AdminUser {
 }
 
 model RestaurantUser {
+  @@unique([restaurantId,id])
+  permissions String[] @default([])
   mfaCipher String?
   mfaStep BigInt?
   backupHashes String[] @default([])
@@ -260,6 +290,12 @@ model RestaurantAuditLog {
 }
 
 model RestaurantSettings {
+  automaticConsumption Boolean @default(false)
+  timeZone String @default("Asia/Dubai")
+  bookingMinutes Int @default(60)
+  bookingCapacity Int @default(60)
+  bookingLead Int @default(0)
+  bookingBlocks Json @default("[]")
   id                    Int     @id @default(autoincrement())
   openingTime           String
   closingTime           String
@@ -1160,6 +1196,7 @@ model PaymentBarrier {
 }
 
 model RestaurantMedia {
+  published Boolean @default(false)
  id String @id @default(uuid())
  restaurantId String
  restaurant Restaurant @relation(fields:[restaurantId],references:[id],onDelete:Restrict)
@@ -1182,4 +1219,50 @@ model TenantDomain {
  createdAt DateTime @default(now()) @db.Timestamptz(3)
  updatedAt DateTime @updatedAt @db.Timestamptz(3)
  @@index([restaurantId,state,host])
+}
+
+model TableSession {
+  id String @id @default(cuid())
+  restaurantId String
+  tableId String
+  waiterId String?
+  createdAt DateTime @default(now())
+  closedAt DateTime?
+  @@unique([restaurantId,tableId,id])
+  @@index([restaurantId,closedAt])
+}
+
+model ServiceEvent {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String?
+  orderId String?
+  kind String
+  subject String?
+  reason String?
+  amountMinor Decimal? @db.Decimal(15,0)
+  currency String?
+  method String?
+  submissionKey String?
+  createdAt DateTime @default(now())
+  @@unique([restaurantId,submissionKey])
+  @@index([restaurantId,orderId,createdAt])
+  @@index([restaurantId,createdAt])
+}
+
+model OperationalNotice {
+  id String @id @default(cuid())
+  restaurantId String
+  orderId String?
+  reservationId String?
+  event String
+  eventKey String
+  recipientHash String
+  locale String
+  state String @default("PENDING")
+  attempts Int @default(0)
+  nextAttempt DateTime @default(now())
+  createdAt DateTime @default(now())
+  @@unique([restaurantId,eventKey])
+  @@index([restaurantId,state,nextAttempt])
 }

@@ -1,3 +1,4 @@
+import {operations} from '../tests/operations.js';
 import { createInterface } from 'node:readline';
 import { writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -86,6 +87,7 @@ async function start() {
     const dashboard = await fetch(origin + '/platform-admin', { headers: { cookie }, redirect: 'manual' });
     assert.equal(dashboard.status, 200);
     assert.ok((await dashboard.text()).includes('Database connected'));
+    await operations({accounts,origin,db,phase:p=>{phase=p}});
     refresh();
     console.log('Local acceptance setup, MFA, delivery, dashboard and worker passed.');
     return;
@@ -129,7 +131,8 @@ async function start() {
 }
 try {
   await start();
-} catch {
+} catch (e) {
+  console.error(e.name,e.code,e.stack?.match(/operations.js:\d+/)?.[0],Number.isInteger(e.actual)?e.actual:'');
   console.error('Acceptance failed during ' + phase + '. Check the local prerequisites.');
   process.exitCode = 1;
 } finally {

@@ -92,7 +92,7 @@ export async function POST(request) {
     if (context.error) return context.error;
 
     const order = await prisma.order.findFirst({
-      where: { restaurantId: context.restaurantId, reference: parsed.data.reference, phone: parsed.data.phone },
+      where: { restaurantId: context.restaurantId, orderSource:'CUSTOMER',reference: parsed.data.reference, phone: parsed.data.phone },
       select: {
         reference: true,
         status: true,

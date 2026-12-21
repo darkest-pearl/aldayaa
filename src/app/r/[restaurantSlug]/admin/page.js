@@ -31,7 +31,7 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
     redirect(`/r/${params.restaurantSlug}/admin/login`);
   }
 
-  if (!staff.modules.has('INSIGHTS')) {
+  if (staff.role==='OPERATOR' || !staff.modules.has('INSIGHTS')) {
     return <main className="min-h-screen bg-neutral-100 text-neutral-950">
       <TenantAdminNav staff={staff} restaurantSlug={params.restaurantSlug} />
       <section className="mx-auto max-w-6xl px-4 py-8">

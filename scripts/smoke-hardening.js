@@ -6,6 +6,9 @@ import {
 } from '../src/lib/order-status.js';
 
 const root = process.cwd();
+const compact=path=>read(path).replace(/\s+/g,'');
+const ticketService=compact('src/lib/order-service.js');
+const bookingService=compact('src/lib/booking.js');
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), 'utf8').replaceAll('\r\n', '\n');
@@ -81,9 +84,9 @@ function checkOrderHardening() {
   assertNotIncludes(itemSchema, 'name:', 'Order item schema');
   assertNotIncludes(itemSchema, 'price:', 'Order item schema');
   assertIncludes(itemSchema, '.max(99)', 'Order item quantity cap');
-  assertIncludes(orderRoute, 'prisma.menuItem.findMany', 'Order DB menu item lookup');
-  assertIncludes(orderRoute, 'name: menuItem.name', 'Order item name DB snapshot');
-  assertIncludes(orderRoute, 'price: menuItem.price', 'Order item price DB snapshot');
+  assertIncludes(ticketService, "FROM \"MenuItem\"".replace(/\s+/g,''), 'Order DB menu item lookup');
+  assertIncludes(ticketService, "name:menuItem.name".replace(/\s+/g,''), 'Order item name DB snapshot');
+  assertIncludes(ticketService, "price:legacyAmount(unit,currency)".replace(/\s+/g,''), 'Order item price DB snapshot');
   assertNotIncludes(orderRoute, 'Number(i.price)', 'Order route client price coercion');
 }
 
@@ -95,9 +98,9 @@ function checkReservationCancellationHardening() {
   assertIncludes(cancelRoute, 'prisma.reservation.findFirst', 'Reservation cancellation should not use global unique reference lookup');
   assertNotIncludes(cancelRoute, 'findUnique({ where: { reference } })', 'Reservation cancellation must not use global reference findUnique');
   assertIncludes(cancelRoute, 'reservation.phone !== phone', 'Reservation cancellation phone match');
-  assertIncludes(cancelRoute, 'prisma.reservation.updateMany', 'Reservation cancellation mutation is demo-scoped');
-  assertIncludes(cancelRoute, 'withDemoRestaurantWhere({ id: reservation.id, status: reservation.status })', 'Reservation cancellation scoped mutation');
-  assertIncludes(cancelRoute, 'updated.count !== 1', 'Reservation cancellation checks scoped update count');
+  assertIncludes(cancelRoute, "changeBooking(tx,'demo-restaurant',reservation.id,'CANCELLED',reservation.status)", 'Reservation cancellation mutation is demo-scoped');
+  assertIncludes(cancelRoute, "changeBooking(tx,'demo-restaurant',reservation.id,'CANCELLED',reservation.status)", 'Reservation cancellation scoped mutation');
+  assertIncludes(bookingService, "where:{id,restaurantId,version:row.version}".replace(/\s+/g,''), 'Reservation cancellation checks scoped version');
 }
 
 function checkAdminUserHardening() {
@@ -830,11 +833,11 @@ function checkPublicDemoReadTenantScoping() {
     assertIncludes(helper, expected, `Restaurant read scope helper ${expected}`);
   }
 
-  assertIncludes(publicHome, 'withDemoRestaurantWhere({ recommended: true,isAvailable:true })', 'Public home recommended menu tenant filter');
+  assertIncludes(publicHome, "withDemoRestaurantWhere({ recommended: true,isAvailable:true,OR:", 'Public home recommended menu tenant filter');
   assertIncludes(publicMenu, 'withDemoRestaurantWhere()', 'Public menu category tenant filter');
   assertIncludes(publicMenu, 'where: getDemoRestaurantFilter()', 'Public menu item tenant filter');
   assertIncludes(publicOrder, 'withDemoRestaurantWhere()', 'Public order menu category tenant filter');
-  assertIncludes(publicOrder, 'where: getDemoRestaurantFilter()', 'Public order menu item tenant filter');
+  assertIncludes(publicOrder, "where: {...getDemoRestaurantFilter(),isAvailable:true", 'Public order menu item tenant filter');
   assertIncludes(publicOrder, 'withDemoRestaurantWhere({ slug, qrToken: tableToken, isActive: true })', 'Public order table lookup tenant filter');
   assertIncludes(publicGallery, 'withDemoRestaurantWhere()', 'Public gallery category tenant filter');
   assertIncludes(publicGallery, 'where: getDemoRestaurantFilter()', 'Public gallery photo tenant filter');
@@ -944,7 +947,7 @@ function checkRestaurantAdminDemoOperationTenantScoping() {
     [recipeIngredientsRoute, 'recipe ingredient create'],
     [recipeApplyRoute, 'recipe consumption apply'],
   ]) {
-    assertIncludes(source, 'withDemoRestaurantData', `${label} sets demo restaurantId`);
+    assertIncludes(source, label==='assisted order create'?'place(prisma,DEMO_RESTAURANT_ID':'withDemoRestaurantData', `${label} sets demo restaurantId`);
   }
 
   for (const [source, label] of [
@@ -975,8 +978,8 @@ function checkRestaurantAdminDemoOperationTenantScoping() {
   assertIncludes(ordersRoute, 'withDemoRestaurantWhere()', 'Order admin read scoped');
   assertIncludes(ordersRoute, 'withDemoRestaurantWhere({ id: parsed.data.id })', 'Order admin update guarded');
   assertIncludes(ordersRoute, 'withDemoRestaurantWhere({ orderId: parsed.data.id })', 'Order item delete scoped');
-  assertIncludes(assistedOrderRoute, 'items: {', 'Assisted order nested item creation');
-  assertIncludes(assistedOrderRoute, 'create: orderItems,', 'Assisted order items receive demo restaurantId');
+  assertIncludes(ticketService, "items:{".replace(/\s+/g,''), 'Assisted order nested item creation');
+  assertIncludes(ticketService, "create:orderItems".replace(/\s+/g,''), 'Assisted order items receive demo restaurantId');
   assertIncludes(kitchenRoute, 'withDemoRestaurantWhere({', 'Kitchen queue scoped status filter');
   assertIncludes(inventoryMovementsRoute, 'tx.inventoryItem.findFirst', 'Inventory movement item guarded read');
   assertIncludes(inventoryMovementsRoute, 'restaurantId: DEMO_RESTAURANT_ID', 'Inventory movement writes demo restaurantId');
@@ -1029,16 +1032,16 @@ function checkPublicDemoWriteTenantScoping() {
   assertIncludes(helper, 'restaurantId: DEMO_RESTAURANT_ID', 'Public demo write helper writes demo restaurantId');
 
   assertIncludes(orderPost, 'withDemoRestaurantWhere({ slug: requestedTableSlug, qrToken: requestedTableToken, isActive: true })', 'Public order table lookup tenant filter');
-  assertIncludes(orderPost, 'withDemoRestaurantWhere({ id: { in: itemIds } })', 'Public order menu item lookup tenant filter');
-  assertIncludes(orderPost, 'data: orderContext.isDemoRestaurant ? withDemoRestaurantData(orderData) : orderData', 'Public order create preserves demo restaurantId branch');
-  assertIncludes(orderPost, 'create: orderItems,', 'Public order item create writes demo restaurantId');
-  assertIncludes(orderPost, 'orderSource: ORDER_SOURCES.CUSTOMER', 'Public order source preserved');
-  assertIncludes(orderPost, 'reference = generateReference()', 'Public order reference generation preserved');
+  assertIncludes(ticketService, "\"restaurantId\"=${restaurantId} AND id IN".replace(/\s+/g,''), 'Public order menu item lookup tenant filter');
+  assertIncludes(orderPost, "place(prisma,orderContext.restaurantId", 'Public order create preserves demo restaurantId branch');
+  assertIncludes(ticketService, "create:orderItems".replace(/\s+/g,''), 'Public order item create writes demo restaurantId');
+  assertIncludes(orderPost, "ORDER_SOURCES.CUSTOMER,tableContext", 'Public order source preserved');
+  assertIncludes(ticketService, "reference:generateReference()".replace(/\s+/g,''), 'Public order reference generation preserved');
   assertIncludes(orderPost, 'notifyWhenReady', 'Public order notification preference logic preserved');
   assertIncludes(orderPost, 'qrToken: requestedTableToken', 'Public order table token guard preserved');
   assertNotIncludes(orderPost, 'requireAdmin', 'Public order creation auth guard');
 
-  assertIncludes(reservationPost, '? withDemoRestaurantData(reservationData)', 'Public reservation create preserves demo restaurantId branch');
+  assertIncludes(reservationPost, "reserve(tx,reservationContext.restaurantId", 'Public reservation create preserves demo restaurantId branch');
   assertIncludes(reservationPost, 'resolveReservationCreationContext(parsed.data.restaurantSlug)', 'Public reservation create resolves tenant context');
   assertIncludes(reservationPost, 'reference = generateReservationReference()', 'Public reservation reference generation preserved');
   assertIncludes(reservationPost, 'return success({ reservation: serializedReservation, reference })', 'Public reservation response shape preserved');
@@ -1157,18 +1160,18 @@ function checkTenantPublicRouteAlias() {
   assertIncludes(tenantOrder, 'if (context.isDemoRestaurant)', 'Tenant order non-demo unsafe global order guard');
   assertIncludes(tenantOrder, 'return <PublicOrderPage searchParams={searchParams} />', 'Tenant order demo order branch preserved');
 
-  assertIncludes(publicHome, 'withDemoRestaurantWhere({ recommended: true,isAvailable:true })', 'Tenant alias public home scoped read');
+  assertIncludes(publicHome, "withDemoRestaurantWhere({ recommended: true,isAvailable:true,OR:", 'Tenant alias public home scoped read');
   assertIncludes(publicMenu, 'withDemoRestaurantWhere()', 'Tenant alias public menu category scoped read');
   assertIncludes(publicMenu, 'where: getDemoRestaurantFilter()', 'Tenant alias public menu item scoped read');
   assertIncludes(publicOrder, 'withDemoRestaurantWhere()', 'Tenant alias public order category scoped read');
-  assertIncludes(publicOrder, 'where: getDemoRestaurantFilter()', 'Tenant alias public order item scoped read');
+  assertIncludes(publicOrder, "where: {...getDemoRestaurantFilter(),isAvailable:true", 'Tenant alias public order item scoped read');
   assertIncludes(publicOrder, 'withDemoRestaurantWhere({ slug, qrToken: tableToken, isActive: true })', 'Tenant alias public order table scoped read');
   assertIncludes(publicGallery, 'withDemoRestaurantWhere()', 'Tenant alias public gallery category scoped read');
   assertIncludes(publicGallery, 'where: getDemoRestaurantFilter()', 'Tenant alias public gallery photo scoped read');
   assertIncludes(publicTable, 'withDemoRestaurantWhere({ slug })', 'Tenant alias public table scoped read');
-  assertIncludes(orderPost, 'data: orderContext.isDemoRestaurant ? withDemoRestaurantData(orderData) : orderData', 'Tenant alias order write keeps restaurantId stamping');
-  assertIncludes(orderPost, 'create: orderItems,', 'Tenant alias order item write keeps restaurantId stamping');
-  assertIncludes(reservationPost, '? withDemoRestaurantData(reservationData)', 'Tenant alias reservation write keeps demo restaurantId stamping');
+  assertIncludes(orderPost, "place(prisma,orderContext.restaurantId", 'Tenant alias order write keeps restaurantId stamping');
+  assertIncludes(ticketService, "create:orderItems".replace(/\s+/g,''), 'Tenant alias order item write keeps restaurantId stamping');
+  assertIncludes(reservationPost, "reserve(tx,reservationContext.restaurantId", 'Tenant alias reservation write keeps demo restaurantId stamping');
 
   for (const publicRoutePath of [
     'src/app/public/page.js',
@@ -2147,9 +2150,9 @@ function checkTenantReservationsManagement() {
   assertIncludes(collectionRoute, 'where: { restaurantId: staff.restaurantId }', 'Tenant reservations GET scopes by restaurantId');
   assertIncludes(itemRoute, 'where: { id: params.id, restaurantId: staff.restaurantId }', 'Tenant reservations PUT rejects cross-tenant id access');
   assertIncludes(collectionRoute, 'prisma.reservation.findMany', 'Tenant reservations GET reads Reservation');
-  assertIncludes(itemRoute, 'prisma.reservation.updateMany', 'Tenant reservations PUT mutation is tenant-scoped');
-  assertIncludes(itemRoute, 'updated.count !== 1', 'Tenant reservations PUT checks scoped update count');
-  assertIncludes(itemRoute, 'const reservation = await prisma.reservation.findFirst', 'Tenant reservations PUT reads updated reservation with tenant scope');
+  assertIncludes(itemRoute, "changeBooking(tx,staff.restaurantId,params.id", 'Tenant reservations PUT mutation is tenant-scoped');
+  assertIncludes(bookingService, "where:{id,restaurantId,version:row.version}".replace(/\s+/g,''), 'Tenant reservations PUT checks scoped version');
+  assertIncludes(bookingService, "tx.reservation.update({where:{id,restaurantId".replace(/\s+/g,''), 'Tenant reservations PUT reads updated reservation with tenant scope');
   assertNotIncludes(itemRoute, 'prisma.reservation.update({', 'Tenant reservations PUT must not update by id only');
   assertIncludes(itemRoute, 'status: z.enum(RESERVATION_STATUSES)', 'Tenant reservations PUT validates status');
   assertIncludes(itemRoute, 'Reservation not found', 'Tenant reservations PUT hides cross-tenant records');
@@ -2188,14 +2191,14 @@ function checkTenantReservationsManagement() {
   assertIncludes(publicReservationRoute, '!publicRestaurant(restaurant)', 'Public reservation API rejects archived tenants');
   assertIncludes(publicReservationRoute, 'prisma.restaurantProfile.findUnique', 'Public reservation API requires initialized tenant profile');
   assertIncludes(publicReservationRoute, 'prisma.restaurantSettings.findUnique', 'Public reservation API requires initialized tenant settings');
-  assertIncludes(publicReservationRoute, 'restaurantId: reservationContext.restaurantId', 'Public reservation API writes resolved tenant restaurantId');
+  assertIncludes(publicReservationRoute, "reserve(tx,reservationContext.restaurantId", 'Public reservation API writes resolved tenant restaurantId');
   assertIncludes(publicReservationRoute, "failure('Restaurant is not available for reservations', 404)", 'Public reservation API rejects unavailable tenants');
   assertIncludes(publicReservationRoute, "failure('Restaurant reservations are not initialized yet', 404)", 'Public reservation API rejects uninitialized tenants');
-  assertIncludes(publicReservationRoute, 'withDemoRestaurantData', 'Public reservation API preserves demo write behavior');
+  assertIncludes(publicReservationRoute, "reserve(tx,reservationContext.restaurantId", 'Public reservation API preserves demo write behavior');
   assertNotIncludes(publicReservationPost, 'requireAdmin(request', 'Public reservation creation should not require admin auth');
   assertIncludes(demoReservationCancelRoute, 'withDemoRestaurantWhere({ reference })', 'Demo reservation cancel lookup is demo-scoped');
-  assertIncludes(demoReservationCancelRoute, 'withDemoRestaurantWhere({ id: reservation.id, status: reservation.status })', 'Demo reservation cancel mutation is demo-scoped');
-  assertIncludes(demoReservationCancelRoute, 'updated.count !== 1', 'Demo reservation cancel checks scoped update count');
+  assertIncludes(demoReservationCancelRoute, "changeBooking(tx,'demo-restaurant',reservation.id,'CANCELLED',reservation.status)", 'Demo reservation cancel mutation is demo-scoped');
+  assertIncludes(bookingService, "where:{id,restaurantId,version:row.version}".replace(/\s+/g,''), 'Demo reservation cancel checks scoped version');
   assertNotIncludes(demoReservationCancelRoute, 'findUnique({ where: { reference } })', 'Demo reservation cancel must not use global reference findUnique');
 
   for (const [route, label] of [
@@ -2215,16 +2218,16 @@ function checkTenantReservationsManagement() {
     assertIncludes(route, 'normalizeTenantPublicReservation', `${label} returns safe normalized reservation`);
     assertIncludes(route, 'reference: reservation.reference', `${label} normalized reference`);
     assertIncludes(route, 'status: reservation.status', `${label} normalized status`);
-    assertIncludes(route, 'date: formatDubaiDateOnly(reservation.date)', `${label} normalized date`);
+    assertIncludes(route, "date: formatDubaiDateOnly(reservation.date,reservation.bookingZone)", `${label} normalized date`);
     assertIncludes(route, 'time: reservation.time', `${label} normalized time`);
     assertIncludes(route, 'partySize: reservation.guests', `${label} normalized party size`);
     assertIncludes(route, 'name: reservation.name || null', `${label} normalized public name`);
     assertNotIncludes(route, 'return success({ reservation', `${label} response must not expose raw reservation`);
     assertNotIncludes(route, 'restaurantId: reservation.restaurantId', `${label} response must not expose restaurantId`);
   }
-  assertIncludes(tenantReservationCancelRoute, 'prisma.reservation.updateMany', 'Tenant reservation cancel uses scoped updateMany');
-  assertIncludes(tenantReservationCancelRoute, 'where: { id: reservation.id, restaurantId: context.restaurantId, status: reservation.status }', 'Tenant reservation cancel mutation scopes by restaurantId');
-  assertIncludes(tenantReservationCancelRoute, 'updated.count !== 1', 'Tenant reservation cancel checks scoped update count');
+  assertIncludes(bookingService, "tx.reservation.update({where:{id,restaurantId".replace(/\s+/g,''), 'Tenant reservation cancel uses scoped update');
+  assertIncludes(tenantReservationCancelRoute, "changeBooking(tx,context.restaurantId,reservation.id,'CANCELLED',reservation.status)", 'Tenant reservation cancel mutation scopes by restaurantId');
+  assertIncludes(bookingService, "where:{id,restaurantId,version:row.version}".replace(/\s+/g,''), 'Tenant reservation cancel checks scoped version');
   assertNotIncludes(tenantReservationSupportSource, 'sendWhatsApp', 'Tenant reservation support must not send WhatsApp');
   assertNotIncludes(tenantReservationSupportSource, 'sendMail', 'Tenant reservation support must not send email');
   assertNotIncludes(tenantReservationSupportSource, 'stripe', 'Tenant reservation support must not add payment logic');
@@ -2428,16 +2431,16 @@ function checkTenantOrderApiBoundaryFoundation() {
   assertIncludes(collectionRoute, 'requireRestaurantStaffAccess(request, restaurantSlug)', 'Tenant orders GET uses restaurant staff auth');
   assertIncludes(itemRoute, 'requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true })', 'Tenant orders PUT requires OWNER/MANAGER');
   assertIncludes(collectionRoute, 'where: { restaurantId: staff.restaurantId, ...boundary', 'Tenant orders GET scopes by restaurantId');
-  assertIncludes(itemRoute, 'where: { id: params.id, restaurantId: staff.restaurantId }', 'Tenant orders PUT reads by restaurantId');
+  assertIncludes(itemRoute, "where:{restaurantId:staff.restaurantId,id:params.id}", 'Tenant orders PUT reads by restaurantId');
   assertIncludes(collectionRoute, 'prisma.order.findMany', 'Tenant orders GET reads Order');
   assertIncludes(itemRoute, 'prisma.$transaction', 'Tenant orders PUT uses transaction for scoped status update');
-  assertIncludes(itemRoute, 'tx.order.updateMany', 'Tenant orders PUT mutation is tenant-scoped');
-  assertIncludes(itemRoute, 'restaurantId: staff.restaurantId', 'Tenant orders PUT mutation includes restaurantId');
-  assertIncludes(itemRoute, 'updated.count !== 1', 'Tenant orders PUT checks scoped update count');
-  assertIncludes(itemRoute, 'const order = await tx.order.findFirst', 'Tenant orders PUT reads updated order with tenant scope');
+  assertIncludes(itemRoute, "transition(tx,staff,{...parsed.data,id:params.id})", 'Tenant orders PUT mutation is tenant-scoped');
+  assertIncludes(ticketService, "lockedTicket(tx,restaurantId,input.id)".replace(/\s+/g,''), 'Tenant orders PUT mutation includes restaurantId');
+  assertIncludes(ticketService, "where:{id:order.id,restaurantId,version:order.version}".replace(/\s+/g,''), 'Tenant orders PUT checks scoped version');
+  assertIncludes(itemRoute, "tx.order.findFirstOrThrow", 'Tenant orders PUT reads updated order with tenant scope');
   assertIncludes(itemRoute, 'status: z.string().refine(isValidOrderStatus', 'Tenant orders PUT validates status');
-  assertIncludes(itemRoute, 'canTransitionOrderStatus', 'Tenant orders PUT validates status transition');
-  assertIncludes(itemRoute, 'Cannot move order from', 'Tenant orders PUT returns transition error');
+  assertIncludes(ticketService, "canTransitionOrderStatus(order.status,status,exact)".replace(/\s+/g,''), 'Tenant orders PUT validates status transition');
+  assertIncludes(ticketService, "Invalid transition".replace(/\s+/g,''), 'Tenant orders PUT returns transition error');
   assertIncludes(orderApiSource, 'normalizeTenantOrder', 'Tenant orders API returns normalized orders');
   assertNotIncludes(orderApiSource, 'requireAdmin', 'Tenant orders APIs must not use platform requireAdmin');
   assertNotIncludes(orderApiSource, 'getAdminFromRequest', 'Tenant orders APIs must not use platform admin session');
@@ -2496,7 +2499,7 @@ function checkTenantOrderApiBoundaryFoundation() {
   assertIncludes(tenantTablePage, 'where: { restaurantId: context.restaurant.id, slug, qrToken: token, isActive: true }', 'Tenant table route scopes table lookup by restaurantId slug token active');
   assertIncludes(tenantTablePage, '`/r/${context.restaurant.slug}/order?table=${encodeURIComponent(table.slug)}&tableToken=${encodeURIComponent(token)}`', 'Tenant table route links into tenant order flow');
   assertNotIncludes(tenantTablePage, 'requireDemoTenantRestaurant', 'Tenant table route must not reject non-demo tenants');
-  assertIncludes(publicOrderRoute, 'withDemoRestaurantData', 'Public order API preserves demo restaurant writes');
+  assertIncludes(publicOrderRoute, "place(prisma,orderContext.restaurantId", 'Public order API preserves demo restaurant writes');
   assertIncludes(publicOrderRoute, 'withDemoRestaurantWhere', 'Public order API preserves demo restaurant reads');
   assertIncludes(publicOrderPost, 'resolveOrderCreationContext(parsed.data.restaurantSlug)', 'Public order POST resolves tenant context');
   assertIncludes(publicOrderRoute, 'restaurantSlug: z.string().trim().min(1).max(160).optional().nullable()', 'Public order POST accepts optional restaurantSlug');
@@ -2508,22 +2511,22 @@ function checkTenantOrderApiBoundaryFoundation() {
   assertIncludes(publicOrderPost, 'where: orderContext.isDemoRestaurant', 'Public order POST keeps demo/tenant table lookup branch');
   assertIncludes(publicOrderPost, 'restaurantId: orderContext.restaurantId, slug: requestedTableSlug, qrToken: requestedTableToken, isActive: true', 'Public order POST scopes tenant table lookup by restaurantId slug token active');
   assertIncludes(publicOrderPost, 'restaurantId: orderContext.restaurantId', 'Public order POST writes resolved tenant restaurantId');
-  assertIncludes(publicOrderPost, 'const paidOnline = false;', 'Public order POST forces non-demo tenant paidOnline false');
-  assertIncludes(publicOrderPost, 'const orderNotifyWhenReady = orderContext.isDemoRestaurant && !hasTableContext ? notifyWhenReady : false;', 'Public order POST forces non-demo tenant notifyWhenReady false');
-  assertIncludes(publicOrderPost, 'paidOnline,', 'Public order POST uses sanitized paidOnline value');
-  assertIncludes(publicOrderPost, 'notifyWhenReady: orderNotifyWhenReady', 'Public order POST uses sanitized notifyWhenReady value');
-  assertIncludes(publicOrderPost, 'tableId: tableContext?.id || null', 'Public order POST writes tenant tableId');
-  assertIncludes(publicOrderPost, 'tableLabel: tableContext?.label || null', 'Public order POST writes tenant tableLabel');
-  assertIncludes(publicOrderPost, 'tableSlug: tableContext?.slug || null', 'Public order POST writes tenant tableSlug');
-  assertIncludes(publicOrderPost, 'orderContext: tableContext ? ORDER_CONTEXTS.TABLE : ORDER_CONTEXTS.STANDARD', 'Public order POST marks table order context');
-  assertIncludes(publicOrderPost, 'orderSource: ORDER_SOURCES.CUSTOMER', 'Public order POST marks customer source');
+  assertIncludes(ticketService, "paidOnline:false".replace(/\s+/g,''), 'Public order POST forces non-demo tenant paidOnline false');
+  assertIncludes(ticketService, "notifyWhenReady:customer && input.notifyWhenReady===true".replace(/\s+/g,''), 'Public notifications require customer consent');
+  assertIncludes(ticketService, "paidOnline:false".replace(/\s+/g,''), 'Public order POST uses sanitized paidOnline value');
+  assertIncludes(ticketService, "notifyWhenReady:customer && input.notifyWhenReady===true".replace(/\s+/g,''), 'Public order POST uses sanitized notifyWhenReady value');
+  assertIncludes(ticketService, "tableId:table?.id||null".replace(/\s+/g,''), 'Public order POST writes tenant tableId');
+  assertIncludes(ticketService, "tableLabel:table?.label||null".replace(/\s+/g,''), 'Public order POST writes tenant tableLabel');
+  assertIncludes(ticketService, "tableSlug:table?.slug||null".replace(/\s+/g,''), 'Public order POST writes tenant tableSlug');
+  assertIncludes(ticketService, "orderContext:table?ORDER_CONTEXTS.TABLE:ORDER_CONTEXTS.STANDARD".replace(/\s+/g,''), 'Public order POST marks table order context');
+  assertIncludes(publicOrderPost, "ORDER_SOURCES.CUSTOMER,tableContext", 'Public order POST marks customer source');
   assertNotIncludes(publicOrderPost, 'parsed.data.paidOnline', 'Payment status cannot be self-attested');
-  assertIncludes(publicOrderPost, '? notifyWhenReady : false', 'Public order POST preserves demo notifyWhenReady path');
+  assertIncludes(ticketService, "notifyWhenReady:customer && input.notifyWhenReady===true".replace(/\s+/g,''), 'Public order POST preserves demo notifyWhenReady path');
   assertIncludes(publicOrderPost, 'where: orderContext.isDemoRestaurant', 'Public order POST keeps demo/tenant menu lookup branch');
-  assertIncludes(publicOrderPost, 'id: { in: itemIds }, restaurantId: orderContext.restaurantId', 'Public order POST scopes tenant menu items by restaurantId');
-  assertIncludes(publicOrderPost, 'create: orderItems,', 'Public order POST maps nested tenant order items');
+  assertIncludes(ticketService, "\"restaurantId\"=${restaurantId} AND id IN".replace(/\s+/g,''), 'Public order POST scopes tenant menu items by restaurantId');
+  assertIncludes(ticketService, "create:orderItems".replace(/\s+/g,''), 'Public order POST maps nested tenant order items');
   assertIncludes(read('prisma/schema.prisma'), 'fields: [restaurantId, orderId]', 'Nested order items inherit ownership');
-  assertIncludes(publicOrderPost, 'item.quantity', 'Public order POST preserves quantity validation data flow');
+  assertIncludes(ticketService, "item.quantity".replace(/\s+/g,''), 'Public order POST preserves quantity validation data flow');
   assertIncludes(publicOrderTrackRoute, 'withDemoRestaurantWhere(proof.data)', 'Public order track lookup is demo-scoped');
   assertIncludes(publicOrderTrackRoute, 'prisma.order.findFirst', 'Public order track should not use global unique reference lookup');
   assertNotIncludes(publicOrderTrackRoute, 'findUnique({ where: { reference } })', 'Public order track must not lookup global reference');
@@ -2545,7 +2548,7 @@ function checkTenantOrderApiBoundaryFoundation() {
     assertIncludes(route, '!publicRestaurant(restaurant)', `${label} rejects archived tenants`);
     assertIncludes(route, 'Restaurant order support is not initialized yet', `${label} rejects uninitialized tenants`);
     assertIncludes(route, 'FEATURE_KEYS.ONLINE_ORDERING', `${label} requires online ordering`);
-    assertIncludes(route, 'where: { restaurantId: context.restaurantId, reference: parsed.data.reference, phone: parsed.data.phone }', `${label} lookup scopes by restaurantId reference phone`);
+    assertIncludes(route, "restaurantId: context.restaurantId, orderSource:'CUSTOMER',reference: parsed.data.reference, phone: parsed.data.phone", `${label} lookup scopes by restaurantId reference phone`);
     assertNotIncludes(route, 'findUnique({ where: { reference', `${label} must not use global reference lookup`);
     assertIncludes(route, 'normalizeTenantPublicOrder', `${label} returns safe normalized order`);
     assertIncludes(route, 'reference: order.reference', `${label} normalized reference`);
@@ -2645,14 +2648,14 @@ function checkTenantKitchenQueueOperations() {
 
   assertIncludes(itemRoute, 'prisma.$transaction', 'Tenant kitchen PUT uses transaction');
   assertIncludes(itemRoute, 'tx.order.findFirst', 'Tenant kitchen PUT reads by scoped order lookup');
-  assertIncludes(itemRoute, 'where: { id: params.id, restaurantId: staff.restaurantId }', 'Tenant kitchen PUT scopes lookup by restaurantId');
-  assertIncludes(itemRoute, 'tx.order.updateMany', 'Tenant kitchen PUT mutation is tenant-scoped');
-  assertIncludes(itemRoute, 'restaurantId: staff.restaurantId', 'Tenant kitchen PUT mutation includes restaurantId');
-  assertIncludes(itemRoute, 'updated.count !== 1', 'Tenant kitchen PUT checks scoped update count');
-  assertIncludes(itemRoute, 'const order = await tx.order.findFirst', 'Tenant kitchen PUT reads updated order with tenant scope');
+  assertIncludes(itemRoute, "where:{restaurantId:staff.restaurantId,id:params.id}", 'Tenant kitchen PUT scopes lookup by restaurantId');
+  assertIncludes(itemRoute, "transition(tx,staff,{...parsed.data,id:params.id})", 'Tenant kitchen PUT mutation is tenant-scoped');
+  assertIncludes(ticketService, "lockedTicket(tx,restaurantId,input.id)".replace(/\s+/g,''), 'Tenant kitchen PUT mutation includes restaurantId');
+  assertIncludes(ticketService, "where:{id:order.id,restaurantId,version:order.version}".replace(/\s+/g,''), 'Tenant kitchen PUT checks scoped version');
+  assertIncludes(itemRoute, "tx.order.findFirstOrThrow", 'Tenant kitchen PUT reads updated order with tenant scope');
   assertIncludes(itemRoute, 'status: z.string().refine(isValidOrderStatus', 'Tenant kitchen PUT validates status');
-  assertIncludes(itemRoute, 'canTransitionOrderStatus', 'Tenant kitchen PUT validates status transitions');
-  assertIncludes(itemRoute, 'Cannot move kitchen order from', 'Tenant kitchen PUT returns transition error');
+  assertIncludes(ticketService, "canTransitionOrderStatus(order.status,status,exact)".replace(/\s+/g,''), 'Tenant kitchen PUT validates status transitions');
+  assertIncludes(ticketService, "Invalid transition".replace(/\s+/g,''), 'Tenant kitchen PUT returns transition error');
   assertNotIncludes(itemRoute, 'prisma.order.update({', 'Tenant kitchen PUT must not mutate by id only');
 
   assertNotIncludes(kitchenApiSource, 'requireAdmin', 'Tenant kitchen APIs must not use platform requireAdmin');
@@ -2687,7 +2690,7 @@ function checkTenantKitchenQueueOperations() {
   assertIncludes(tenantKitchenClient, 'Table order', 'Tenant kitchen client shows table order context');
   assertIncludes(tenantKitchenClient, 'tableLabel', 'Tenant kitchen client shows table label');
   assertIncludes(tenantKitchenClient, 'Refresh', 'Tenant kitchen client manual refresh');
-  assertIncludes(tenantKitchenClient, 'Recipe previews are read-only; no stock is deducted and no payment, messaging, inventory, or recipe workflow is triggered.', 'Tenant kitchen client boundary copy');
+  assertIncludes(tenantKitchenClient, 'Starting preparation may deduct stock. Check your stock policy in Service.', 'Tenant kitchen client boundary copy');
   assertIncludes(tenantNav, "label: 'Kitchen'", 'Tenant admin navigation includes Kitchen');
   assertIncludes(tenantNav, "href: `/r/${restaurantSlug}/admin/kitchen`", 'Tenant admin navigation kitchen route');
   assertIncludes(tenantAdmin, 'Open kitchen', 'Tenant admin dashboard links to kitchen');
@@ -5301,8 +5304,8 @@ function checkTableOrderContextFoundation() {
   assertIncludes(orderRoute, 'prisma.restaurantTable.findFirst', 'Order POST RestaurantTable lookup');
   assertIncludes(orderRoute, 'qrToken: requestedTableToken', 'Order POST RestaurantTable token lookup');
   assertIncludes(orderRoute, 'if (!requestedTableToken)', 'Order POST table token required');
-  assertIncludes(orderRoute, 'orderContext: tableContext ? ORDER_CONTEXTS.TABLE : ORDER_CONTEXTS.STANDARD', 'Order context persistence');
-  assertIncludes(orderRoute, 'tableLabel: tableContext?.label', 'Order table label snapshot');
+  assertIncludes(ticketService, "orderContext:table?ORDER_CONTEXTS.TABLE:ORDER_CONTEXTS.STANDARD".replace(/\s+/g,''), 'Order context persistence');
+  assertIncludes(ticketService, "tableLabel:table?.label||null".replace(/\s+/g,''), 'Order table label snapshot');
   assertIncludes(orderRoute, 'include: { items: { where: withDemoRestaurantWhere() }, table: true }', 'Orders API table relation output');
   assertIncludes(orderPage, 'searchParams.tableToken', 'Public order page reads tableToken');
   assertIncludes(orderPage, 'qrToken: tableToken', 'Public order page validates table token');
@@ -5325,7 +5328,7 @@ function checkTableOrderUxRefinement() {
   assertIncludes(orderRoute, "const orderType = requestedTableSlugFromBody ? 'PICKUP' : body.deliveryType", 'Order POST coerces table orders to pickup');
   assertIncludes(orderRoute, 'Table-context orders reuse PICKUP', 'Order POST table order deliveryType comment');
   assertIncludes(orderRoute, "!hasTableContext && parsed.data.deliveryType === 'DELIVERY'", 'Order POST table orders bypass delivery address requirement');
-  assertIncludes(orderRoute, 'address: hasTableContext', 'Order POST clears table order address');
+  assertIncludes(ticketService, "address:!table&&input.deliveryType==='DELIVERY'".replace(/\s+/g,''), 'Order POST clears table order address');
   assertIncludes(orderRoute, 'qrToken: requestedTableToken', 'Order POST keeps table token validation');
   assertIncludes(orderClient, 'Staff will receive this table order', 'OrderClient table-order checkout copy');
   assertIncludes(orderClient, 'No delivery address is needed', 'OrderClient table-order address copy');
@@ -5358,12 +5361,12 @@ function checkWaiterAssistedOrderingFoundation() {
 
   assertIncludes(assistedRoute, "await requireAdmin(request, ['ADMIN', 'MANAGER'])", 'Assisted order API role guard');
   assertIncludes(assistedRoute, 'FEATURE_KEYS.WAITER_ASSISTED_ORDERING', 'Assisted order feature flag check');
-  assertIncludes(assistedRoute, 'prisma.menuItem.findMany', 'Assisted order DB menu item lookup');
-  assertIncludes(assistedRoute, 'name: menuItem.name', 'Assisted order item name DB snapshot');
-  assertIncludes(assistedRoute, 'price: menuItem.price', 'Assisted order item price DB snapshot');
-  assertIncludes(assistedRoute, 'orderSource: ORDER_SOURCES.STAFF_ASSISTED', 'Assisted order source persistence');
-  assertIncludes(assistedRoute, 'createdByAdminId: admin.id', 'Assisted order admin id persistence');
-  assertIncludes(assistedRoute, 'createdByAdminEmail: admin.email', 'Assisted order admin email persistence');
+  assertIncludes(ticketService, "FROM \"MenuItem\"".replace(/\s+/g,''), 'Assisted order DB menu item lookup');
+  assertIncludes(ticketService, "name:menuItem.name".replace(/\s+/g,''), 'Assisted order item name DB snapshot');
+  assertIncludes(ticketService, "price:legacyAmount(unit,currency)".replace(/\s+/g,''), 'Assisted order item price DB snapshot');
+  assertIncludes(assistedRoute, "ORDER_SOURCES.STAFF_ASSISTED,tableContext,admin", 'Assisted order source persistence');
+  assertIncludes(ticketService, "createdByAdminId:demo?actor?.id".replace(/\s+/g,''), 'Assisted order admin id persistence');
+  assertIncludes(ticketService, "createdByAdminEmail:demo?actor?.email".replace(/\s+/g,''), 'Assisted order admin email persistence');
   assertIncludes(assistedRoute, 'prisma.restaurantTable.findFirst', 'Assisted order table lookup');
   assertIncludes(assistedRoute, 'isActive: true', 'Assisted order active table guard');
   assertNotIncludes(assistedRoute, 'Number(item.price)', 'Assisted order client price trust');
@@ -5374,7 +5377,7 @@ function checkWaiterAssistedOrderingFoundation() {
   assertIncludes(adminShell, "roles: ['ADMIN', 'MANAGER']", 'Assisted order admin navigation roles');
   assertIncludes(ordersClient, 'createdByAdminEmail', 'Admin orders staff source search');
   assertIncludes(ordersClient, 'getOrderSourceLabel(source)', 'Admin orders staff-assisted label');
-  assertIncludes(orderRoute, 'prisma.menuItem.findMany', 'Customer order route still uses DB pricing');
+  assertIncludes(ticketService, "FROM \"MenuItem\"".replace(/\s+/g,''), 'Customer order route still uses DB pricing');
 }
 
 function checkOrderStatusWorkflowRefinement() {
@@ -5400,12 +5403,12 @@ function checkOrderStatusWorkflowRefinement() {
     assertIncludes(helper, expected, `Order status helper ${expected}`);
   }
 
-  assertIncludes(orderRoute, 'canTransitionOrderStatus', 'Orders API transition guard');
+  assertIncludes(ticketService, "canTransitionOrderStatus(order.status,status,exact)".replace(/\s+/g,''), 'Orders API transition guard');
   assertIncludes(orderRoute, 'isValidOrderStatus', 'Orders API status validation helper');
-  assertIncludes(orderRoute, 'ORDER_CONTEXTS.TABLE', 'Customer order route table context constant');
-  assertIncludes(orderRoute, 'ORDER_CONTEXTS.STANDARD', 'Customer order route standard context constant');
+  assertIncludes(ticketService, "ORDER_CONTEXTS.TABLE".replace(/\s+/g,''), 'Customer order route table context constant');
+  assertIncludes(ticketService, "ORDER_CONTEXTS.STANDARD".replace(/\s+/g,''), 'Customer order route standard context constant');
   assertIncludes(orderRoute, 'ORDER_SOURCES.CUSTOMER', 'Customer order route source constant');
-  assertIncludes(assistedRoute, 'ORDER_CONTEXTS.TABLE', 'Assisted order route table context constant');
+  assertIncludes(ticketService, "ORDER_CONTEXTS.TABLE".replace(/\s+/g,''), 'Assisted order route table context constant');
   assertIncludes(assistedRoute, 'ORDER_SOURCES.STAFF_ASSISTED', 'Assisted order route source constant');
   assertIncludes(ordersClient, 'Status update failed:', 'Admin orders transition error display');
   assertIncludes(ordersClient, 'canTransitionOrderStatus', 'Admin orders disabled transition options');

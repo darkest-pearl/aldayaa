@@ -36,7 +36,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
   const currentStaff = await prisma.restaurantUser.findUnique({
     where: { id: staff.id },
     select: {
-      id: true, email: true, role: true, restaurantId: true, isActive: true, sessionVersion: true, mfaCipher:true,
+      id: true, email: true, role: true, permissions:true, restaurantId: true, isActive: true, sessionVersion: true, mfaCipher:true,
       restaurant: {
         select: {
           id: true,
@@ -69,7 +69,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
   const operation = options.page ?? routeOperation(new URL(request.url).pathname, request.method);
   if (!options.page && (request.method !== 'GET') !== Boolean(options.write)) throw blocked();
   const modules = await renderModules(currentStaff.restaurantId);
-  if (!operationAllowed(operation, modules, currentStaff.role, options.write)) {
+  if (!operationAllowed(operation, modules, currentStaff.role, options.write,currentStaff.permissions)) {
     const archive = !options.write && currentStaff.role === 'OWNER' && {orders:'ONLINE_ORDERING',reservations:'RESERVATIONS'}[operation];
     if (!archive || typeof archive !== 'string' || !await prisma.moduleGrant.findFirst({where:{
       restaurantId:currentStaff.restaurantId,moduleKey:archive,source:{in:['SANDBOX','RENEWAL','TRIAL']},
@@ -85,14 +85,14 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
     readOnly: currentStaff.restaurant.status === 'PAUSED',
   };
 
-  if (options.write && !isRestaurantStaffWriteRole(currentSession.role)) {
+  if (options.write && currentStaff.role!=="OPERATOR" && !isRestaurantStaffWriteRole(currentSession.role)) {
     const error = new Error('OWNER or MANAGER access is required');
     error.code = 'FORBIDDEN';
     throw error;
   }
 
   Object.defineProperties(currentSession, {
-    sessionVersion: { value: staff.sessionVersion }, operation: { value: operation }, modules: { value: modules },
+    permissions:{value:currentStaff.permissions},sessionVersion: { value: staff.sessionVersion }, operation: { value: operation }, modules: { value: modules },
   });
   return currentSession;
 }

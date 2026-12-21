@@ -1,4 +1,8 @@
 const arabic = {
+  'Service':'الخدمة',
+  'Simulate order notifications':'محاكاة إشعارات الطلب',
+  'Simulate booking notifications':'محاكاة إشعارات الحجز',
+  'No messages will be sent.':'لن تُرسل أي رسائل.',
   'Add your favorites to the cart and send your order directly to this restaurant.':
     'أضف أطباقك المفضلة إلى السلة وأرسل طلبك مباشرة إلى المطعم.',
   'Online ordering is not available yet for this restaurant.': 'الطلب عبر الإنترنت غير متاح حالياً لهذا المطعم.',

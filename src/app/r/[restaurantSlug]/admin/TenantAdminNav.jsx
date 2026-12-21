@@ -8,6 +8,7 @@ import { isRestaurantStaffWriteRole } from '../../../../lib/restaurant-staff-acc
 
 export default function TenantAdminNav({ restaurantSlug, active = 'overview', staff }) {
   const links = [
+    { key:'service',label:'Service',href:`/r/${restaurantSlug}/admin/service` },
     { key: 'overview', label: 'Overview', href: `/r/${restaurantSlug}/admin` },
     { key: 'menu', label: 'Menu', href: `/r/${restaurantSlug}/admin/menu` },
     { key: 'gallery', label: 'Gallery', href: `/r/${restaurantSlug}/admin/gallery` },
@@ -46,7 +47,7 @@ export default function TenantAdminNav({ restaurantSlug, active = 'overview', st
         </div>
         {staff?.readOnly && <p role="status" className="text-sm text-amber-200">Restaurant paused. Owner access is read-only.</p>}
         <nav className="flex flex-nowrap gap-1 overflow-x-auto pb-2 whitespace-nowrap md:flex-wrap">
-          {links.filter(link => operationAllowed(link.key, staff.modules, staff.role, false)).map((link) => (
+          {links.filter(link => operationAllowed(link.key, staff.modules, staff.role, false,staff.permissions)).map((link) => (
             <Link
               key={link.key}
               href={link.href} aria-current={active===link.key?'page':undefined}

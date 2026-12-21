@@ -4,7 +4,12 @@ import NewPasswordInput from '../../../../../components/NewPasswordInput';
 import { useEffect, useState } from 'react';
 
 const inputClass = 'rounded-md border border-neutral-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-700 disabled:bg-neutral-50 disabled:text-neutral-500';
-const staffRoles = ['OWNER', 'MANAGER', 'SUPPORT'];
+import {permissions} from '../../../../../lib/module-policy';
+const staffRoles = ['OWNER', 'MANAGER', 'SUPPORT','OPERATOR'];
+function Grants({form,change,disabled}){
+ if(form.role!=='OPERATOR')return null;
+ return <fieldset disabled={disabled}><legend>Operational permissions</legend>{permissions.map(key=><label key={key} className="block py-1"><input type="checkbox" checked={form.permissions.includes(key)} onChange={e=>change('permissions',e.target.checked?[...form.permissions,key]:form.permissions.filter(k=>k!==key))}/> {key}</label>)}</fieldset>;
+}
 
 function canManageStaff(role) {
   return role === 'OWNER';
@@ -15,7 +20,7 @@ function emptyCreateForm() {
     name: '',
     email: '',
     password: '',
-    role: 'SUPPORT',
+    role: 'SUPPORT',permissions:[],
   };
 }
 
@@ -24,7 +29,7 @@ function emptyEditForm() {
     name: '',
     email: '',
     password: '',
-    role: 'SUPPORT',
+    role: 'SUPPORT',permissions:[],
     isActive: true,
   };
 }
@@ -71,7 +76,8 @@ export default function TenantStaffClient({ restaurantSlug, staffRole, readOnly 
   }
 
   useEffect(() => {
-    load();
+    const timer=setTimeout(load,0);
+    return ()=>clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 
@@ -97,7 +103,7 @@ export default function TenantStaffClient({ restaurantSlug, staffRole, readOnly 
           name: createForm.name,
           email: createForm.email,
           password: createForm.password,
-          role: createForm.role,
+          role: createForm.role,permissions:createForm.permissions,
         }),
       });
       setCreateForm(emptyCreateForm());
@@ -116,7 +122,7 @@ export default function TenantStaffClient({ restaurantSlug, staffRole, readOnly 
       name: staffUser.name || '',
       email: staffUser.email || '',
       password: '',
-      role: staffUser.role || 'SUPPORT',
+      permissions:staffUser.permissions||[],role: staffUser.role || 'SUPPORT',
       isActive: Boolean(staffUser.isActive),
     });
   }
@@ -139,7 +145,7 @@ export default function TenantStaffClient({ restaurantSlug, staffRole, readOnly 
           restaurantSlug,
           name: editForm.name,
           email: editForm.email,
-          role: editForm.role,
+          role: editForm.role,permissions:editForm.permissions,
           isActive: Boolean(editForm.isActive),
           password: editForm.password,
         }),
@@ -203,6 +209,7 @@ export default function TenantStaffClient({ restaurantSlug, staffRole, readOnly 
             <select className={inputClass} disabled={!writable} value={createForm.role} onChange={(event) => updateCreateForm('role', event.target.value)}>
               {staffRoles.map((role) => <option key={role} value={role}>{role}</option>)}
             </select>
+            <Grants form={createForm} change={updateCreateForm} disabled={!writable}/>
             <button disabled={!writable || saving} className="rounded-md bg-[#10241f] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
               {saving ? 'Saving...' : 'Create staff'}
             </button>
@@ -218,6 +225,7 @@ export default function TenantStaffClient({ restaurantSlug, staffRole, readOnly 
             <select className={inputClass} disabled={!writable || !editingStaffId} value={editForm.role} onChange={(event) => updateEditForm('role', event.target.value)}>
               {staffRoles.map((role) => <option key={role} value={role}>{role}</option>)}
             </select>
+            <Grants form={editForm} change={updateEditForm} disabled={!writable}/>
             <NewPasswordInput key={editingStaffId} className={inputClass} disabled={!writable || !editingStaffId} placeholder="New password (optional)" value={editForm.password} onChange={(event) => updateEditForm('password', event.target.value)} />
             <label className="flex items-center gap-2 text-sm text-neutral-700">
               <input type="checkbox" disabled={!writable || !editingStaffId} checked={Boolean(editForm.isActive)} onChange={(event) => updateEditForm('isActive', event.target.checked)} />

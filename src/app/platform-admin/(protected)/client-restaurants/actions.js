@@ -1,5 +1,6 @@
 'use server';
 
+import { requireMenuPrice } from '../../../../lib/menu-price';
 import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { checkOrigin } from '../../../../lib/request-policy';
@@ -351,6 +352,7 @@ export async function provisionRestaurantStarterContent(formData) {
             name: starterItem.name,
             description: starterItem.description,
             price: starterItem.price,
+            ...await requireMenuPrice(prisma,restaurant.id,starterItem.price),
             imageUrl: starterItem.imageUrl,
             isAvailable: false,
             recommended: false,

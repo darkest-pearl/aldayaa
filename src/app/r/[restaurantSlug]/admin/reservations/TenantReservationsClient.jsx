@@ -13,7 +13,7 @@ const statusLabels = {
 const inputClass = 'rounded-md border border-neutral-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-700 disabled:bg-neutral-50 disabled:text-neutral-500';
 
 function canWrite(role) {
-  return role === 'OWNER' || role === 'MANAGER';
+  return role === 'OWNER' || role === 'MANAGER' || role==='OPERATOR';
 }
 
 async function apiRequest(url, options = {}) {

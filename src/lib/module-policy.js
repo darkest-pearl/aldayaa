@@ -1,26 +1,27 @@
 import { FEATURE_KEY_VALUES } from './features.js';
 
 export const operations = Object.freeze({
-  "overview": "ACCOUNT",
-  "menu": "MENU",
-  "gallery": "GALLERY",
-  "reservations": "RESERVATIONS",
-  "orders": "ONLINE_ORDERING",
-  "kitchen": "KITCHEN_QUEUE",
-  "tables": "TABLE_QR_ORDERING",
-  "inventory": "INVENTORY",
-  "recipes": "RECIPE_CONSUMPTION",
-  "suppliers": "SUPPLIER_REQUESTS",
-  "purchase-requests": "SUPPLIER_REQUESTS",
-  "purchase-invoices": "INVOICE_TRACKING",
-  "reports": "INSIGHTS",
-  "settings": "WEBSITE",
-  "profile": "WEBSITE",
-  "branding":"WEBSITE",
-  "payment-settings": "WEBSITE",
-  "payment-provider-events": "WEBSITE",
-  "audit-logs": "WEBSITE",
-  "staff": "WEBSITE"
+  service: 'ACCOUNT',
+  overview: 'ACCOUNT',
+  menu: 'MENU',
+  gallery: 'GALLERY',
+  reservations: 'RESERVATIONS',
+  orders: 'ONLINE_ORDERING',
+  kitchen: 'KITCHEN_QUEUE',
+  tables: 'TABLE_QR_ORDERING',
+  inventory: 'INVENTORY',
+  recipes: 'RECIPE_CONSUMPTION',
+  suppliers: 'SUPPLIER_REQUESTS',
+  'purchase-requests': 'SUPPLIER_REQUESTS',
+  'purchase-invoices': 'INVOICE_TRACKING',
+  reports: 'INSIGHTS',
+  settings: 'WEBSITE',
+  profile: 'WEBSITE',
+  branding: 'WEBSITE',
+  'payment-settings': 'WEBSITE',
+  'payment-provider-events': 'WEBSITE',
+  'audit-logs': 'WEBSITE',
+  staff: 'WEBSITE',
 });
 export const blocked = () => Object.assign(new Error('Module access denied'), { code: 'FORBIDDEN' });
 export function invalid(message) {
@@ -28,8 +29,15 @@ export function invalid(message) {
 }
 
 export function graph(rows, demo = false) {
-  const catalog = new Map(rows.filter(row => FEATURE_KEY_VALUES.includes(row.key) &&
-    (row.availability === 'AVAILABLE' || (demo && row.availability === 'DEMO_ONLY'))).map(row => [row.key, row]));
+  const catalog = new Map(
+    rows
+      .filter(
+        (row) =>
+          FEATURE_KEY_VALUES.includes(row.key) &&
+          (row.availability === 'AVAILABLE' || (demo && row.availability === 'DEMO_ONLY'))
+      )
+      .map((row) => [row.key, row])
+  );
   // A broken edge invalidates only the branch that reaches it.
   const valid = new Map();
   function visit(key) {
@@ -72,18 +80,50 @@ export function usable(catalog, granted, configured) {
   return result;
 }
 
-export function operationAllowed(operation, modules, role, write) {
-  if (!['OWNER','MANAGER','SUPPORT'].includes(role)) return false;
+export const permissions = ['WAITER', 'KITCHEN', 'CASHIER', 'INVENTORY', 'PROCUREMENT', 'RESERVATIONS'];
+const sections = {
+  TABLES: 'TABLE_QR_ORDERING',
+  WAITER: 'WAITER_ASSISTED_ORDERING',
+  KITCHEN: 'KITCHEN_QUEUE',
+  CASHIER: 'ONLINE_ORDERING',
+  INVENTORY: 'INVENTORY',
+  RESERVATIONS: 'RESERVATIONS',
+  REPORTS: 'INSIGHTS',
+  MENU: 'MENU',
+};
+export function sectionsFor(modules, role, assigned = []) {
+  const manager = ['OWNER', 'MANAGER'].includes(role);
+  return Object.keys(sections).filter(
+    (key) =>
+      modules.has(sections[key]) &&
+      (manager || (role === 'OPERATOR' && assigned.includes(key) && permissions.includes(key))) &&
+      (key !== 'TABLES' || !modules.has('WAITER_ASSISTED_ORDERING')) &&
+      (key !== 'WAITER' || (modules.has('ONLINE_ORDERING') && modules.has('TABLE_QR_ORDERING')))
+  );
+}
+export function operationAllowed(operation, modules, role, write, assigned = []) {
+  if (!['OWNER', 'MANAGER', 'SUPPORT', 'OPERATOR'].includes(role)) return false;
+  if (operation === 'service') return sectionsFor(modules, role, assigned).length > 0;
+  if (role === 'OPERATOR' && operation !== 'overview') {
+    const capability = {
+      inventory: 'INVENTORY',
+      suppliers: 'PROCUREMENT',
+      'purchase-requests': 'PROCUREMENT',
+      reservations: 'RESERVATIONS',
+    }[operation];
+    if (!capability || !assigned.includes(capability)) return false;
+  }
   if (!Object.hasOwn(operations, operation)) return false;
   if (operation === 'overview') return !write;
   if (write && role === 'SUPPORT') return false;
   if (operation === 'staff' && write && role !== 'OWNER') return false;
-  if (['audit-logs','payment-provider-events'].includes(operation) && role === 'SUPPORT') return false;
+  if (['audit-logs', 'payment-provider-events'].includes(operation) && role === 'SUPPORT') return false;
   return modules.has(operations[operation]);
 }
 
 // Explicit method and path allowlist. Dynamic IDs are scoped again in each query.
 const registered = {
+  service: 'GET POST',
   'audit-logs': 'GET',
   'gallery/categories/[id]': 'PUT DELETE',
   'gallery/categories': 'GET POST',
@@ -93,17 +133,17 @@ const registered = {
   'inventory/items': 'GET POST',
   'inventory/movements': 'GET POST',
   'kitchen/[id]': 'PUT',
-  'kitchen': 'GET',
+  kitchen: 'GET',
   'menu/categories/[id]': 'PUT DELETE',
   'menu/categories': 'GET POST',
   'menu/items/[id]': 'PUT DELETE',
   'menu/items': 'GET POST',
   'orders/[id]': 'PUT',
-  'orders': 'GET',
+  orders: 'GET',
   'payment-provider-events': 'GET',
   'payment-settings': 'GET PUT',
-  'branding':'GET POST',
-  'profile': 'GET PUT',
+  branding: 'GET POST',
+  profile: 'GET PUT',
   'purchase-invoices/[id]/payments/[paymentId]': 'PUT',
   'purchase-invoices/[id]/payments': 'GET POST',
   'purchase-invoices/[id]': 'GET PUT',
@@ -115,17 +155,17 @@ const registered = {
   'recipes/[id]': 'GET PUT',
   'recipes/apply': 'POST',
   'recipes/preview': 'GET',
-  'recipes': 'GET POST',
+  recipes: 'GET POST',
   'reports/summary': 'GET',
   'reservations/[id]': 'PUT',
-  'reservations': 'GET',
-  'settings': 'GET PUT',
+  reservations: 'GET',
+  settings: 'GET PUT',
   'staff/[id]': 'PUT',
-  'staff': 'GET POST',
+  staff: 'GET POST',
   'suppliers/[id]': 'GET PUT',
-  'suppliers': 'GET POST',
+  suppliers: 'GET POST',
   'tables/[id]': 'PUT DELETE',
-  'tables': 'GET POST',
+  tables: 'GET POST',
 };
 const patterns = Object.entries(registered).map(([path, verbs]) => ({
   operation: path.split('/')[0],
@@ -135,8 +175,11 @@ const patterns = Object.entries(registered).map(([path, verbs]) => ({
 export function routeOperation(path, method) {
   if (!path.startsWith('/api/restaurant-admin/')) return null;
   const parts = path.slice('/api/restaurant-admin/'.length).split('/');
-  const route = patterns.find(({ segments, methods }) => methods.includes(method) &&
-    parts.length === segments.length && segments.every((s, i) =>
-      s.startsWith('[') ? Boolean(parts[i]) && !/%2f/i.test(parts[i]) : s === parts[i]));
+  const route = patterns.find(
+    ({ segments, methods }) =>
+      methods.includes(method) &&
+      parts.length === segments.length &&
+      segments.every((s, i) => (s.startsWith('[') ? Boolean(parts[i]) && !/%2f/i.test(parts[i]) : s === parts[i]))
+  );
   return route?.operation || null;
 }

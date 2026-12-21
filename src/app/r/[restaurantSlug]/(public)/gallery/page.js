@@ -32,7 +32,7 @@ export default async function TenantGalleryPage({ params: pendingParams }) {
   const context = await getTenantRestaurantContext(params, 'GALLERY');
   if (!isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.GALLERY)) notFound();
   const categories = await getTenantGallery(context);
-  const uploaded=await prisma.restaurantMedia.findMany({where:{restaurantId:context.restaurant.id,purpose:'gallery'},orderBy:{createdAt:'desc'},take:60,select:{id:true,label:true}});
+  const uploaded=await prisma.restaurantMedia.findMany({where:{restaurantId:context.restaurant.id,published:true,purpose:'gallery'},orderBy:{createdAt:'desc'},take:60,select:{id:true,label:true}});
   for(const category of categories)category.photos=category.photos.filter(p=>localImage(p.imageUrl));
   if(uploaded.length)categories.unshift({id:'uploads',name:'Restaurant',photos:uploaded.map(p=>({id:p.id,title:p.label,imageUrl:mediaPath(context.restaurant.slug,p.id)}))});
   const hasPhotos = categories.some((category) => category.photos.length > 0);

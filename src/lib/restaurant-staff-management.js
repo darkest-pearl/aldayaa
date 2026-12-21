@@ -3,7 +3,7 @@ export function normalizeRestaurantStaffUser(staffUser = {}) {
     id: staffUser.id,
     name: staffUser.name || '',
     email: staffUser.email,
-    role: staffUser.role,
+    role: staffUser.role, permissions:staffUser.permissions||[],
     isActive: Boolean(staffUser.isActive),
     createdAt: staffUser.createdAt?.toISOString?.() || staffUser.createdAt || null,
     updatedAt: staffUser.updatedAt?.toISOString?.() || staffUser.updatedAt || null,

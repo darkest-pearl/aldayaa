@@ -21,7 +21,7 @@ function normalizeTenantReservationSupportSlug(value) {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';
 }
 
-function formatDubaiDateOnly(dateValue) {
+function formatDubaiDateOnly(dateValue,zone=RESTAURANT_TIME_ZONE) {
   if (!dateValue) return null;
   if (typeof dateValue === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
     return dateValue;
@@ -31,7 +31,7 @@ function formatDubaiDateOnly(dateValue) {
   if (Number.isNaN(date.getTime())) return null;
 
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: RESTAURANT_TIME_ZONE,
+    timeZone: zone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -49,7 +49,7 @@ function normalizeTenantPublicReservation(reservation = {}) {
   return {
     reference: reservation.reference,
     status: reservation.status,
-    date: formatDubaiDateOnly(reservation.date),
+    date: formatDubaiDateOnly(reservation.date,reservation.bookingZone),
     time: reservation.time,
     partySize: reservation.guests,
     name: reservation.name || null,
@@ -122,7 +122,7 @@ export async function POST(request) {
       select: {
         reference: true,
         status: true,
-        date: true,
+        date: true,bookingZone:true,
         time: true,
         guests: true,
         name: true,

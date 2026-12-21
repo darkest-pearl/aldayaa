@@ -1,3 +1,4 @@
+import {permissions} from '../../../../../lib/module-policy';
 import { lockTenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,7 @@ const updateStaffSchema = z.object({
   restaurantSlug: z.string().trim().min(1),
   name: z.string().trim().optional().nullable(),
   email: z.string().email().optional(),
+  permissions:z.array(z.enum(permissions)).max(6).optional(),
   role: z.enum(RESTAURANT_STAFF_ROLE_VALUES).optional(),
   isActive: z.boolean().optional(),
   password: z.union([z.literal(''), z.string().refine(validNewPassword, PASSWORD_GUIDANCE)]).optional(),
@@ -33,7 +35,7 @@ const staffSelect = {
   restaurantId: true,
   name: true,
   email: true,
-  role: true,
+  role: true, permissions:true,
   isActive: true,
   createdAt: true,
   updatedAt: true,
@@ -114,6 +116,9 @@ export async function PUT(request, { params: pendingParams }) {
           throw createStaffManagementError('Recipient changes require separate verification', 403);
         }
 
+        if((data.role||targetStaffUser.role)==='OPERATOR'){
+          data.permissions=[...new Set(parsed.data.permissions??targetStaffUser.permissions)];
+        }else data.permissions=[];
         const staffUser = await tx.restaurantUser.update({
           where: { id: targetStaffUser.id, restaurantId: staff.restaurantId },
           data,

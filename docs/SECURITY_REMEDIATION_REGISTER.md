@@ -125,3 +125,10 @@ See the [financial response procedures](PAYMENT_INTEGRATION_81.md#intake-and-ope
 | Domain confusion | Fresh DNS proof plus approved host/slug, no credential forwarding, scoped writes and no-store. Synthetic host and origin tests | [TLS, ingress and revocation rehearsal](CUSTOM_DOMAINS.md) |
 | Content and media | Owner or manager writes, module recheck, scoped keys, bounded decoder, re-encoding, static path restrictions, fixed fonts and validated colors | [Capacity and translation review](BRANDING_LOCALIZATION.md) |
 | Worker overreach | [Role scripts and disposable privilege checks](WORKER_PRIVILEGES.md), aggregate owner-only health, isolated archive restore | Hosted least privilege, retention, telemetry and disaster recovery sign-off |
+
+## Batch 84 control changes
+
+- Draft exposure is addressed by authenticated tenant preview, explicit publication, checked profile references, process decode limits and private no-store responses. Review database growth and proxy limits in staging.
+- Scoped operators have no implicit grants. Session version changes, actor locks and per-section checks cover the new actions. Ticket proofs additionally require the customer source. Read-only support retains prior scope.
+- The migration preserves old prices and adds exact snapshots, unique keys, immutable evidence, tenant foreign keys, one open session per table and booking serialization. Reconcile unknown amounts separately. Audit override reasons and limit free text to operational details.
+- Synthetic notices are separate from platform invitations. Live delivery, manual correction authorization, real card processing, large queue testing and hosted privilege verification remain open. See [operational controls](RESTAURANT_OPERATIONS.md).

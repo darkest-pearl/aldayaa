@@ -8,7 +8,7 @@ import { withDemoRestaurantWhere } from '../../lib/restaurants';
 
 async function getRecommendedDishes() {
   const dishes = await prisma.menuItem.findMany({
-    where: withDemoRestaurantWhere({ recommended: true,isAvailable:true }),
+    where: withDemoRestaurantWhere({ recommended: true,isAvailable:true,OR:[{unavailableUntil:null},{unavailableUntil:{lte:new Date()}}] }),
     take:6,orderBy:{id:'asc'},
     select: {
       id: true,

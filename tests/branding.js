@@ -71,7 +71,12 @@ export async function branding(t, { db, origin, login, staff, passwordHash, requ
     const old = await data(await upload(bytes, 'cover'));
     const media = await data(await upload(bytes, 'cover&replace=' + old.id));
     assert.equal((await fetch(origin + old.url)).status, 404);
-    assert.equal((await fetch(origin + media.url)).headers.get('content-type'), 'image/webp');
+    assert.equal((await fetch(origin + media.url)).status, 404);
+    assert.equal(
+      (await request(path + '&preview=' + media.id, { cookie })).headers.get('content-type'),
+      'image/webp'
+    );
+    assert.equal((await request(path + '&preview=' + media.id, { cookie: support })).status, 403);
     assert.equal((await fetch(origin + media.url.replace('/alpha/', '/beta/'))).status, 404);
     assert.equal(
       (await request(path.replace('alpha', 'beta'), { cookie: other, body: { action: 'delete', id: media.id } }))
@@ -96,7 +101,11 @@ export async function branding(t, { db, origin, login, staff, passwordHash, requ
         arabic: { description: '\u0645\u0637\u0639\u0645' },
       })
     );
-    await data(await upload(bytes, 'gallery'));
+    assert.equal((await fetch(origin + media.url)).status, 200);
+    const gallery = await data(await upload(bytes, 'gallery'));
+    assert.equal((await fetch(origin + gallery.url)).status, 404);
+    await data(await send({ action: 'publish', id: gallery.id }));
+    assert.equal((await fetch(origin + gallery.url)).status, 200);
     assert.ok((await db.query(`SELECT id FROM "RestaurantAuditLog" WHERE action='MEDIA_REMOVED'`)).rowCount);
   });
   await t.test(

@@ -18,9 +18,22 @@ export async function GET(request) {
     const staff = await requireRestaurantStaffAccess(request, getRestaurantSlugFromRequest(request));
     if (!['OWNER', 'MANAGER'].includes(staff.role)) throw blocked();
     const { restaurantId } = staff;
+    const preview = new URL(request.url).searchParams.get('preview');
+    if (preview) {
+      const file = await storage.read(prisma, restaurantId, preview, true);
+      if (!file || (file.purpose === 'gallery' && !staff.modules.has('GALLERY'))) throw blocked();
+      return new Response(file.content, {
+        headers: {
+          'Content-Type': 'image/webp',
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+        },
+      });
+    }
     const media = await prisma.restaurantMedia.findMany({
       where: { restaurantId, ...(!staff.modules.has('GALLERY') ? { purpose: { not: 'gallery' } } : {}) },
-      select: { purpose: true, id: true, label: true },
+      select: { published: true, purpose: true, id: true, label: true },
       orderBy: { createdAt: 'desc' },
       take: 60,
     });
@@ -38,7 +51,7 @@ export async function GET(request) {
 }
 const actions = z.union([
   z.strictObject({ action: z.literal('claim'), host: z.string().max(253) }),
-  z.strictObject({ action: z.enum(['canonical', 'revoke', 'delete']), id: z.uuid() }),
+  z.strictObject({ action: z.enum(['canonical', 'revoke', 'delete', 'publish', 'unpublish']), id: z.uuid() }),
 ]);
 async function upload(request, query) {
   const { purpose, label, replace } = z
@@ -87,18 +100,28 @@ export async function POST(request) {
     const result = await tenantWrite(staff, async (tx) => {
       await tx.$queryRaw`SELECT id FROM "RestaurantProfile" WHERE "restaurantId"=${restaurantId} FOR UPDATE`;
       let id = b.id;
+      if (['publish', 'unpublish'].includes(b.action)) {
+        if (!(await effectiveModules(tx, restaurantId)).has('GALLERY')) throw blocked();
+        const changed = await tx.restaurantMedia.updateMany({
+          where: { restaurantId, id, purpose: 'gallery' },
+          data: { published: b.action === 'publish' },
+        });
+        if (!changed.count) throw blocked();
+        await audit(tx, staff, 'GALLERY_' + b.action.toUpperCase(), id);
+        return { id };
+      }
       if (['upload', 'delete'].includes(b.action)) {
         const target = b.replace || id;
         const old = target
           ? await tx.restaurantMedia.findFirst({
               where: { id: target, restaurantId },
-              select: { purpose: true, id: true },
+              select: { published: true, purpose: true, id: true },
             })
           : null;
         if (target && (!old || (b.purpose && old.purpose !== b.purpose))) throw blocked();
         const purpose = b.purpose || old.purpose;
         if (purpose === 'gallery' && !(await effectiveModules(tx, restaurantId)).has('GALLERY')) throw blocked();
-        let published = false;
+        let published = purpose === 'gallery' && !!old?.published;
         if (old) {
           if (purpose !== 'gallery')
             published = !!(
@@ -112,9 +135,9 @@ export async function POST(request) {
         }
         if (b.action === 'upload') {
           if ((await tx.restaurantMedia.count({ where: { restaurantId } })) >= 60) throw blocked();
-          id = (await storage.put(tx, { restaurantId, purpose, label: b.label, content: b.content })).id;
+          id = (await storage.put(tx, { restaurantId, purpose, published, label: b.label, content: b.content })).id;
           await audit(tx, staff, 'MEDIA_UPLOADED', id);
-          if (published)
+          if (published && purpose !== 'gallery')
             await tx.restaurantProfile.update({
               where: { restaurantId },
               data: { [assets[purpose]]: mediaPath(restaurantSlug, id) },

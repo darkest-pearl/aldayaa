@@ -17,7 +17,7 @@ export async function menuCurrency(tx, restaurantId) {
 export async function requireMenuPrice(tx, restaurantId, price) {
   if (price === undefined) return;
   const [row] = await tx.$queryRaw`SELECT currency FROM "RestaurantProfile" WHERE "restaurantId"=${restaurantId} FOR SHARE`;
-  minor(price, row?.currency);
+  return {priceMinor:String(minor(price, row?.currency)),priceCurrency:row.currency};
 }
 
 export async function validateCurrencyChange(tx, restaurantId, next) {
@@ -29,9 +29,10 @@ export async function validateCurrencyChange(tx, restaurantId, next) {
   do {
     const items = await tx.menuItem.findMany({
       where: { restaurantId, ...(cursor ? { id: { gt: cursor } } : {}) },
-      select: { id: true, price: true }, orderBy: { id: 'asc' }, take: 100,
+      select: { id: true, price: true,priceCurrency:true }, orderBy: { id: 'asc' }, take: 100,
     });
     for (const item of items) {
+      if(item.priceCurrency && item.priceCurrency!==next) throw Object.assign(Error('Explicit repricing required'),{status:409});
       try { minor(item.price, next); }
       catch { throw Object.assign(Error('Correct incompatible menu prices before changing currency'), { status: 409 }); }
     }

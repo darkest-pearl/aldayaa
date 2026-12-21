@@ -21,6 +21,9 @@ GRANT SELECT,INSERT,UPDATE ON "RestaurantTable","PurchaseRequestLine","PurchaseI
  "CommercialCustomer","Quotation","CommercialInvite","CommercialSession","Onboarding","SecurityTicket","DeliveryJob",
  "PlatformVersion","CheckoutIntent","PaymentAttempt","RefundRequest","PaymentProviderEvent","BillingException",
  "RenewalSetup","TenantDomain" TO ald_web;
+GRANT SELECT,INSERT,UPDATE ON "TableSession" TO ald_web;
+GRANT SELECT,INSERT ON "ServiceEvent","OperationalNotice" TO ald_web;
+GRANT UPDATE(state,attempts,"nextAttempt") ON "OperationalNotice" TO ald_web;
 GRANT SELECT,INSERT ON "OrderRecipeConsumption","RestaurantAuditLog","InventoryMovement","CommercialAudit",
  "QuoteRevision","Agreement","Activation","SubscriptionRevision","SubscriptionEvent" TO ald_web;
 GRANT SELECT,UPDATE ON "Subscription","RenewalCollection" TO ald_web;

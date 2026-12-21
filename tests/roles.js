@@ -31,6 +31,12 @@ export async function roles(db) {
   ]) {
     await db.query('SET ROLE ald_' + role);
     await db.query(read);
+    if(role==='web'){
+      await db.query('SELECT id FROM "OperationalNotice" FOR UPDATE SKIP LOCKED');
+      await assert.rejects(db.query('DELETE FROM "ServiceEvent"'),{code:'42501'});
+    }
+    if(['delivery','billing'].includes(role))
+      await assert.rejects(db.query('SELECT id FROM "OperationalNotice"'),{code:'42501'});
     await assert.rejects(db.query(deny), { code: '42501' });
     await assert.rejects(db.query('CREATE TABLE public.unexpected(id int)'), { code: '42501' });
     await db.query('RESET ROLE');

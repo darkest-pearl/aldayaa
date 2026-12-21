@@ -46,6 +46,8 @@ export default function BrandStudio({ slug, profile: p, update, owner }) {
       wait(false);
     }
   }
+  const preview = (url) =>
+    url.startsWith('/api/media/') ? base + '&preview=' + encodeURIComponent(url.split('/').at(-1)) : url;
   const cover = p.coverUrl && brandImage(p.coverUrl) ? p.coverUrl : null;
   return (
     <section className="space-y-4 rounded-2xl border bg-white p-5">
@@ -59,11 +61,13 @@ export default function BrandStudio({ slug, profile: p, update, owner }) {
         className="relative isolate overflow-hidden rounded-xl p-6 text-white"
         style={{ backgroundColor: palette(p.secondaryColor, '#143a31'), fontFamily: fonts[p.typography] }}
       >
-        {cover && <Image unoptimized fill className="absolute -z-10 object-cover opacity-40" alt="" src={cover} />}
+        {cover && (
+          <Image unoptimized fill className="absolute -z-10 object-cover opacity-40" alt="" src={preview(cover)} />
+        )}
         <p className="text-xs uppercase tracking-widest">Preview</p>
         <div className="mt-8 flex items-center gap-3">
           {p.logoUrl && brandImage(p.logoUrl) && (
-            <Image unoptimized width={52} height={52} className="rounded-full" src={p.logoUrl} alt="" />
+            <Image unoptimized width={52} height={52} className="rounded-full" src={preview(p.logoUrl)} alt="" />
           )}
           <strong className="text-3xl">{p.restaurantName}</strong>
         </div>
@@ -144,7 +148,8 @@ export default function BrandStudio({ slug, profile: p, update, owner }) {
         </button>
       </form>
       <p className="text-sm">
-        Publish the profile below to use your selections. Gallery uploads and deletions take effect immediately.
+        Publish the profile below to use your selections. Publish gallery images individually. Replacing or deleting
+        a published image takes effect immediately.
       </p>
       <div className="flex flex-wrap gap-3">
         {info?.media.map((m) => (
@@ -152,7 +157,7 @@ export default function BrandStudio({ slug, profile: p, update, owner }) {
             <Image
               unoptimized
               alt={m.label}
-              src={mediaPath(slug, m.id)}
+              src={preview(mediaPath(slug, m.id))}
               width={128}
               height={80}
               className="h-20 rounded-lg object-cover"
@@ -160,6 +165,16 @@ export default function BrandStudio({ slug, profile: p, update, owner }) {
             <p className="break-words text-sm">
               {m.purpose} / {m.label}
             </p>
+            <span>{m.published ? 'Published' : 'Draft'} </span>
+            {m.purpose === 'gallery' && (
+              <button
+                className="me-3 underline"
+                disabled={busy}
+                onClick={() => act({ id: m.id, action: m.published ? 'unpublish' : 'publish' })}
+              >
+                {m.published ? 'Unpublish' : 'Publish'}
+              </button>
+            )}
             {m.purpose !== 'gallery' && (
               <button className="me-3 underline" onClick={() => update(assets[m.purpose], mediaPath(slug, m.id))}>
                 Use

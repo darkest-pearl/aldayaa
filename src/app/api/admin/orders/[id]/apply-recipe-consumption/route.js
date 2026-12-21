@@ -1,3 +1,4 @@
+import {lockedTicket,consume} from '../../../../../../lib/ticket-stock';
 import { lockDemoWrite } from '../../../../../../lib/demo-write';
 import { demoDenied } from '../../../../../../lib/entitlements';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
@@ -116,6 +117,14 @@ export async function POST(request, { params: pendingParams }) {
       return failure('Order not found', 404);
     }
 
+    if(order.totalMinor!=null){
+      const result=await prisma.$transaction(async tx=>{
+        await lockDemoWrite(tx,request,'RECIPE_CONSUMPTION');
+        const ticket=await lockedTicket(tx,'demo-restaurant',params.id);
+        return consume(tx,{...admin,restaurantId:'demo-restaurant',demo:true},ticket,'MANUAL',parsed.data.notes);
+      });
+      return result.shortage?failure('Stock shortage',409):success(result);
+    }
     const consumption = calculateRecipeConsumptionForOrder(order);
 
     if (consumption.hasMissingMappings) {

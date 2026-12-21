@@ -6,19 +6,29 @@ import { operationAllowed, blocked } from './module-policy';
 export async function lockTenantWrite(tx, staff) {
   const [restaurant] = await tx.$queryRaw`SELECT id, slug, status FROM "Restaurant"
     WHERE id = ${staff.restaurantId} FOR SHARE`;
-  const [user] = await tx.$queryRaw`SELECT role, email, "sessionVersion", "isActive" FROM "RestaurantUser"
+  const [user] =
+    await tx.$queryRaw`SELECT role, permissions, email, "sessionVersion", "isActive" FROM "RestaurantUser"
     WHERE id = ${staff.id} AND "restaurantId" = ${staff.restaurantId} FOR SHARE`;
-  if (restaurant?.status !== 'ACTIVE' || restaurant.slug !== staff.restaurantSlug ||
-      !user?.isActive || user.sessionVersion !== staff.sessionVersion || user.role !== staff.role ||
-      user.email.toLowerCase() !== staff.email || !['OWNER', 'MANAGER'].includes(user.role)) {
+  if (
+    restaurant?.status !== 'ACTIVE' ||
+    restaurant.slug !== staff.restaurantSlug ||
+    !user?.isActive ||
+    user.sessionVersion !== staff.sessionVersion ||
+    user.role !== staff.role ||
+    user.email.toLowerCase() !== staff.email ||
+    !['OWNER', 'MANAGER', 'OPERATOR'].includes(user.role)
+  ) {
     throw Object.assign(new Error('Access changed'), { code: 'FORBIDDEN' });
   }
+  if (staff.operation === 'service')
+    await tx.$queryRaw`SELECT id FROM "RestaurantProfile" WHERE "restaurantId"=${staff.restaurantId} FOR SHARE`;
   const modules = await effectiveModules(tx, staff.restaurantId);
-  if (!operationAllowed(staff.operation, modules, user.role, true)) throw blocked();
+  if (!operationAllowed(staff.operation, modules, user.role, true, user.permissions)) throw blocked();
+  return modules;
 }
 
 export function tenantWrite(staff, apply) {
-  return prisma.$transaction(async tx => {
+  return prisma.$transaction(async (tx) => {
     await lockTenantWrite(tx, staff);
     return apply(tx);
   });

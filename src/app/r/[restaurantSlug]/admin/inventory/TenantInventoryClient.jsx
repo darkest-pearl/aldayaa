@@ -35,7 +35,7 @@ const movementTypes = Object.values(INVENTORY_MOVEMENT_TYPES);
 const unitOptions = getInventoryUnitOptions();
 
 function canWrite(role) {
-  return role === 'OWNER' || role === 'MANAGER';
+  return role === 'OWNER' || role === 'MANAGER' || role==='OPERATOR';
 }
 
 async function apiRequest(url, options = {}) {

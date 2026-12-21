@@ -17,7 +17,7 @@ export function isValidReservationStatus(status) {
   return RESERVATION_STATUSES.includes(status);
 }
 
-export function formatReservationDateOnly(dateValue) {
+export function formatReservationDateOnly(dateValue,zone=RESTAURANT_TIME_ZONE) {
   if (!dateValue) return null;
   if (typeof dateValue === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
     return dateValue;
@@ -27,7 +27,7 @@ export function formatReservationDateOnly(dateValue) {
   if (Number.isNaN(date.getTime())) return null;
 
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: RESTAURANT_TIME_ZONE,
+    timeZone: zone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -48,7 +48,7 @@ export function normalizeReservation(reservation = {}) {
     name: reservation.name,
     phone: reservation.phone,
     email: reservation.email || '',
-    date: formatReservationDateOnly(reservation.date),
+    date: formatReservationDateOnly(reservation.date,reservation.bookingZone),
     time: reservation.time,
     guests: reservation.guests,
     specialRequests: reservation.specialRequests || '',

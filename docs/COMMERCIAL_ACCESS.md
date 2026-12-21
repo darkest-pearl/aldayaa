@@ -30,7 +30,7 @@ The stable keys come from [FEATURE_KEYS](../src/lib/features.js). Migration 30 s
 | INSIGHTS | KITCHEN_QUEUE, RECIPE_CONSUMPTION, INVOICE_TRACKING, RESERVATIONS, TABLE_QR_ORDERING | Combined operations dashboard and reports |
 | ANNOUNCEMENTS | WEBSITE | Demo banner and editor only |
 | CONTACT_WHATSAPP | WEBSITE | Demo contact and messaging actions only |
-| WAITER_ASSISTED_ORDERING | MENU | Demo staff order entry and limited active table lookup only |
+| WAITER_ASSISTED_ORDERING | TABLE_QR_ORDERING | [Table and counter order entry](RESTAURANT_OPERATIONS.md) with operational permissions |
 
 CASH_RECONCILIATION, TAX_REPORTS, EMPLOYEE_MANAGEMENT, ATTENDANCE, PAYROLL and AI_ORDERING are PLANNED and excluded from grants and sales. RETIRED is reserved for withdrawal. Before changing a dependency or retiring a module, review affected grants and offers and publish a consistent replacement graph in a reviewed migration. Do not rewrite historical versions.
 
