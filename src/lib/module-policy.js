@@ -90,13 +90,23 @@ const sections = {
   RESERVATIONS: 'RESERVATIONS',
   REPORTS: 'INSIGHTS',
   MENU: 'MENU',
+  DRAWER: 'CASH_RECONCILIATION',
+  PROCUREMENT: 'SUPPLIER_REQUESTS',
+  STOCK: 'INVENTORY',
+  NOTICES: 'WEBSITE',
+  BULLETIN: 'WEBSITE',
 };
 export function sectionsFor(modules, role, assigned = []) {
   const manager = ['OWNER', 'MANAGER'].includes(role);
   return Object.keys(sections).filter(
     (key) =>
       modules.has(sections[key]) &&
-      (manager || (role === 'OPERATOR' && assigned.includes(key) && permissions.includes(key))) &&
+      (manager ||
+        (role === 'OPERATOR' &&
+          assigned.includes({ DRAWER: 'CASHIER', STOCK: 'INVENTORY' }[key] || key) &&
+          (permissions.includes(key) || ['DRAWER', 'STOCK'].includes(key)))) &&
+      (key !== 'NOTICES' || modules.has('RESERVATIONS') || modules.has('ONLINE_ORDERING')) &&
+      (key !== 'BULLETIN' || modules.has('ANNOUNCEMENTS') || modules.has('CONTACT_WHATSAPP')) &&
       (key !== 'TABLES' || !modules.has('WAITER_ASSISTED_ORDERING')) &&
       (key !== 'WAITER' || (modules.has('ONLINE_ORDERING') && modules.has('TABLE_QR_ORDERING')))
   );

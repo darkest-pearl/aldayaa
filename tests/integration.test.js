@@ -232,7 +232,7 @@ test('isolated production build', async (t) => {
     await db.query(`INSERT INTO "InventoryItem" (id,name,unit,"currentStock","updatedAt","restaurantId")
       VALUES ('stock','Stock','kg',1,now(),'a')`);
     const cookie = await login(staff);
-    const body = { restaurantSlug: 'alpha', type: 'STOCK_OUT', quantity: 1, itemId: 'stock' };
+    const body = { restaurantSlug: 'alpha', type: 'STOCK_OUT', reason:'Fixture withdrawal', quantity: 1, itemId: 'stock' };
     const results = await Promise.all([1, 2].map(() =>
       request('restaurant-admin/inventory/movements', { cookie, body })));
     assert.equal(results.filter(r => r.ok).length, 1);

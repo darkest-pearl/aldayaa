@@ -28,11 +28,12 @@ The stable keys come from [FEATURE_KEYS](../src/lib/features.js). Migration 30 s
 | SUPPLIER_REQUESTS | INVENTORY | Suppliers, procurement requests and receipt into stock |
 | INVOICE_TRACKING | SUPPLIER_REQUESTS | Vendor invoices and recording manual payments |
 | INSIGHTS | KITCHEN_QUEUE, RECIPE_CONSUMPTION, INVOICE_TRACKING, RESERVATIONS, TABLE_QR_ORDERING | Combined operations dashboard and reports |
-| ANNOUNCEMENTS | WEBSITE | Demo banner and editor only |
-| CONTACT_WHATSAPP | WEBSITE | Demo contact and messaging actions only |
+| CASH_RECONCILIATION | ONLINE_ORDERING | Cashier shifts, approved corrections and reconciliation |
+| ANNOUNCEMENTS | WEBSITE | Bilingual tenant banner and publishing controls |
+| CONTACT_WHATSAPP | WEBSITE | Customer-initiated WhatsApp contact link |
 | WAITER_ASSISTED_ORDERING | TABLE_QR_ORDERING | [Table and counter order entry](RESTAURANT_OPERATIONS.md) with operational permissions |
 
-CASH_RECONCILIATION, TAX_REPORTS, EMPLOYEE_MANAGEMENT, ATTENDANCE, PAYROLL and AI_ORDERING are PLANNED and excluded from grants and sales. RETIRED is reserved for withdrawal. Before changing a dependency or retiring a module, review affected grants and offers and publish a consistent replacement graph in a reviewed migration. Do not rewrite historical versions.
+TAX_REPORTS, EMPLOYEE_MANAGEMENT, ATTENDANCE, PAYROLL and AI_ORDERING are PLANNED and excluded from grants and sales. RETIRED is reserved for withdrawal. Before changing a dependency or retiring a module, review affected grants and offers and publish a consistent replacement graph in a reviewed migration. Do not rewrite historical versions.
 
 Product review should confirm the base package, combined reports requiring all contributing modules, kitchen order sources, whether recipe configuration should become separate, demo-only capabilities, SUPPORT and PAUSED scope, trial limits and grace periods. Approve any new policy before rollout.
 
@@ -72,7 +73,7 @@ Apply [migration 30](../prisma/migrations/20261217010000_commercial_access/migra
 
 Migration 31 adds nullable Order.currency. New orders snapshot the restaurant currency and validate line extensions in minor units. Older orders stay in volume counts and appear in the unknown count, outside monetary aggregates. Order values include cancelled records and do not measure collected revenue. Invoice and payment reports group by stored currency and aggregate decimal values in PostgreSQL. Dashboard recorded payments add minor units separately by payment currency. No conversion or historical rewrite occurs.
 
-INSIGHTS retains its existing full dependency graph. Gallery counts additionally require GALLERY. For a future modular report, first split each query and response projection into individually authorized sections. Require INSIGHTS and the full source module closure per section before querying. Omit unauthorized rows, totals, counts, exports and empty cards. Add subset and revocation tests, review existing agreements and approve migration of dependency rules before relaxing any prerequisite. No automatic access expansion is authorized.
+INSIGHTS retains its existing full dependency graph. Gallery counts additionally require GALLERY. Batch 85 adds independent operational summaries within STOCK (INVENTORY), PROCUREMENT (SUPPLIER_REQUESTS), manager invoice comparisons (also INVOICE_TRACKING), and DRAWER (CASH_RECONCILIATION). These projections do not require unrelated QR or booking data. The cross-module INSIGHTS dashboard remains unchanged. No package, signed quotation, agreement, grant or preference is rewritten. Catalog availability never creates tenant access.
 
 ## Batch 79 integration
 

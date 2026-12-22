@@ -110,7 +110,7 @@ export const FEATURE_DEFINITIONS = Object.freeze([
   {
     key: FEATURE_KEYS.CASH_RECONCILIATION,
     label: 'Cash reconciliation',
-    description: 'Future cashier closing and cash reconciliation module.',
+    description: 'Drawer shifts, net collections and management reconciliation.',
     category: 'Finance',
   },
   {

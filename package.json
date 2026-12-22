@@ -7,6 +7,7 @@
     "node": ">=24.24.0 <25"
   },
   "scripts": {
+    "notices": "node scripts/notices.js",
     "delivery": "node scripts/deliver.js",
     "dev": "next dev",
     "build": "next build",

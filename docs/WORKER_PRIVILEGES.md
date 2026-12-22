@@ -23,3 +23,9 @@ tests/roles.js verifies representative reads and denials under SET ROLE and runs
 ## Restaurant service
 
 After the Batch 84 migration reapply scripts/roles.sql. ald_web may read, insert and update TableSession, append and read ServiceEvent, and insert and read OperationalNotice with updates limited to state, attempts and nextAttempt. A manager or owner runs the bounded simulation under the same tenant and staff locks as a service action. No external worker is registered. ald_delivery and ald_billing receive no grant on these tables. Never reuse invitation keys or subscription credentials for diner delivery. Before enabling a separate worker, prove tenant and recipient checks, cancellation suppression, bounded retry and deduplication with synthetic destinations. Compare all three tables on backup restoration.
+
+## Restaurant queue
+
+Bootstrap ald_notice before applying roles.sql. Give the scheduler a separate non-owner login with only membership in ald_notice. Select that role on every connection and require UTC sessions. Run `npm run notices` with NOTICE_DATABASE_URL and the dedicated identity material described in [restaurant communications](RESTAURANT_COMMUNICATIONS.md). Never supply commercial delivery keys, invitation access, billing tokens or owner database credentials. Only LOCAL simulation is available. Sandbox grants requiring the payment boundary fail closed outside that boundary. Use the authenticated tenant Process queue action for those isolated rehearsals.
+
+The group reads notice state, consent digests and limited identity, eligibility, resource and policy fields. Updates are limited to job progression columns. It cannot read invitations, billing attempts, financial or receiving evidence. The bounded expire_notices function has a fixed search path and no public execute privilege. Cash, receiving and inventory changes stay in authenticated web transactions. No unattended financial writer exists.

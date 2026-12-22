@@ -3262,7 +3262,7 @@ function checkTenantSupplierPurchaseRequestFoundation() {
   assertIncludes(requestItemRoute, 'existing.status === PURCHASE_REQUEST_STATUSES.RECEIVED', 'Tenant purchase request generic PUT detects received existing requests');
   assertIncludes(requestItemRoute, 'Received purchase requests cannot change status', 'Tenant purchase request generic PUT rejects status changes away from received');
   assertIncludes(requestItemRoute, 'const updateWhere = { id: params.id, restaurantId: staff.restaurantId }', 'Tenant purchase request generic PUT builds scoped update where');
-  assertIncludes(requestItemRoute, 'updateWhere.status = { not: PURCHASE_REQUEST_STATUSES.RECEIVED }', 'Tenant purchase request generic PUT write guards status changes against received rows');
+  assertIncludes(requestItemRoute, "updateWhere.status=\x27DRAFT\x27", 'Tenant purchase request generic PUT write guards status changes against received rows');
   assertIncludes(requestItemRoute, 'const current = await prisma.purchaseRequest.findFirst', 'Tenant purchase request generic PUT re-reads failed scoped updates');
   assertIncludes(requestItemRoute, 'current?.status === PURCHASE_REQUEST_STATUSES.RECEIVED && requestedStatus !== undefined', 'Tenant purchase request generic PUT reports received race clearly');
   assertNotIncludes(purchaseApiSource, 'prisma.purchaseRequest.update({', 'Tenant purchase request APIs must not mutate by id only');
@@ -3347,29 +3347,16 @@ function checkTenantPurchaseReceivingStockIntake() {
 
   assertIncludes(receiveRoute, 'const receivePurchaseRequestSchema = z.object', 'Tenant receive API validates restaurantSlug payload');
   assertIncludes(receiveRoute, 'requireRestaurantStaffAccess(request, parsed.data.restaurantSlug, { write: true })', 'Tenant receive API requires OWNER/MANAGER');
-  assertIncludes(receiveRoute, 'where: { id: params.id, restaurantId: staff.restaurantId }', 'Tenant receive API scopes request by restaurantId');
-  assertIncludes(receiveRoute, 'lines: {', 'Tenant receive API includes purchase request lines');
-  assertNotIncludes(receiveRoute, 'lines: {\n            where: { restaurantId: staff.restaurantId }', 'Tenant receive API must not filter lines before tenant ownership validation');
-  assertIncludes(receiveRoute, 'purchaseRequest.lines.every((line) => line.restaurantId === staff.restaurantId)', 'Tenant receive API validates every line tenant ownership');
-  assertIncludes(receiveRoute, 'PURCHASE_REQUEST_STATUSES.CANCELLED', 'Tenant receive API rejects cancelled purchase requests');
-  assertIncludes(receiveRoute, 'PURCHASE_REQUEST_STATUSES.RECEIVED', 'Tenant receive API rejects already received purchase requests');
-  assertIncludes(receiveRoute, 'purchaseRequest.lines.length === 0', 'Tenant receive API rejects requests without lines');
-  assertIncludes(receiveRoute, 'prisma.$transaction(async (tx) =>', 'Tenant receive API uses a Prisma transaction');
-  assertIncludes(receiveRoute, 'tx.inventoryItem.findMany', 'Tenant receive API validates inventory items before stock intake');
-  assertIncludes(receiveRoute, 'restaurantId: staff.restaurantId', 'Tenant receive API stamps tenant restaurantId');
-  assertIncludes(receiveRoute, 'tx.inventoryItem.updateMany', 'Tenant receive API mutates inventory with scoped updateMany');
-  assertIncludes(receiveRoute, 'currentStock: { increment: quantity }', 'Tenant receive API increments stock from received quantities');
-  assertIncludes(receiveRoute, 'updated.count !== 1', 'Tenant receive API checks scoped inventory update count');
-  assertIncludes(receiveRoute, 'tx.inventoryMovement.create', 'Tenant receive API creates inventory movements');
-  assertIncludes(receiveRoute, 'type: INVENTORY_MOVEMENT_TYPES.STOCK_IN', 'Tenant receive API uses stock-in movement type');
-  assertIncludes(receiveRoute, 'source: PURCHASE_REQUEST_RECEIVE_SOURCE', 'Tenant receive API records purchase receiving source');
-  assertIncludes(receiveRoute, 'Purchase request ${purchaseRequest.reference} received', 'Tenant receive API records purchase request reference in movement reason');
-  assertIncludes(receiveRoute, 'createdByAdminId: staff.id', 'Tenant receive API records staff id on movements');
-  assertIncludes(receiveRoute, 'createdByAdminEmail: staff.email', 'Tenant receive API records staff email on movements');
-  assertIncludes(receiveRoute, 'tx.purchaseRequest.updateMany', 'Tenant receive API marks request received with scoped updateMany');
-  assertIncludes(receiveRoute, 'status: PURCHASE_REQUEST_STATUSES.RECEIVED', 'Tenant receive API updates request status to received');
-  assertIncludes(receiveRoute, 'requestUpdated.count !== 1', 'Tenant receive API checks scoped request update count');
-  assert((purchaseRequestApiSource.match(/data:\s*{\s*status:\s*PURCHASE_REQUEST_STATUSES\.RECEIVED/g) || []).length === 1, 'Tenant receive API must be the only purchase request API path that writes RECEIVED status');
+  const supply=read('src/lib/supply.js');
+  assertIncludes(receiveRoute,'receiveAll(tx,staff,params.id)','Full receiving delegates to the locked receipt service');
+  assertIncludes(receiveRoute,'prisma.$transaction','Atomic full delivery');
+  const compact=supply.replace(/\s/g,'');
+  for(const guard of ['lockedRequest(tx,restaurantId,id)','WHERE"restaurantId"=${restaurantId}ANDid=${id}FORUPDATE',
+    "['ORDERED','PARTIAL'].includes(r.status)",'!req.lines.length','lockedItem(tx,restaurantId,line.inventoryItemId)','total+damaged>digits(line.orderedMicros)',
+    'tx.inventoryItem.update({where:{restaurantId,id:item.id}', 'currentStock:stock(after)','tx.inventoryMovement.create','STOCK_IN','RECEIPT',
+    'createdByAdminId:staff.id','createdByAdminEmail:staff.email','tx.goodsReceipt.create','r.lines.every','tx.purchaseRequest.update({where:{restaurantId,id:requestId}'])
+    assertIncludes(compact,guard,'Locked, scoped receipt integrity');
+  assert(!/data:\s*{\s*status:\s*PURCHASE_REQUEST_STATUSES\.RECEIVED/.test(purchaseRequestApiSource),'Generic APIs cannot mark received');
   assertIncludes(receiveRoute, 'normalizePurchaseRequest(receivedPurchaseRequest)', 'Tenant receive API returns normalized request');
   assertIncludes(receiveRoute, 'normalizeInventoryMovement', 'Tenant receive API returns normalized movement data');
   assertIncludes(receiveRoute, 'normalizeInventoryItem', 'Tenant receive API returns normalized updated inventory data');
@@ -3389,7 +3376,7 @@ function checkTenantPurchaseReceivingStockIntake() {
   assertNotIncludes(receiveRoute, 'analytics', 'Tenant receive API must not add analytics logic');
 
   assertIncludes(requestsClient, 'const [receivingId, setReceivingId]', 'Tenant purchase requests UI tracks receiving state');
-  assertIncludes(requestsClient, 'const transitionStatusOptions = statusOptions.filter((status) => status.value !== PURCHASE_REQUEST_STATUSES.RECEIVED)', 'Tenant purchase requests UI removes received from normal status transitions');
+  assertIncludes(requestsClient, "const transitionStatusOptions = statusOptions.filter((status) => ['DRAFT','REQUESTED'].includes(status.value))", 'Tenant purchase requests UI removes received from normal status transitions');
   assert((requestsClient.match(/transitionStatusOptions\.map/g) || []).length >= 2, 'Tenant purchase requests UI uses transition options for create/edit and status dropdowns');
   assertIncludes(requestsClient, 'function canReceiveRequest(request)', 'Tenant purchase requests UI gates receive action');
   assertIncludes(requestsClient, 'function canEditRequest(request)', 'Tenant purchase requests UI gates edits for received requests');
@@ -3404,7 +3391,7 @@ function checkTenantPurchaseReceivingStockIntake() {
   assertIncludes(requestsClient, 'Stock received', 'Tenant purchase requests UI shows already received state');
   assertIncludes(requestsClient, 'Receiving stock increases inventory and records inventory movements', 'Tenant purchase requests UI explains stock intake effect');
   assertIncludes(requestsClient, 'No invoice, payment, supplier sending, email, or WhatsApp workflow is connected', 'Tenant purchase requests UI preserves automation boundary');
-  assertIncludes(requestsPage, 'Receiving uses full purchase request lines only', 'Tenant purchase requests page documents full receiving only');
+  assertIncludes(requestsPage, 'Use Service for approval and partial receiving', 'Tenant purchase requests page documents full and partial receiving');
   assertIncludes(tenantAdmin, 'receivedRequests', 'Tenant admin dashboard includes received purchase request counter');
   assertIncludes(tenantAdmin, 'Manual receiving increases stock and creates movement history', 'Tenant admin dashboard documents receiving effect');
   assertNotIncludes(receiveUiSource, 'sendToVendor', 'Tenant purchase receiving UI must not add send-to-vendor action');

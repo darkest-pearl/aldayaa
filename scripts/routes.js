@@ -123,6 +123,7 @@ if (process.argv.includes('--build')) {
 }
 
 function capability(path, access) {
+  if(path==='/api/notification-preferences')return 'ONLINE_ORDERING or RESERVATIONS with reference and phone';
   if(path.startsWith('/api/media/'))return 'WEBSITE, GALLERY for gallery uploads';
   const staff = path.match(/^\/(?:api\/restaurant-admin|r\/\[restaurantSlug\]\/admin)(?:\/([^/]+))?/);
   if (staff) {

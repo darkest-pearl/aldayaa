@@ -99,3 +99,7 @@ Require the [contract rehearsal](PAYMENT_INTEGRATION_81.md#verification-and-rele
 ## Restaurant operations gate
 
 Run [local acceptance](LOCAL_ACCEPTANCE.md) against the ordered SQL and production build. Require independent permission and grant denial, revoked sessions, tenant-safe draft images, exact snapshots and historical review, retry-safe placement, one session per table, serialized kitchen and stock updates, no stock restoration on cancel, capacity races and separate currency totals. Confirm no real delivery or diner processor access. Compare queued consent and cancellation results. Review [policy defaults](RESTAURANT_OPERATIONS.md) with the operator, test physical QR print and rotation, large menus, staffing, data retention, time zones, low stock, correction approvals and backup restoration before rollout. All prior hosted acceptance gates remain open.
+
+## Batch 85
+
+Require the disposable [owner walkthrough](LOCAL_ACCEPTANCE.md), browser access to all three administrator areas, concurrent cash approvals and closing, partial receipt and return bounds, consent withdrawal and worker failure recovery. Compare generated inventory with the build. Reapply roles and verify denied access in a restored isolated target. Confirm no new deployment and unchanged production ref. Obtain separate approval for hosted PostgreSQL with trusted ingress, TLS and pooling, external backup restore, Stripe sandbox, communications provider and destination proof, retention, merchant and business terms. Local results do not waive these gates.

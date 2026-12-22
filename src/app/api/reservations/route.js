@@ -1,3 +1,4 @@
+import {preference} from '../../../lib/operational-notices';
 import {reserve,changeBooking} from '../../../lib/booking';
 import { demoWrite } from '../../../lib/demo-write';
 import { demoDenied } from '../../../lib/entitlements';
@@ -20,7 +21,7 @@ const createSchema = z.object({
   name: z.string().trim().min(2).max(160),
   phone: z.string().trim().min(4).max(60),
   email: z.string().email().max(254).optional().nullable(),
-  consent:z.boolean().optional(),locale:z.enum(['en','ar']).optional(),
+  preference:preference.optional(),consent:z.boolean().optional(),locale:z.enum(['en','ar']).optional(),
   date: z.iso.date(),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   guests: z.number().int().min(1).max(1000),

@@ -1,3 +1,4 @@
+import {enqueueNotice} from '../../../../lib/operational-notices';
 import { publicWrite } from '../../../../lib/entitlements';
 import { readBody } from '../../../../lib/request-policy';
 export const dynamic = "force-dynamic";
@@ -33,10 +34,14 @@ export async function POST(request) {
       return failure('Order already in progress', 400);
     if (minutesSincePlaced > 30) return failure('Orders can only be canceled within 30 minutes', 400);
 
-    const updated = await publicWrite('demo-restaurant', 'ONLINE_ORDERING', (prisma) => prisma.order.updateMany({
+    const updated = await publicWrite('demo-restaurant', 'ONLINE_ORDERING', async (prisma)=>{
+ const changed=await prisma.order.updateMany({
       where: withDemoRestaurantWhere({ ...proof.data, id: order.id, status: order.status, paidOnline: order.paidOnline }),
       data: { status: 'CANCELLED',version:{increment:1},finishedAt:new Date() },
-    }));
+    });
+ if(changed.count)await enqueueNotice(prisma,await prisma.order.findFirstOrThrow({where:{id:order.id,restaurantId:'demo-restaurant'}}),'ORDER_CANCELLED');
+ return changed;
+ });
 
     if (updated.count !== 1) return failure('Order not found', 404);
 

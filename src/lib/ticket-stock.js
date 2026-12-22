@@ -7,7 +7,7 @@ export function evidence(tx, staff, kind, data = {}) {
     data: { restaurantId: staff.restaurantId, actorId: staff.demo ? null : staff.id, kind, ...data },
   });
 }
-function units(value) {
+export function units(value) {
   // Tolerate only binary tails from historical Float arithmetic, never round a seventh decimal.
   const scaled = Math.round(value * 1000000) / 1000000;
   const raw = String(Math.abs(value - scaled) <= Number.EPSILON * Math.abs(value) * 2 ? scaled : value);
@@ -15,7 +15,7 @@ function units(value) {
   const [a, b = ''] = raw.split('.');
   return BigInt(a + b.padEnd(6, '0'));
 }
-function stock(value) {
+export function stock(value) {
   const result = Number(value) / 1000000;
   if (units(result) !== value) conflict('Review stock precision');
   return result;
@@ -73,7 +73,16 @@ export async function consume(tx, staff, order, mode, reason) {
   for (const line of lines) {
     const [item] =
       await tx.$queryRaw`SELECT id,unit,"currentStock","isActive" FROM "InventoryItem" WHERE "restaurantId"=${restaurantId} AND id=${line.id} FOR UPDATE`;
-    const need = BigInt(line.micros);
+    let need = BigInt(line.micros);
+    if (reverse) {
+      const used = await tx.inventoryMovement.aggregate({
+        where: { restaurantId, orderId, itemId: line.id, disposition: 'REUSE' },
+        _sum: { quantityMicros: true },
+      });
+      need -= BigInt(String(used._sum.quantityMicros ?? 0));
+      if (need < 0n) conflict('Review returns');
+      if (!need) continue;
+    }
     if (!item?.isActive || line.unit !== item.unit || (!reverse && units(item.currentStock) < need)) {
       await evidence(tx, staff, 'SHORTAGE', { orderId, subject: line.id });
       if (mode === 'AUTO' && reason && ['OWNER', 'MANAGER'].includes(staff.role) && !staff.demo) {
@@ -116,6 +125,11 @@ export async function consume(tx, staff, order, mode, reason) {
           itemId: p.itemId,
           type: reverse ? 'STOCK_IN' : 'STOCK_OUT',
           quantity: p.quantity,
+          orderId,
+          quantityMicros: String(units(p.quantity)),
+          disposition: reverse ? 'REUSE' : 'CONSUME',
+          afterMicros: String(units(p.currentStock)),
+          beforeMicros: String(units(p.currentStock) + (reverse ? -1n : 1n) * units(p.quantity)),
           source: reverse ? 'RECIPE_RETURN' : 'ORDER_RECIPE_CONSUMPTION',
           reason: order.reference,
           createdByAdminId: staff.id,

@@ -132,3 +132,7 @@ See the [financial response procedures](PAYMENT_INTEGRATION_81.md#intake-and-ope
 - Scoped operators have no implicit grants. Session version changes, actor locks and per-section checks cover the new actions. Ticket proofs additionally require the customer source. Read-only support retains prior scope.
 - The migration preserves old prices and adds exact snapshots, unique keys, immutable evidence, tenant foreign keys, one open session per table and booking serialization. Reconcile unknown amounts separately. Audit override reasons and limit free text to operational details.
 - Synthetic notices are separate from platform invitations. Live delivery, manual correction authorization, real card processing, large queue testing and hosted privilege verification remain open. See [operational controls](RESTAURANT_OPERATIONS.md).
+
+## Batch 85
+
+Mitigated duplicate order retries in supported clients, unapproved stock intake, mutable drawer corrections and cross-channel digest reuse. Composite tenant keys, lease fencing and scoped permission tests cover the new records. A missing notification verification key is reviewable. Contact links and recorded terminal payments carry no provider verification. Keep production isolated. Outstanding risks include legacy unkeyed requests, historical Float precision, external recipient ownership, provider timeout evidence, operational key rotation and hosted backup restoration. Follow the three operational runbooks before enabling any external service.

@@ -26,11 +26,16 @@ export async function roles(db) {
     ['web', 'SELECT id FROM "Restaurant"', 'INSERT INTO "PaymentBarrier"(id) VALUES (NULL)'],
     ['monitor', 'SELECT * FROM "OperationalHealth"', 'SELECT email FROM "RestaurantUser"'],
     ['delivery', 'SELECT public.expire_operational_rows()', 'DELETE FROM "CommercialSession"'],
+    ['notice','SELECT public.expire_notices()', 'SELECT * FROM "CommercialInvite"'],
     ['billing', 'SELECT id FROM "VerifiedPayment" FOR UPDATE', 'SELECT "passwordHash" FROM "RestaurantUser"'],
     ['backup', 'SELECT id FROM "Subscription"', 'DELETE FROM "Restaurant"'],
   ]) {
     await db.query('SET ROLE ald_' + role);
     await db.query(read);
+    if(role==='notice'){
+      await db.query('SELECT id FROM "OperationalNotice" FOR UPDATE SKIP LOCKED');
+      for(const table of ['DeliveryJob','CommercialSession','ServiceEvent','GoodsReceipt','PaymentAttempt'])await assert.rejects(db.query('SELECT * FROM "'+table+'"'),{code:'42501'});
+    }
     if(role==='web'){
       await db.query('SELECT id FROM "OperationalNotice" FOR UPDATE SKIP LOCKED');
       await assert.rejects(db.query('DELETE FROM "ServiceEvent"'),{code:'42501'});

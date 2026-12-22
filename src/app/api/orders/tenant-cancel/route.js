@@ -1,3 +1,4 @@
+import {enqueueNotice} from '../../../../lib/operational-notices';
 import { renderModules, publicWrite } from '../../../../lib/entitlements';
 import { publicRestaurant } from '../../../../lib/tenant-policy';
 import { readBody } from '../../../../lib/request-policy';
@@ -123,10 +124,14 @@ export async function POST(request) {
     }
     if (minutesSincePlaced > 30) return failure('Orders can only be canceled within 30 minutes', 400);
 
-    const updated = await publicWrite(context.restaurantId, 'ONLINE_ORDERING', (prisma) => prisma.order.updateMany({
+    const updated = await publicWrite(context.restaurantId, 'ONLINE_ORDERING', async (prisma)=>{
+ const changed=await prisma.order.updateMany({
       where: { id: order.id, restaurantId: context.restaurantId, status: order.status },
       data: { status: 'CANCELLED',version:{increment:1},finishedAt:new Date() },
-    }));
+    });
+ if(changed.count)await enqueueNotice(prisma,await prisma.order.findFirstOrThrow({where:{id:order.id,restaurantId:context.restaurantId}}),'ORDER_CANCELLED');
+ return changed;
+ });
 
     if (updated.count !== 1) return failure('Order not found', 404);
 

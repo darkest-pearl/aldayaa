@@ -1,4 +1,4 @@
-import {operations} from '../tests/operations.js';
+import { operations } from '../tests/operations.js';
 import { createInterface } from 'node:readline';
 import { writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +9,41 @@ import assert from 'node:assert/strict';
 import { fixture } from '../tests/fixture.js';
 import { execFileSync } from 'node:child_process';
 
+const verify = process.argv.includes('--verify');
+async function authenticate(origin, accounts) {
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch();
+  try {
+    for (const [user, target] of [
+      ['owner', '/platform-admin'],
+      ['client', '/r/citrus/admin'],
+      ['demo', '/admin/dashboard'],
+    ]) {
+      phase = 'browser authentication ' + user;
+      const c = await browser.newContext();
+      const page = await c.newPage(),
+        client = user === 'client';
+      const account = accounts.find((a) => a.email === user + '@example.invalid');
+      await page.goto(origin + (client ? '/r/citrus/admin/login' : '/admin/login'));
+      await page.locator(client ? '[name=email]' : '#email').fill(account.email);
+      await page.locator(client ? '[name=password]' : '#password').fill(account.password);
+      if (account.seed) {
+        if (Date.now() % 30000 > 26000) await new Promise((resolve) => setTimeout(resolve, 4200));
+        await page.locator('input[autocomplete=one-time-code]').fill(code(account.seed));
+      }
+      await page.locator('form button[type=submit],form button:not([type])').last().click();
+      await page.waitForURL(origin + target, { timeout: 15000 });
+      const response = await page.reload();
+      assert.equal(response.status(), 200);
+      assert.equal(new URL(page.url()).pathname, target);
+      await page.locator('h1').first().waitFor({ timeout: 7000 });
+      console.log('Browser sign-in verified', target);
+      await c.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
 const check = process.argv.includes('--check');
 const cleanup = [];
 const code = (seed) => (seed ? new TOTP({ secret: Secret.fromBase32(seed) }).generate() : '');
@@ -16,7 +51,8 @@ const escape = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<',
 let phase = 'preflight';
 async function start() {
   if (
-    process.env.VERCEL || process.env.CI && !check ||
+    process.env.VERCEL ||
+    (process.env.CI && !check) ||
     process.env.APP_ENV === 'production' ||
     !/^24\.(?:2[4-9]|[3-9]\d)\./.test(process.versions.node)
   )
@@ -28,7 +64,7 @@ async function start() {
     if (!(Number(version.match(/PostgreSQL\) (\d+)/)?.[1]) >= 15)) throw Error();
   }
   if (!existsSync('.next/BUILD_ID')) throw Error();
-  const probe = createServer().listen(3320, '127.0.0.1');
+  const probe = createServer().listen(check || process.argv.includes('--alternate') ? 3321 : 3320, '127.0.0.1');
   await once(probe, 'listening');
   probe.close();
   await once(probe, 'close');
@@ -49,7 +85,11 @@ async function start() {
       .map((m) => [m.recipient, m.purpose, m.code].join('   '));
     writeFileSync(
       local,
-      '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title>Private local rehearsal</title><h1>Disposable restaurant accounts</h1><p>Use refresh in PowerShell and reload this page for an updated authenticator code and inbox.</p><pre>' +
+      '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title>Private local rehearsal</title><h1>Disposable restaurant accounts</h1><p>Refresh this private file for current authenticator codes. Codes change every 30 seconds. Platform owner, sales, finance and demo sign in at ' +
+        origin +
+        '/admin/login. Client owner and restaurant staff use ' +
+        origin +
+        '/r/citrus/admin/login. Separate browser profiles are recommended.</p><pre>' +
         escape(rows.join('\n')) +
         '</pre><h2>Local deliveries</h2><pre>' +
         escape(messages.join('\n')) +
@@ -87,14 +127,30 @@ async function start() {
     const dashboard = await fetch(origin + '/platform-admin', { headers: { cookie }, redirect: 'manual' });
     assert.equal(dashboard.status, 200);
     assert.ok((await dashboard.text()).includes('Database connected'));
-    await operations({accounts,origin,db,code,phase:p=>{phase=p}});
+    await operations({
+      accounts,
+      origin,
+      db,
+      code,
+      phase: (p) => {
+        phase = p;
+      },
+    });
     refresh();
     console.log('Local acceptance setup, MFA, delivery, dashboard and worker passed.');
     return;
   }
+  if (verify) await authenticate(origin, accounts);
   phase = 'interactive rehearsal';
   refresh();
   console.log('Local rehearsal', origin + '/', '\nOpen the private file', local);
+  writeFileSync(join(dir, 'active-' + new URL(origin).port), String(process.pid), { mode: 0o600 });
+  const timer = setInterval(refresh, 3000);
+  cleanup.unshift(() => clearInterval(timer));
+  if (process.argv.includes('--background')) {
+    while (!existsSync(join(dir, 'stop'))) await new Promise((resolve) => setTimeout(resolve, 2000));
+    return;
+  }
   console.log('Commands - refresh, settle, renew, decline, stop');
   const input = createInterface({ input: process.stdin, output: process.stdout });
   input.on('SIGINT', () => input.close());
@@ -132,7 +188,12 @@ async function start() {
 try {
   await start();
 } catch (e) {
-  console.error(e.name,e.code,e.stack?.match(/operations.js:\d+/)?.[0],Number.isInteger(e.actual)?e.actual:'');
+  console.error(
+    e.name,
+    e.code,
+    e.stack?.match(/operations.js:\d+/)?.[0],
+    Number.isInteger(e.actual) ? e.actual : ''
+  );
   console.error('Acceptance failed during ' + phase + '. Check the local prerequisites.');
   process.exitCode = 1;
 } finally {

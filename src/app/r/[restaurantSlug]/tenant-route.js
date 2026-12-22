@@ -81,11 +81,14 @@ export async function getTenantRestaurantContext(params = {}, capability = 'WEBS
     notFound();
   }
 
+  const number=settingsRecord.bulletin?.phone;
+  const contact=modules.has('CONTACT_WHATSAPP')&&/^\+[1-9]\d{7,14}$/.test(number);
+  const clientLinks=restaurant.slug===DEMO_RESTAURANT_SLUG?{}:{whatsappNumber:contact?number:'',whatsappLink:contact?'https://wa.me/'+number.slice(1):''};
   const translated=(await cookies()).get('language')?.value==='ar'?profileRecord.arabic:{};
   const copy=Object.fromEntries(['restaurantName','tagline','description','address','cuisineType'].filter(k=>translated?.[k]).map(k=>[k,translated[k]]));
   return {
     restaurant,
-    profile: { ...toPublicRestaurantProfile(profileRecord),...copy, enabledFeatures: [...modules] },
+    profile: { ...toPublicRestaurantProfile(profileRecord),...copy,...clientLinks, enabledFeatures: [...modules] },
     settings: settingsRecord,
     displayHours: getDisplayHours(settingsRecord),
     isDemoRestaurant: restaurant.slug === DEMO_RESTAURANT_SLUG,

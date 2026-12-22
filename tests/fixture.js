@@ -45,7 +45,7 @@ export async function fixture(t,interactive=false) {
   try{run('initdb',['-D',data,'-U',role,...auth,'-E','UTF8','--no-locale']);}
   finally{if(interactive)unlinkSync(pwfile);}
   run('pg_ctl', ['-D', data, '-l', join(dir, 'postgres.log'), '-o',
-    `-h 127.0.0.1 -p ${port} -c unix_socket_directories=`, '-w', 'start']);
+    `-h 127.0.0.1 -p ${port} -c timezone=UTC -c unix_socket_directories=`, '-w', 'start']);
   let app;
   const connectionString = `postgresql://${role}@127.0.0.1:${port}/postgres`;
   const db = new pg.Client({ connectionString, ssl: false });
@@ -118,7 +118,7 @@ export async function fixture(t,interactive=false) {
     await copy.connect();
     try {
       await assertCatalog(copy);
-      for (const table of ['ServiceEvent','TableSession','OperationalNotice','RestaurantMedia','TenantDomain','PaymentBarrier','Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
+      for (const table of ['CashShift','GoodsReceipt','NoticeConsent','ServiceEvent','TableSession','OperationalNotice','RestaurantMedia','TenantDomain','PaymentBarrier','Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
         const sql='SELECT * FROM "'+table+'" ORDER BY id';
         assert.deepEqual((await copy.query(sql)).rows,(await db.query(sql)).rows);
       }
@@ -128,7 +128,7 @@ export async function fixture(t,interactive=false) {
   const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},
     privateKeyEncoding:{type:'pkcs8',format:'pem'}});
   const mfaKey=secret();
-  const httpPort = interactive?3320:await freePort();
+  const httpPort = interactive?(process.argv.includes('--alternate')||process.argv.includes('--check')?3321:3320):await freePort();
   const origin = `http://127.0.0.1:${httpPort}`;
   const env = {
     PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: tmpdir(), TMP: tmpdir(),
@@ -138,10 +138,11 @@ export async function fixture(t,interactive=false) {
     STRIPE_TEST_ACCOUNT:'acct_'+secret().slice(0,16),
     DELIVERY_PUBLIC_KEY:publicKey, DELIVERY_PRIVATE_KEY:privateKey, MFA_ENCRYPTION_KEY:mfaKey,
     COMMERCIAL_ISSUANCE_APPROVED:'true', COMMERCIAL_TEST_IPC: 'isolated', NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', DATABASE_URL: connectionString,
-    ADMIN_JWT_SECRET: secret(), RESTAURANT_STAFF_JWT_SECRET: secret(), RATE_LIMIT_SECRET: secret(),
+    ADMIN_JWT_SECRET: secret(), RESTAURANT_STAFF_JWT_SECRET: secret(), RATE_LIMIT_SECRET: secret(), NOTIFICATION_IDENTITY_KEY: secret(),
     ...(interactive?{PGPASSWORD:process.env.PGPASSWORD,LOCAL_ACCEPTANCE:'yes'}:{}),
     TRUSTED_CLIENT_IP_HEADER: interactive?'x-forwarded-for':'x-fixture-ip', APP_ORIGIN: origin,
   };
+  if(interactive&&process.argv.includes('--check'))process.env.NOTIFICATION_IDENTITY_KEY=env.NOTIFICATION_IDENTITY_KEY;
   const accounts=interactive?await populate(db,env):[];
   const provider=await contract(t,env,db);
   app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(httpPort)],

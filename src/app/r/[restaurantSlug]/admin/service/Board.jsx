@@ -1,10 +1,37 @@
 'use client';
+import { Workbench, Pager } from './Workbench';
+import { submission } from '../../../../../lib/submission';
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../../../../../components/Language';
 import { displayMinor } from '../../../../../lib/money';
 import { canTransitionOrderStatus } from '../../../../../lib/order-status';
 
 const ar = {
+  collections: 'صافي التحصيل بالوحدات الصغرى',
+  method: 'الطريقة',
+  net: 'الصافي',
+  DRAWER: 'تسوية الصندوق',
+  STOCK: 'مراقبة المخزون',
+  PROCUREMENT: 'المشتريات',
+  NOTICES: 'الإشعارات',
+  BULLETIN: 'النشر والتواصل',
+  'Check inputs': 'راجع المدخلات',
+  'Check open shift and currency': 'تحقق من الوردية والعملة',
+  'Exceeds collection': 'تجاوز المبلغ المحصل',
+  'Invalid purchase transition': 'راجع مرحلة طلب الشراء',
+  'Excess receipt': 'كمية زائدة',
+  'Check delivery': 'تحقق من الكميات وسبب التلف',
+  'Reason required': 'السبب مطلوب',
+  'Already decided': 'تم اتخاذ القرار',
+  'Resolve requests first': 'راجع طلبات التصحيح أولاً',
+  'Check line precision': 'راجع دقة التكلفة والكمية',
+  'Refresh suggestion': 'حدث الاقتراح',
+  'Shift closed': 'الوردية مغلقة',
+  'Exceeds consumption': 'تجاوزت الكمية المستهلكة',
+  'Insufficient stock': 'مخزون غير كافٍ',
+  'Invalid currency, amount or minor-unit precision': 'راجع العملة والمبلغ وعدد الكسور',
+  Forbidden: 'غير مصرح',
+
   TABLES: '\u0627\u0644\u0637\u0627\u0648\u0644\u0627\u062a',
   WAITER: 'النادل',
   KITCHEN: 'المطبخ',
@@ -97,6 +124,13 @@ const ar = {
   Unassigned: 'بلا نادل',
 };
 const en = {
+  collections: 'Net collections in minor units',
+  DRAWER: 'Reconciliation',
+  STOCK: 'Stock control',
+  PROCUREMENT: 'Purchasing',
+  NOTICES: 'Communications',
+  BULLETIN: 'Publishing',
+
   TABLES: 'Tables',
   WAITER: 'Waiter',
   KITCHEN: 'Kitchen',
@@ -131,7 +165,7 @@ function Reports({ d, t }) {
   return (
     <div className="space-y-4">
       <h2>{t('Last 30 days')}</h2>
-      {['tickets', 'events', 'inventory', 'bookings'].map((k) => (
+      {['tickets', 'collections', 'events', 'inventory', 'bookings'].map((k) => (
         <section className={panel + ' overflow-x-auto'} key={k}>
           <h3 className="text-xl capitalize">{t(k)}</h3>
           <table className="w-full text-start">
@@ -234,26 +268,68 @@ export default function Board({ slug, sections }) {
     [cart, update] = useState({}),
     [notes, note] = useState(''),
     [now, tick] = useState(0);
-  const [attempt, remember] = useState({});
+  const [pages, page] = useState({});
+  const arabic = lang === 'ar';
+  const pager = (k, more, q, label) => (
+    <Pager
+      key={section + k}
+      ar={arabic}
+      more={more}
+      page={pages[k]}
+      query={pages[q]}
+      label={label}
+      change={(v) => {
+        page({ ...pages, [k]: v });
+        if (k === 'tables') choose('');
+      }}
+      search={
+        q
+          ? (v) => {
+              page({ ...pages, [k]: 0, [q]: v });
+              if (k === 'tables') choose('');
+            }
+          : null
+      }
+    />
+  );
+
   const url = '/api/restaurant-admin/service?restaurantSlug=' + encodeURIComponent(slug);
   useEffect(() => {
     let live = true,
-      running = false;
+      running = false,
+      loaded = false;
     async function load() {
       if (!live || running || document.hidden) return;
       running = true;
       try {
-        const r = await fetch(url + '&section=' + section + '&reference=' + encodeURIComponent(filter), {
-          cache: 'no-store',
-        });
+        const poll = loaded && ['WAITER', 'CASHIER'].includes(section);
+        const r = await fetch(
+          url +
+            '&' +
+            new URLSearchParams({ ...pages, section, reference: filter, tableId, poll: poll ? '1' : '0' }),
+          {
+            cache: 'no-store',
+          }
+        );
         const j = await r.json();
         if (!r.ok) throw Error();
         if (live) {
-          set(j.data);
+          loaded = true;
+          if (tableId && j.data.tables && !j.data.tables.some((t) => t.id === tableId)) choose('');
+          set((prev) =>
+            poll && prev
+              ? {
+                  ...j.data,
+                  menu: prev.menu,
+                  moreMenu: prev.moreMenu,
+                }
+              : j.data
+          );
           tick(Date.now());
         }
       } catch {
         if (live) {
+          loaded = false;
           set(null);
           say('Unable to load');
         }
@@ -269,18 +345,23 @@ export default function Board({ slug, sections }) {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', load);
     };
-  }, [section, url, refresh, filter]);
+  }, [section, url, refresh, filter, pages, tableId]);
   async function save(body) {
     if (busy) return;
     if (body.reason === null) return;
-    const sig = JSON.stringify(body);
-    if (['PLACE', 'COLLECT', 'VOID', 'CORRECTION'].includes(body.action)) {
-      body.submissionKey = attempt.sig === sig ? attempt.key : crypto.randomUUID();
-      remember({ sig, key: body.submissionKey });
-    }
     wait(true);
     say('');
     try {
+      let intent;
+      const work =
+        body.action === 'WORK' &&
+        ['OPEN', 'IN', 'OUT', 'RECEIVE', 'COUNT', 'ADD', 'REMOVE', 'WASTE', 'SPOILAGE', 'DAMAGE', 'REUSE'].includes(
+          body.input.op
+        );
+      if (work || ['PLACE', 'COLLECT', 'VOID', 'CORRECTION'].includes(body.action)) {
+        intent = await submission(url, JSON.stringify(body));
+        (work ? body.input : body).submissionKey = intent.key;
+      }
       const result = await (
         await fetch(url, {
           method: 'POST',
@@ -289,10 +370,10 @@ export default function Board({ slug, sections }) {
         })
       ).json();
       if (!result.success) {
-        say(result.error);
+        say(arabic && !ar[result.error] ? 'Check inputs' : result.error);
         return;
       }
-      remember({});
+      intent?.done();
       if (body.action === 'PLACE') {
         update({});
         note('');
@@ -327,6 +408,8 @@ export default function Board({ slug, sections }) {
             className={section === k ? btn : 'rounded-xl border bg-white px-4 py-3'}
             onClick={() => {
               select(k);
+              page({});
+              choose('');
               set(null);
               find('');
               update({});
@@ -351,11 +434,29 @@ export default function Board({ slug, sections }) {
               {t('Simulate notices')}
             </button>
           )}
+          {d.items && pager('page', d.more, 'q', arabic ? 'اسم الصنف' : 'Item name')}
+          {['NOTICES', 'DRAWER'].includes(section) && pager('page', d.more)}
+          <Workbench
+            section={section}
+            d={d}
+            save={save}
+            ar={arabic}
+            slug={slug}
+            pager={pager('requests', d.moreRequests)}
+          />
+          {d.tables && pager('tables', d.moreTables, 'table', arabic ? 'بحث الطاولات' : 'Find table')}
           {d.tables && (
             <div className={panel}>
               <label className="grid gap-1">
                 {t('Table')}
-                <select className={field} value={tableId} onChange={(e) => choose(e.target.value)}>
+                <select
+                  className={field}
+                  value={tableId}
+                  onChange={(e) => {
+                    choose(e.target.value);
+                    page({ ...pages, page: 0 });
+                  }}
+                >
                   <option value="">—</option>
                   {d.tables.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -377,6 +478,7 @@ export default function Board({ slug, sections }) {
               )}
             </div>
           )}
+          {d.menu && pager('dishes', d.moreMenu, 'dish', arabic ? 'بحث الأطباق' : 'Find dish')}
           {d.menu && (
             <div className={panel}>
               <div className="grid max-h-96 gap-3 overflow-auto sm:grid-cols-2 lg:grid-cols-3">
@@ -473,6 +575,7 @@ export default function Board({ slug, sections }) {
                 className="flex flex-wrap gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
+                  page({ ...pages, page: 0 });
                   find(e.currentTarget.refcode.value.trim());
                   reload((x) => x + 1);
                 }}
@@ -480,6 +583,10 @@ export default function Board({ slug, sections }) {
                 <input className={field} name="refcode" placeholder={t('Find reference')} />
                 <button className={btn}>{t('Find reference')}</button>
               </form>
+              {pager('page', d.more)}
+              {cash && d.reconcile && (
+                <p>{d.open || (arabic ? 'افتح وردية في تسوية الصندوق' : 'Open a shift in Reconciliation')}</p>
+              )}
               {!d.orders.length && <p>{t('No active tickets')}</p>}
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {d.orders
@@ -604,14 +711,31 @@ export default function Board({ slug, sections }) {
                                 <button className={btn}>{t('Record collection')}</button>
                               </form>
                             )}
-                            {['CORRECTION', 'VOID'].map((action) => (
-                              <button
-                                key={action}
-                                className="p-2 underline"
-                                onClick={() => save({ action, id: o.id, reason: why() })}
-                              >
-                                {t(action)}
-                              </button>
+                            {o.entries.map((c) => (
+                              <div key={c.id} className="w-full border-t pt-2">
+                                <p>
+                                  {t(c.method)} · {displayMinor(c.net, o.currency)} · {c.id}
+                                </p>
+                                {['CORRECTION', 'VOID'].map((action) => (
+                                  <button
+                                    key={action}
+                                    className="p-2 underline"
+                                    onClick={() =>
+                                      save({
+                                        action,
+                                        id: o.id,
+                                        originalId: c.id,
+                                        ...(action === 'CORRECTION' && {
+                                          amount: window.prompt(arabic ? 'مبلغ التخفيض' : 'Amount to reverse'),
+                                        }),
+                                        reason: why(),
+                                      })
+                                    }
+                                  >
+                                    {t(action)}
+                                  </button>
+                                ))}
+                              </div>
                             ))}
                           </>
                         )}
@@ -651,7 +775,7 @@ export default function Board({ slug, sections }) {
                   className={btn}
                   onClick={() => save({ action: 'RETURN', id: o.id, reason: why() })}
                 >
-                  {t('Return stock')} · {o.reference}
+                  {t('Return stock')} · {o.reference} · {o.id}
                 </button>
               ))}
             </div>

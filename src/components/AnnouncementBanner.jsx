@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore, useState } from "react";
 
 const STORAGE_KEY = "announcement:dismissed";
+
+function subscribe(listener){
+  window.addEventListener('storage',listener);
+  return ()=>window.removeEventListener('storage',listener);
+}
+function readDismissal(){
+  try{return localStorage.getItem(STORAGE_KEY);}catch{return null;}
+}
 
 function getAnnouncementKey(announcement) {
   if (!announcement?.id || !announcement?.updatedAt) return null;
@@ -11,17 +19,9 @@ function getAnnouncementKey(announcement) {
 
 export default function AnnouncementBanner({ announcement }) {
   const announcementKey = getAnnouncementKey(announcement);
-  const [dismissed, setDismissed] = useState(false);
-
-  useEffect(() => {
-    if (!announcementKey) return;
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      setDismissed(stored === announcementKey);
-    } catch (error) {
-      console.warn("Unable to read announcement dismissal", error);
-    }
-  }, [announcementKey]);
+  const [hidden, setHidden] = useState(null);
+  const stored=useSyncExternalStore(subscribe,readDismissal,()=>null);
+  const dismissed=announcementKey===hidden||announcementKey===stored;
 
   if (!announcement?.message || !announcementKey || dismissed) {
     return null;
@@ -33,7 +33,7 @@ export default function AnnouncementBanner({ announcement }) {
     } catch (error) {
       console.warn("Unable to persist announcement dismissal", error);
     }
-    setDismissed(true);
+    setHidden(announcementKey);
   };
 
   return (
