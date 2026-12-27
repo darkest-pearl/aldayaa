@@ -1,3 +1,4 @@
+import './finance-unit.js';
 import './workforce-unit.js';
 import { publicRestaurant, staffAccess } from '../src/lib/tenant-policy.js';
 import { auditConnection } from '../scripts/tenant-integrity.js';

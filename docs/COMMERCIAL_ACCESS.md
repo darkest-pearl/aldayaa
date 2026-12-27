@@ -36,7 +36,7 @@ The stable keys come from [FEATURE_KEYS](../src/lib/features.js). Migration 30 s
 | CONTACT_WHATSAPP | WEBSITE | Customer-initiated WhatsApp contact link |
 | WAITER_ASSISTED_ORDERING | TABLE_QR_ORDERING | [Table and counter order entry](RESTAURANT_OPERATIONS.md) with operational permissions |
 
-TAX_REPORTS and AI_ORDERING are PLANNED and excluded from grants and sales. RETIRED is reserved for withdrawal. Before changing a dependency or retiring a module, review affected grants and offers and publish a consistent replacement graph in a reviewed migration. Do not rewrite historical versions.
+AI_ORDERING is PLANNED and excluded from grants and sales. RETIRED is reserved for withdrawal. Before changing a dependency or retiring a module, review affected grants and offers and publish a consistent replacement graph in a reviewed migration. Do not rewrite historical versions.
 
 Product review should confirm the base package, combined reports requiring all contributing modules, kitchen order sources, whether recipe configuration should become separate, demo-only capabilities, SUPPORT and PAUSED scope, trial limits and grace periods. Approve any new policy before rollout.
 
@@ -97,3 +97,7 @@ Only the billing worker may issue SANDBOX grants. A paid grant references an imm
 ## Workforce activation
 
 Apply the reviewed workforce migration after the integrated Batch 85 baseline only on an authorized target. Availability confers no rights. Existing grants, preferences, package revisions, agreements and prices stay unchanged. Publish new packages explicitly with every parent. Confirm current grants, preferences, account permissions and [workflow requirements](WORKFORCE.md) together. No operational ordering or kitchen module is required. Only disposable fixtures explicitly grant the demonstration catalog.
+
+## Batch 87 accounting and tax
+
+TAX_REPORTS is AVAILABLE with WEBSITE as prerequisite. Active grants, configured preferences and staff permissions still apply. No automatic package enrollment, price or agreement changes. Core restaurant books use WEBSITE plus financial permissions. Underlying source entitlements remain mandatory. INSIGHTS keeps its full dependency graph. Detailed labor analysis also requires payroll authority. The [permission matrix](ACCOUNTING.md) and [tax approval checklist](TAX_REPORTING.md) apply. Commercial proposals for additional accounting pricing or a lighter INSIGHTS bundle require separate review. No such pricing or dependency change ships here.

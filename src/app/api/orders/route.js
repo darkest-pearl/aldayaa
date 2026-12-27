@@ -32,7 +32,7 @@ const orderSchema = z.object({
   deliveryType: z.enum(['DELIVERY', 'PICKUP']),
   address: z.string().max(1200).optional().nullable(),
   notes: z.string().max(1200).optional().nullable(),
-  locale:z.enum(["en","ar"]).optional(),submissionKey:z.uuid().optional(),discount:z.never().optional(),adjustment:z.never().optional(),
+  acceptedTax:z.string().max(40).optional(),locale:z.enum(["en","ar"]).optional(),submissionKey:z.uuid().optional(),discount:z.never().optional(),adjustment:z.never().optional(),
   items: z.array(itemSchema).min(1).max(100),
   paidOnline: z.boolean().optional(),
   preference:preference.optional(),notifyWhenReady: z.boolean().optional(),
@@ -205,6 +205,7 @@ export async function POST(request) {
     });
   } catch (error) {
     if (error?.code === 'FORBIDDEN') return failure('Restaurant unavailable', 403);
+    if(error?.quote)return failure('Confirm tax total',409,{quote:error.quote});
     if(error?.status || error?.code) return handleApiError(error);
     console.error("Order POST error:");
     return failure("Unable to place order", 500);

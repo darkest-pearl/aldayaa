@@ -23,7 +23,7 @@ const id = z.string().trim().min(1).max(100),
   version = z.number().int().nonnegative();
 const mutation = z.discriminatedUnion('action', [
   z.strictObject({
-    action: z.literal('PLACE'),
+    action: z.literal('PLACE'),acceptedTax:z.string().max(40).optional(),
     source: z.enum(['WAITER', 'CASHIER']),
     tableId: id.optional(),
     submissionKey,
@@ -178,6 +178,7 @@ async function handle(request, write) {
     if (result.shortage) return failure('Stock shortage', 409);
     return success(result, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
+    if(e?.quote)return failure('Confirm tax total',409,{quote:e.quote});
     return e instanceof z.ZodError ? failure('Check inputs', 400) : handleApiError(e);
   }
 }

@@ -4,7 +4,8 @@ import { blocked } from './module-policy';
 import { ensure, period, elapsed, nextDay, windowAt, summarize } from './work-time.js';
 import { instant } from './wall-time.js';
 
-export const financial = ['BONUS', 'DEDUCTION', 'CREDIT', 'DEBIT'];
+export const ordinaryPay = ['BONUS', 'DEDUCTION', 'CREDIT', 'DEBIT'];
+export const financial = [...ordinaryPay, 'OFF_CREDIT', 'OFF_DEBIT', 'OFF_COMPENSATION'];
 const selected = { id: true };
 const json = (data) => JSON.parse(JSON.stringify(data));
 const employed = (p, day) => ensure(p.startDate <= day && (!p.endDate || p.endDate >= day), 'Outside employment');
@@ -198,11 +199,28 @@ async function validateLeave(c, employeeId, payload, id) {
 export async function requestChange(c, action, b) {
   const { tx, restaurantId, person, zone, base } = c;
   const { employeeId, reason, intervalId, shiftId, originalId, lineId } = b;
-  const kind = action === 'ITEM' ? b.kind : action;
+  const kind = ['ITEM', 'OFF'].includes(action) ? b.kind : action;
   let payload = {},
     day = b.day,
     leavePolicyId;
-  if (action === 'ITEM') {
+  if (action === 'OFF') {
+    c.fresh();
+    ensure(person.endDate && day > person.endDate && day <= c.today, 'Outside employment');
+    await tx.payLine.findFirstOrThrow({
+      where: {
+        restaurantId,
+        employeeId,
+        id: lineId,
+        currency: b.currency,
+        month: { lte: person.endDate.slice(0, 7) },
+      },
+    });
+    payload = {
+      amount: String(minor(b.amount, b.currency, true)),
+      currency: b.currency,
+      department: person.department,
+    };
+  } else if (action === 'ITEM') {
     c.fresh();
     day = b.month + '-01';
     ensure(
@@ -250,7 +268,7 @@ export async function requestChange(c, action, b) {
   else if (action === 'ABSENCE') payload = { minutes: b.minutes };
   else throw blocked();
   if (!financial.includes(kind)) employed(person, day);
-  await unlocked(c, day);
+  if (action !== 'OFF') await unlocked(c, day);
   return tx.workforceRequest.create({
     data: {
       ...base,
@@ -287,9 +305,9 @@ export async function decide(c, b) {
   if (r.actorId === actorId || c.mine) throw blocked();
   ensure(r.state === 'PENDING', 'Already decided');
   if (approve) {
-    await unlocked(c, day);
+    if (!kind.startsWith('OFF_')) await unlocked(c, day);
     if (!financial.includes(kind)) employed(person, day);
-    if (financial.includes(kind)) {
+    if (ordinaryPay.includes(kind)) {
       const pay = await tx.compensation.findFirst({
         where: { restaurantId, employeeId, effective: { lte: period(day.slice(0, 7)).last } },
         orderBy: { effective: 'desc' },
@@ -327,25 +345,48 @@ export async function decide(c, b) {
     select: selected,
   });
 }
-export async function monthly(c, employeeId, month) {
+export async function monthlyBatch(c, ids, month) {
   const { tx, restaurantId, now } = c,
-    where = { restaurantId, employeeId, day: period(month).filter },
-    orderBy = [{ startAt: 'asc' }, { id: 'asc' }];
+    employeeId = { in: ids },
+    where = { restaurantId, employeeId, day: period(month).filter };
+  const group = (rows) => {
+    const m = new Map(ids.map((id) => [id, []]));
+    for (const row of rows) m.get(row.employeeId).push(row);
+    return m;
+  };
+  const orderBy = [{ startAt: 'asc' }, { id: 'asc' }];
   const shifts = await tx.workShift.findMany({ where: { ...where, state: 'PUBLISHED' }, orderBy });
-  const records = await tx.workInterval.findMany({ where, orderBy });
-  const requests = await tx.workforceRequest.findMany({
-    where: { ...where, kind: { in: ['LEAVE', 'ABSENCE'] }, state: 'APPROVED' },
-    orderBy: { id: 'asc' },
-  });
+  const planned = group(shifts);
+  const records = group(await tx.workInterval.findMany({ where, orderBy }));
+  const requests = group(
+    await tx.workforceRequest.findMany({
+      where: { ...where, kind: { in: ['LEAVE', 'ABSENCE'] }, state: 'APPROVED' },
+      orderBy: { id: 'asc' },
+    })
+  );
   const templates = await tx.shiftTemplate.findMany({
-    where: { restaurantId, id: { in: shifts.map((s) => s.templateId) } },
+    where: { restaurantId, id: { in: [...new Set(shifts.map((s) => s.templateId))] } },
   });
-  const snapshot = json(summarize(shifts, records, requests, templates, now));
-  const last = await tx.timesheet.findFirst({
-    where: { restaurantId, employeeId, month },
-    orderBy: { revision: 'desc' },
-  });
-  return { snapshot, last, current: !!last && isDeepStrictEqual(last.snapshot, snapshot), records };
+  const sheets = group(
+    await tx.timesheet.findMany({
+      where: { restaurantId, employeeId, month },
+      orderBy: { revision: 'desc' },
+      distinct: ['employeeId'],
+    })
+  );
+  return new Map(
+    ids.map((id) => {
+      const snapshot = json(summarize(planned.get(id), records.get(id), requests.get(id), templates, now));
+      const last = sheets.get(id)[0] || null;
+      return [
+        id,
+        { snapshot, last, current: !!last && isDeepStrictEqual(last.snapshot, snapshot), records: records.get(id) },
+      ];
+    })
+  );
+}
+export async function monthly(c, employeeId, month) {
+  return (await monthlyBatch(c, [employeeId], month)).get(employeeId);
 }
 export async function reviewSheet(c, b) {
   const { employeeId, month, payable, overtime, reason } = b;

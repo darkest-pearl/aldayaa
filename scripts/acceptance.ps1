@@ -1,9 +1,11 @@
-param([switch]$Workforce,[switch]$Check,[switch]$SkipBuild,[switch]$Open,[switch]$Alternate,[switch]$Verify,[switch]$Stop)
+param([switch]$Finance,[switch]$Workforce,[switch]$Check,[switch]$SkipBuild,[switch]$Open,[switch]$Alternate,[switch]$Verify,[switch]$Stop)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path $PSScriptRoot -Parent)
 if ($env:VERCEL -or $env:APP_ENV -eq 'production') { throw 'Local development only.' }
 if (Get-ChildItem -Force -Name .env* | Where-Object { $_ -ne '.env.example' }) { throw 'Use a clean checkout without dotenv files.' }
-$port = if ($Check) { 3323 } elseif ($Workforce) { 3322 } elseif ($Alternate) { 3321 } else { 3320 }
+if (@($Finance,$Alternate,$Workforce | Where-Object { $_ -eq $true }).Count -gt 1) { throw 'Select one rehearsal.' }
+if ($Check -and ($Stop -or $Open)) { throw 'Checks do not use owner controls.' }
+$port = if ($Check) { 3323 } elseif ($Finance) { 3324 } elseif ($Workforce) { 3322 } elseif ($Alternate) { 3321 } else { 3320 }
 if ($Open -or $Stop) {
   $active = @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Directory -Filter 'aldayaa-test-*' | Where-Object {
     $marker = Join-Path $_.FullName "active-$port"
@@ -38,6 +40,7 @@ try {
   }
   $options = @()
   if ($Check) { $options += '--check' }
+  if ($Finance) { $options += '--finance' }
   if ($Workforce) { $options += '--workforce' }
   if ($Alternate) { $options += '--alternate' }
   if ($Verify) { $options += '--verify' }

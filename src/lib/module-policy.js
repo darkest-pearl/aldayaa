@@ -1,6 +1,7 @@
 import { FEATURE_KEY_VALUES } from './features.js';
 
 export const operations = Object.freeze({
+  finance: 'WEBSITE',
   workforce: 'EMPLOYEE_MANAGEMENT',
   service: 'ACCOUNT',
   overview: 'ACCOUNT',
@@ -94,7 +95,17 @@ export const permissions = [
   'PAY_PREPARE',
   'PAY_APPROVE',
   'SELF',
+  'FINANCE_PREPARE',
+  'FINANCE_APPROVE',
+  'FINANCE_REPORT',
+  'TAX_ADMIN',
 ];
+export function financialAccess(modules, role, permissions = []) {
+  if (!modules.has('WEBSITE') || !['OWNER', 'OPERATOR'].includes(role)) return [];
+  return ['FINANCE_PREPARE', 'FINANCE_APPROVE', 'FINANCE_REPORT', 'TAX_ADMIN'].filter(
+    (k) => (role === 'OWNER' || permissions.includes(k)) && (k !== 'TAX_ADMIN' || modules.has('TAX_REPORTS'))
+  );
+}
 export function workforceAccess(modules, role, assigned = []) {
   if (!modules.has('EMPLOYEE_MANAGEMENT') || !['OWNER', 'MANAGER', 'OPERATOR'].includes(role)) return [];
   return ['HR', 'SCHEDULING', 'TIMEKEEPING', 'PAY_PREPARE', 'PAY_APPROVE', 'SELF'].filter(
@@ -138,6 +149,7 @@ export function sectionsFor(modules, role, assigned = []) {
 }
 export function operationAllowed(operation, modules, role, write, assigned = []) {
   if (!['OWNER', 'MANAGER', 'SUPPORT', 'OPERATOR'].includes(role)) return false;
+  if (operation === 'finance') return financialAccess(modules, role, assigned).length > 0;
   if (operation === 'workforce') return workforceAccess(modules, role, assigned).length > 0;
   if (operation === 'service') return sectionsFor(modules, role, assigned).length > 0;
   if (role === 'OPERATOR' && operation !== 'overview') {
@@ -159,6 +171,7 @@ export function operationAllowed(operation, modules, role, write, assigned = [])
 
 // Explicit method and path allowlist. Dynamic IDs are scoped again in each query.
 const registered = {
+  finance: 'GET POST',
   workforce: 'GET POST',
   service: 'GET POST',
   'audit-logs': 'GET',

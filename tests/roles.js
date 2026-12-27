@@ -33,7 +33,7 @@ export async function roles(db) {
     await db.query('SET ROLE ald_' + role);
     await db.query(read);
     if(['billing','monitor','notice','delivery'].includes(role)){
-      for(const table of ['Employee','WorkInterval','WorkforceRequest','PayLine','PayrollRun','Compensation'])
+      for(const table of ['BookJournal','BookLine','BookEvent','BankRow','TaxDocument','OffSettlement','Employee','WorkInterval','WorkforceRequest','PayLine','PayrollRun','Compensation'])
         await assert.rejects(db.query('SELECT * FROM "'+table+'"'),{code:'42501'});
     }
     if(role==='notice'){

@@ -162,7 +162,11 @@ export async function drawerAction(tx, staff, manager, raw) {
     const deltaMinor = file ? String(-minor(b.amount, currency, true)) : String(row.deltaMinor);
     const [c] =
       await tx.$queryRaw`SELECT net::text FROM "NetCollection" WHERE "restaurantId"=${restaurantId} AND id=${originalId} AND "shiftId"=${shiftId}`;
-    if (!c || BigInt(c.net) < -BigInt(deltaMinor)) conflict('Review remaining amount');
+    const [reserved] = await tx.$queryRaw`SELECT coalesce(-sum(e."deltaMinor"),0)::text AS n FROM "ServiceEvent" e
+      WHERE e."restaurantId"=${restaurantId} AND e."originalId"=${originalId} AND e.kind='LATE' AND e.id<>${id}
+      AND NOT EXISTS (SELECT 1 FROM "ServiceEvent" d WHERE d."restaurantId"=e."restaurantId" AND d."requestId"=e.id AND d.kind='DECLINE')`;
+    if (op !== 'DECLINE' && (!c || BigInt(c.net) < BigInt(reserved.n) - BigInt(deltaMinor)))
+      conflict('Review remaining amount');
     if (
       file &&
       (await tx.serviceEvent.findFirst({ where: { restaurantId, originalId, kind: 'LATE', subject: b.reference } }))

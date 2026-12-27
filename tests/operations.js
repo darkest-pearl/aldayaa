@@ -38,6 +38,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
     assert.equal(r.status, 200);
     sessions[account.email.split('@')[0]] = r.headers.get('set-cookie').split(';')[0];
   }
+  const finishFinance=await (await import('./finance.js')).beginFinance({origin,db,request,sessions,phase,first});
   phase('staff boundaries');
   await get('waiter', 'CASHIER', 403);
   await get('kitchen', 'REPORTS', 403);
@@ -404,6 +405,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
   const closed=(await get('manager','DRAWER')).closed[0]
   const late={op:'LATE',id:closed.id,reason:'Receipt mismatch',reference:'case-1',amount:'0.01'}
   await drawer('manager',late)
+ await drawer('manager',{...late,reference:'Excess',amount:'0.'+String(closed.net).padStart(2,'0')},409)
   const pending=(await get('client','DRAWER')).requests.find(r=>r.kind==='LATE')
   const decision={op:'ACKNOWLEDGE',id:pending.id,reason:'Evidence verified'}
   await drawer('manager',decision,403)
@@ -413,7 +415,10 @@ export async function operations({ accounts, origin, db, code, phase }) {
   await assert.rejects(db.query(`UPDATE "CashShift" SET state='OPEN' WHERE id=$1`, [shift.id]));
   await drawer('cashier', { ...open, submissionKey: randomUUID() });
   assert.equal((await get('cashier', 'DRAWER')).shifts.length, 2);
-  phase('publication gates');
+  const second=(await get('cashier','DRAWER')).shifts.find(s=>s.id!==shift.id)
+ await drawer('cashier',{op:'SUBMIT',id:second.id,amount:'10'})
+ await drawer('manager',{...sign,id:second.id})
+ phase('publication gates');
   const publish = { en: 'Citrus special', ar: 'Citrus', phone: '+15555550123' };
   await work('manager', 'BULLETIN', publish);
   const page = async () => await (await fetch(origin + '/r/citrus')).text();
@@ -483,7 +488,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
       restaurantSlug: slug,
       purchaseRequestId: pr.id,
       status: 'RECORDED',
-      invoiceNumber: 'RC-85',
+      invoiceNumber: 'RC-85',taxAmount:'0.12',
       invoiceDate: '2026-12-15',
       currency: 'AED',
       lines: [{ inventoryItemId: 'grain', description: 'Rice', unit: 'kg', quantity: 1.5, unitCost: 2.2 }],
@@ -494,7 +499,9 @@ export async function operations({ accounts, origin, db, code, phase }) {
   assert.equal(rec.status, 'RECEIVED');
   assert.equal(rec.lines[0].invoiced, '1500000');
   assert.deepEqual(rec.lines[0].differences, ['20']);
-  assert.equal(rec.purchaseInvoices[0].due, '330');
+  assert.equal(rec.purchaseInvoices[0].due,'342')
+  const vendor=(await row(`SELECT id FROM "PurchaseInvoice" WHERE "restaurantId"='citrus' AND "invoiceNumber"='RC-85'`)).id
+  await request(admin+'purchase-invoices/'+vendor+'/payments','manager',{restaurantSlug:slug,amount:'1.00',currency:'AED',method:'BANK',paidAt:'2026-12-16',reference:'Vendor receipt'})
   for (const op of ['WASTE', 'SPOILAGE', 'DAMAGE'])
     await work('inventory', 'STOCK', { ...count, op, quantity: '0.1', submissionKey: randomUUID() });
   assert.equal(await grain(), 1.7);
@@ -640,6 +647,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
   assert.ok(later.orders.some((x) => x.reference === 'LARGE-100'));
   assert.equal((await get('waiter', 'WAITER&poll=1')).menu, undefined);
   await (await import('./workforce.js')).workforce({origin,db,request,sessions,phase,first})
+  await finishFinance();
   phase('permission revocation');
   await request(admin + 'staff/waiter', 'client', { restaurantSlug: slug, permissions: ['KITCHEN'] }, 200, 'PUT');
   await get('waiter', 'WAITER', 403);

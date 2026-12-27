@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { blocked } from './module-policy';
 import { minor } from './money';
 import { ensure, period } from './work-time';
-import { financial, monthly } from './work-records';
+import { ordinaryPay as financial, monthlyBatch } from './work-records';
 import { calculate, laborTotals } from './pay-engine';
 
 const json = (x) => JSON.parse(JSON.stringify(x));
@@ -18,69 +18,78 @@ async function batch(c, month) {
     where: { id: restaurantId },
     select: { id: true, name: true },
   });
-  const entries = await tx.workforceRequest.findMany({
-    where: { restaurantId, day: filter, state: { in: ['PENDING', 'APPROVED'] } },
-    orderBy: { id: 'asc' },
-  });
-  const employees = await tx.employee.findMany({
-    where: {
-      restaurantId,
-      startDate: { lte: last },
-      OR: [
-        { endDate: null },
-        { endDate: { gte: first } },
-        { id: { in: entries.filter((x) => financial.includes(x.kind)).map((x) => x.employeeId) } },
-      ],
-    },
-    orderBy: { id: 'asc' },
-    select: { id: true, name: true, number: true, department: true, startDate: true, endDate: true },
-  });
   const lines = [],
     errors = [];
-  for (const employee of employees) {
-    const employeeId = employee.id;
-    try {
-      const changes = entries.filter((x) => x.employeeId === employeeId);
-      ensure(!changes.some((x) => x.state === 'PENDING'), 'Pending review');
-      const items = changes
-        .filter((r) => r.kind === 'LEAVE' || financial.includes(r.kind))
-        .map(({ id, kind, payload, reviewerId, lineId, leavePolicyId, day }) => ({
-          id,
-          kind,
-          payload,
-          reviewerId,
-          lineId,
-          leavePolicyId,
-          day,
-        }));
-      const agreement = await tx.compensation.findFirst({
-        where: { restaurantId, employeeId, effective: { lte: last } },
-        orderBy: { effective: 'desc' },
-      });
-      ensure(agreement, 'Agreement required');
-      let sheet = null;
-      const hours = await tx.timesheet.findFirst({
-        where: { restaurantId, employeeId, month },
-        orderBy: { revision: 'desc' },
-      });
-      const worked = await tx.workInterval.findFirst({ where: { restaurantId, employeeId, day: filter }, select });
-      if (agreement.basis === 'HOURLY' || hours || worked) {
-        ensure(modules.has('ATTENDANCE'), 'Attendance required');
-        const { current } = await monthly(c, employeeId, month);
-        ensure(current, 'Timesheet required');
-        sheet = {
-          id: hours.id,
-          revision: hours.revision,
-          payable: hours.payable,
-          overtime: hours.overtime,
-          actorId: hours.actorId,
-        };
+  let cursor;
+  for (;;) {
+    const employees = await tx.employee.findMany({
+      where: {
+        restaurantId,
+        startDate: { lte: last },
+        OR: [{ endDate: null }, { endDate: { gte: first } }],
+        ...(cursor && { id: { gt: cursor } }),
+      },
+      orderBy: { id: 'asc' },
+      take: 100,
+      select: { id: true, name: true, number: true, department: true, startDate: true, endDate: true },
+    });
+    if (!employees.length) break;
+    cursor = employees.at(-1).id;
+    const ids = employees.map((e) => e.id),
+      employeeId = { in: ids };
+    const entries = await tx.workforceRequest.findMany({
+      where: {
+        restaurantId,
+        employeeId,
+        day: filter,
+        state: { in: ['PENDING', 'APPROVED'] },
+        kind: { notIn: ['OFF_CREDIT', 'OFF_DEBIT', 'OFF_COMPENSATION'] },
+      },
+      orderBy: { id: 'asc' },
+    });
+    const agreements = await tx.compensation.findMany({
+      where: { restaurantId, employeeId, effective: { lte: last } },
+      orderBy: { effective: 'desc' },
+      distinct: ['employeeId'],
+    });
+    const times = await monthlyBatch(c, ids, month);
+    for (const employee of employees) {
+      const employeeId = employee.id;
+      try {
+        const changes = entries.filter((x) => x.employeeId === employeeId);
+        ensure(!changes.some((x) => x.state === 'PENDING'), 'Pending review');
+        const items = changes
+          .filter((r) => r.kind === 'LEAVE' || financial.includes(r.kind))
+          .map(({ id, kind, payload, reviewerId, lineId, leavePolicyId, day }) => ({
+            id,
+            kind,
+            payload,
+            reviewerId,
+            lineId,
+            leavePolicyId,
+            day,
+          }));
+        const agreement = agreements.find((x) => x.employeeId === employeeId);
+        ensure(agreement, 'Agreement required');
+        let sheet = null;
+        const { current, last: hours, records } = times.get(employeeId);
+        if (agreement.basis === 'HOURLY' || hours || records.length) {
+          ensure(modules.has('ATTENDANCE'), 'Attendance required');
+          ensure(current, 'Timesheet required');
+          sheet = {
+            id: hours.id,
+            revision: hours.revision,
+            payable: hours.payable,
+            overtime: hours.overtime,
+            actorId: hours.actorId,
+          };
+        }
+        const inputs = json({ employee, month, policy, agreement, sheet, entries: items });
+        lines.push({ ...inputs, amounts: calculate(inputs) });
+      } catch (e) {
+        if (![400, 409].includes(e.status)) throw e;
+        errors.push({ employee, message: e.message });
       }
-      const inputs = json({ employee, month, policy, agreement, sheet, entries: items });
-      lines.push({ ...inputs, amounts: calculate(inputs) });
-    } catch (e) {
-      if (![400, 409].includes(e.status)) throw e;
-      errors.push({ employee, message: e.message });
     }
   }
   return json({ restaurant, month, lines, errors, totals: laborTotals(lines) });
@@ -162,6 +171,13 @@ export async function payroll(c, action, b) {
       },
       select,
     });
+  }
+  if (action === 'SETTLE_OFF') {
+    if (c.mine) throw blocked();
+    await tx.workforceRequest.findFirstOrThrow({
+      where: { restaurantId, employeeId: b.employeeId, id: b.id, state: 'APPROVED', kind: { startsWith: 'OFF_' } },
+    });
+    return tx.offSettlement.create({ data: { ...base, requestId: b.id, reference: b.reference }, select });
   }
   if (action === 'RECORD') {
     if (c.mine) throw blocked();

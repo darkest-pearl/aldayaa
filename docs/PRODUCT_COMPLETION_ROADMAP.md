@@ -1,6 +1,6 @@
 # Product completion roadmap
 
-Batch 86 builds on Batch 85 and its dependency correction at 91e77c08. The earlier 76 through 82 integration was dff90e4d. Main is the integration baseline. Production is the separately authorized release branch. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
+Batch 87 builds on integrated Batch 86 at bef3488c. The earlier 76 through 82 integration was dff90e4d. Main is the integration baseline. Production is the separately authorized release branch. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
 
 ## Commercial assessment
 
@@ -62,4 +62,8 @@ Next prioritize independently approved staging, restore and worker drills, provi
 
 ## Batch 86 and next work
 
-All three workforce capabilities are available for explicit tenant grants. This is source availability. External launch still requires the [release gates](RELEASE_ACCEPTANCE_CRITERIA.md). Batch 87 should prioritize reconciled accounting journals, closed-period exceptions, authorized aggregate labor costs by department and currency, hosted restoration, tenant isolation and independently verified settlement. No live transactions, messages or salary payments are enabled.
+All three workforce capabilities are available for explicit tenant grants. This is source availability. External launch still requires the [release gates](RELEASE_ACCEPTANCE_CRITERIA.md). Batch 86 identified the need for reconciled accounting journals, closed-period exceptions, authorized aggregate labor costs by department and currency, hosted restoration, tenant isolation and independently verified settlement. No live transactions, messages or salary payments are enabled.
+
+## Batch 87 and next work
+
+[Restaurant books](ACCOUNTING.md), [tax reports](TAX_REPORTING.md), [financial analysis](FINANCIAL_METRICS.md) and post-employment corrections are available for controlled rehearsal. Use synthetic policies only. Batch 88 should prioritize isolated hosted restoration, least-privilege and load verification, independent merchant sandbox and delivery proof, signed accounting and workforce policies, legacy reconciliation, split invoice support and reviewed jurisdiction-specific documents. All production release gates remain open.
