@@ -211,6 +211,7 @@ model OrderRecipeConsumption {
 }
 
 model OrderItem {
+  taxSnapshot Json?
   unitMinor Decimal? @db.Decimal(15,0)
   preparationNotes String?
   id           String      @id @default(cuid())
@@ -1786,4 +1787,42 @@ model FinanceAudit {
   createdAt DateTime @default(now())
   @@unique([restaurantId, id])
   @@index([restaurantId, subject, createdAt])
+}
+
+model AssistantSetting {
+  restaurantId String @id
+  policy Json
+  limits Json
+  version Int @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model AssistantUsage {
+  id String @id @default(cuid())
+  restaurantId String
+  month String
+  provider String
+  model String
+  category String
+  pricing Json
+  input Int
+  output Int
+  micros BigInt
+  measured Boolean @default(false)
+  state String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  @@index([restaurantId,month,state])
+  @@index([restaurantId,state,expiresAt])
+  @@index([restaurantId,createdAt])
+}
+
+model AssistantAudit {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  action String
+  version Int
+  createdAt DateTime @default(now())
+  @@index([restaurantId,createdAt])
 }

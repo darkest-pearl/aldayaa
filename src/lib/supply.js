@@ -1,3 +1,4 @@
+import { credited } from './receipt-allocation.js';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { blocked } from './module-policy';
@@ -326,7 +327,7 @@ export async function supplyAction(tx, staff, manager, m, section, input) {
   await evidence(tx, staff, 'PURCHASE_' + op, { subject: id, reason: b.reason });
 }
 
-function match(req) {
+function match(req,credits) {
   const exceptions = new Set(),
     lines = req.lines;
   for (const l of lines) {
@@ -345,7 +346,7 @@ function match(req) {
         if (p.currency !== inv.currency) throw Error();
         due -= minor(p.amount, inv.currency);
       }
-      inv.due = String(due);
+      inv.due = String(due-(credits.get(inv.id)||0n));
       for (const x of inv.lines) {
         const candidates = lines.filter((l) => l.inventoryItemId === x.inventoryItemId && l.unit === x.unit);
         if (candidates.length !== 1) {
@@ -368,6 +369,7 @@ function match(req) {
     delete inv.lines;
     delete inv.payments;
   }
+  for(const l of lines)l.uninvoiced=l.receivedMicros==null?null:String(digits(l.receivedMicros)-BigInt(l.invoiced))
   for (const l of lines)
     if (l.orderedMicros && digits(l.receivedMicros) !== BigInt(l.invoiced)) exceptions.add('Receipt mismatch');
   if (req.purchaseInvoices.length > 20) exceptions.add('Review invoice size');
@@ -446,7 +448,7 @@ export async function supplyBoard(tx, staff, manager, modules, section, skip, q,
           where: { status: 'RECORDED' },
           take: 21,
           select: {
-            invoiceNumber: true,
+            id:true, invoiceNumber: true,
             supplierId: true,
             currency: true,
             totalAmount: true,
@@ -459,7 +461,10 @@ export async function supplyBoard(tx, staff, manager, modules, section, skip, q,
   });
   const moreRequests = requests.length > 10;
   requests.splice(10);
-  if (financial) for (const r of requests) match(r);
+  if (financial) {
+    const credits=await credited(tx,restaurantId,requests.flatMap(r=>r.purchaseInvoices.map(x=>x.id)))
+    for (const r of requests) match(r,credits);
+  }
   const receipts = await tx.goodsReceipt.findMany({
     where: { restaurantId, requestId: { in: requests.map((r) => r.id) } },
     orderBy: { createdAt: 'desc' },

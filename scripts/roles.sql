@@ -80,5 +80,7 @@ GRANT SELECT, INSERT ON "StockValue" TO ald_web;
 GRANT SELECT, INSERT ON "BankRow" TO ald_web;
 GRANT SELECT, INSERT, UPDATE ON "BankMatch" TO ald_web;
 GRANT SELECT, INSERT ON "TaxDocument" TO ald_web;
+GRANT SELECT, INSERT, UPDATE ON "AssistantSetting","AssistantUsage" TO ald_web;
+GRANT SELECT, INSERT ON "AssistantAudit" TO ald_web;
 GRANT SELECT, INSERT ON "FinanceAudit" TO ald_web;
 COMMIT;

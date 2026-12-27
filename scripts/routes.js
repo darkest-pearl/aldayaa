@@ -33,6 +33,7 @@ function page(path, source) {
       const restricted = ['audit-logs', 'payment-provider-events'].includes(path.split('/').at(-1));
       access = restricted ? 'OWNER, MANAGER' : tenant;
       if(/\/(admin|reservations|inventory|suppliers|purchase-requests)$/.test(path))access+=', scoped OPERATOR';
+      if(path.endsWith('/assistant'))access='Active OWNER, MANAGER or OPERATOR';
       if(path.endsWith('/finance'))access='Active OWNER or scoped financial OPERATOR';
       if(path.endsWith('/service')||path.endsWith('/workforce'))access='Active OWNER, MANAGER, scoped OPERATOR';
     }
@@ -68,6 +69,14 @@ function api(path, source) {
     let access;
     if (path.startsWith('/api/admin/users')) access = 'Ungrouped demo ADMIN';
     else if (path === '/api/platform/demo-profile/reset') access = 'Demo ADMIN, explicit DEMO for grouped operators';
+    else if(path==='/api/restaurant-admin/assistant'){
+      assert.match(helpers,/requireRestaurantStaffAccess\(/);
+      access='Active OWNER, MANAGER or OPERATOR, authorized reports only. OWNER settings';
+    }
+    else if(path==='/api/platform/assistant'){
+      assert.match(helpers,/requireOperator\(request, 'control'/);
+      access='MFA + OWNER';
+    }
     else if(path==='/api/restaurant-admin/finance'){
       assert.match(helpers,/requireRestaurantStaffAccess\(/);
       access='Active OWNER or scoped financial OPERATOR with source entitlements';
@@ -144,6 +153,7 @@ function capability(path, access) {
   if (['/recovery','/api/security'].includes(path)) return 'Recovery and enrollment';
   if (path === '/customer' || path === '/api/customer') return 'Commercial identity, application, offer, agreement, status or owner redemption';
   if (path === '/api/commercial/webhook') return 'Verified sandbox events';
+  if (path === '/api/assistant') return 'AI_ORDERING, WEBSITE, MENU and ONLINE_ORDERING';
   if (path.endsWith('/billing')) return 'Sandbox finance';
   if (path === '/api/platform/quotations' || path === '/platform-admin/quotations') return 'Application review, quote versions, invitation and onboarding';
   if (path === '/api/platform/commercial' || path === '/platform-admin/packages') return 'Catalog control';

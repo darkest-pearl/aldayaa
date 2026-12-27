@@ -15,9 +15,26 @@ const id = z.string().trim().min(1).max(120),
   code = z.string().regex(/^[0-9A-Z]{2,10}$/),
   rounding = z.enum(['HALF_UP', 'DOWN']);
 const actions = {
-  BOOT: { evidence, rounding, recognition: z.literal('COMPLETION'), valuation: z.literal('WEIGHTED_AVERAGE') },
+  BOOT: {
+    requireTax: z.boolean().optional(),
+    evidence,
+    rounding,
+    recognition: z.literal('COMPLETION'),
+    valuation: z.literal('WEIGHTED_AVERAGE'),
+  },
   TAX: {
     effective: date,
+    items: z
+      .array(
+        z.strictObject({
+          itemId: id,
+          category: z.enum(['STANDARD', 'ZERO', 'EXEMPT']),
+          bps: z.number().int().min(0).max(10000),
+          treatment: z.enum(['INCLUSIVE', 'EXCLUSIVE']),
+        })
+      )
+      .max(200)
+      .optional(),
     jurisdiction: id,
     registration: id,
     category: z.enum(['STANDARD', 'ZERO', 'EXEMPT']),
@@ -46,6 +63,7 @@ const actions = {
       'OPENING',
       'EXPENSE',
       'EXPENSE_PAID',
+      'SUPPLIER_CREDIT',
       'TERMINAL',
       'CUSTOMER_RETURN',
       'REVERSE',
@@ -102,7 +120,7 @@ async function rule(c, action, b) {
     const r = await tx.bookRule.findFirstOrThrow({ where: { restaurantId, id: b.id } });
     if (r.actorId === actorId) throw blocked();
     ensure(r.state === 'PENDING', 'Already decided');
-    if (r.kind === 'TAX') only('TAX_ADMIN');
+    if (r.kind === 'TAX' || r.data.requireTax) only('TAX_ADMIN');
     if (b.approve && r.kind === 'RESOLVE') await resolution(c, r.data);
     if (b.approve) {
       if (r.kind === 'TAX') ensure(r.effective >= today, 'No retroactive policy');
@@ -122,10 +140,19 @@ async function rule(c, action, b) {
   const { evidence, effective, ...data } = b;
   if (action === 'BOOT') {
     ensure(!c.book);
+    if (b.requireTax) only('TAX_ADMIN');
     data.zone = zone;
   }
   if (action === 'TAX') {
     only('TAX_ADMIN');
+    if (b.items?.length) {
+      ensure(b.items.every((x) => (x.category === 'STANDARD' ? x.bps > 0 : x.bps === 0)));
+      ensure(
+        (await tx.menuItem.count({ where: { restaurantId, id: { in: b.items.map((x) => x.itemId) } } })) ===
+          b.items.length,
+        'Check menu IDs'
+      );
+    }
     ensure(effective >= today && (b.category === 'STANDARD' ? b.bps > 0 : b.bps === 0), 'Check tax policy');
   }
   if (action === 'RESOLVE') {

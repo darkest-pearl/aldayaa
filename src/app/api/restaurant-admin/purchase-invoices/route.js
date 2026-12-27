@@ -1,3 +1,4 @@
+import {validateReceived} from '../../../../lib/receipt-allocation';
 import { lockTenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -243,7 +244,7 @@ export async function POST(request) {
       const lineData = await buildScopedLineCreateData(tx, parsed.data.lines, staff.restaurantId);
       const totals = calculatePurchaseInvoiceTotals(lineData, parsed.data.taxAmount ?? 0, cleanCurrency(parsed.data.currency));
 
-      return tx.purchaseInvoice.create({
+      const created=await tx.purchaseInvoice.create({
         data: {
           restaurantId: staff.restaurantId,
           invoiceNumber: parsed.data.invoiceNumber.trim(),
@@ -265,6 +266,8 @@ export async function POST(request) {
         },
         include: purchaseInvoiceInclude,
       });
+      await validateReceived(tx,staff.restaurantId,created);
+      return created;
     });
 
     await createTenantAuditLog({

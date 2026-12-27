@@ -13,6 +13,7 @@ const platformNavLinks = [
   { href: '/platform-admin', label: 'Platform Dashboard' },
   { href: '/platform-admin/leads', permission:'sales', label: 'Gateway Leads' },
   { href: '/platform-admin/customers', label: 'Customers', permission:'customers' },
+  { href: '/platform-admin/assistant', label: 'AI operations', permission:'control' },
   { href: '/platform-admin/operations', label: 'Administration', permission:'policy' },
   { href: '/platform-admin/demo-restaurant', label: 'Demo Restaurant', permission:'demo' },
   { href: '/platform-admin/gateway-website', label: 'Gateway Website' },

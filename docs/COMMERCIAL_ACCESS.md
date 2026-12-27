@@ -35,8 +35,10 @@ The stable keys come from [FEATURE_KEYS](../src/lib/features.js). Migration 30 s
 | ANNOUNCEMENTS | WEBSITE | Bilingual tenant banner and publishing controls |
 | CONTACT_WHATSAPP | WEBSITE | Customer-initiated WhatsApp contact link |
 | WAITER_ASSISTED_ORDERING | TABLE_QR_ORDERING | [Table and counter order entry](RESTAURANT_OPERATIONS.md) with operational permissions |
+| TAX_REPORTS | WEBSITE | Independent policy approval and finance reports |
+| AI_ORDERING | WEBSITE, MENU, ONLINE_ORDERING | [Customer proposals and authorized reporting](AI_ASSISTANT.md). External model acceptance pending |
 
-AI_ORDERING is PLANNED and excluded from grants and sales. RETIRED is reserved for withdrawal. Before changing a dependency or retiring a module, review affected grants and offers and publish a consistent replacement graph in a reviewed migration. Do not rewrite historical versions.
+All 21 keys are AVAILABLE after the Batch 88 migration. No price, agreement, existing package or customer grant changes. Management sources require their own grants and permissions. Platform allowance and tenant opt-in both start disabled. RETIRED is reserved for withdrawal. Before changing a dependency or retiring a module, review affected grants and offers and publish a consistent replacement graph in a reviewed migration. Do not rewrite historical versions.
 
 Product review should confirm the base package, combined reports requiring all contributing modules, kitchen order sources, whether recipe configuration should become separate, demo-only capabilities, SUPPORT and PAUSED scope, trial limits and grace periods. Approve any new policy before rollout.
 

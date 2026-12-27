@@ -55,7 +55,10 @@ export async function beginFinance({ origin, db, request, sessions, phase, first
     phase('finance historical gaps');
     await post(approver, 'RULE', { id: pending.id, approve: false });
     await post(prep, 'REVIEW', { id: periodId, evidence }, 409);
-    const history = (await get('HISTORY')).history;
+    const {history,cases,more}=await get('HISTORY')
+    assert.equal(cases.length,25)
+    assert.ok(more)
+    assert.notDeepEqual((await get('HISTORY&page=1')).cases,cases)
     assert.ok(history.unknownOrderAmount >= 100 && history.noTaxPolicy >= 100);
     const events = await sql(`SELECT * FROM "BookEvent" WHERE "restaurantId"='citrus' ORDER BY seq`);
     const base = { periodId, day, description: evidence, currency };
@@ -85,7 +88,7 @@ export async function beginFinance({ origin, db, request, sessions, phase, first
         assert.equal(e.data.tax.policyId, tax.id);
         await draft({ ...input, currency: 'USD' }, 409);
       }
-      const id = await book(input, e.kind === 'SALE' || (e.kind === 'STOCK' && !stock));
+      const id = await book(input, e.kind === 'INVOICE' || e.kind === 'SALE' || (e.kind === 'STOCK' && !stock));
       if (e.kind === 'COLLECT' && e.data.method === 'EXTERNAL_TERMINAL') terminal = id;
       if (e.kind === 'ACKNOWLEDGE') credit = id;
       if (e.kind === 'STOCK') stock = true;
@@ -184,6 +187,17 @@ export async function beginFinance({ origin, db, request, sessions, phase, first
     assert.equal(events.filter((e) => e.kind === 'VOID_INVOICE').length, 1);
     assert.ok(!Object.values(dashboard.checks).some(Number), JSON.stringify(dashboard.checks));
     await workload(db, day, periodId, phase);
+    phase('credit safety')
+    const [allocated]=await sql(`SELECT j.id,j.snapshot->'meta' AS meta FROM "BookJournal" j JOIN "PurchaseInvoice" i ON i.id=j.snapshot#>>'{meta,record}' WHERE j.kind='INVOICE' AND j.state='POSTED' AND i."invoiceNumber"='RC-85'`)
+    assert.equal(allocated.meta.allocations[0].quantity,'600000')
+    assert.equal(allocated.meta.allocations[0].cost,'120')
+    const vendorCredit={kind:'SUPPLIER_CREDIT',amount:'0.10',fee:'0.01',linkId:allocated.id,reference:'Supplier adjustment',exception:'Agreed rebate'}
+    await draft({...vendorCredit,amount:'0.45'},409)
+    await book(vendorCredit)
+    const afterCredit=await get('REPORT'+query)
+    assert.equal(afterCredit.trial.find(x=>x.code==='200').balance,'-232')
+    assert.equal((await get('TAX'+query)).categories.find(x=>x.category==='SUPPLIER').supplier,'11')
+    await request('restaurant-admin/purchase-invoices/'+allocated.meta.record+'/payments','manager',{restaurantSlug:'citrus',amount:'0.35',currency:'AED',method:'BANK',paidAt:'2026-12-16',reference:'Excess'},400)
     phase('period close');
     await post(prep, 'REVIEW', { id: periodId, evidence });
     await post(approver, 'CLOSE', { id: periodId, evidence });

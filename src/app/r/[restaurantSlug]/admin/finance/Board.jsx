@@ -55,6 +55,7 @@ const arabic = {
   MANUAL: 'قيد يدوي',
   OPENING: 'قيد افتتاحي',
   EXPENSE: 'مصروف',
+  SUPPLIER_CREDIT: 'إشعار دائن من المورد',
   EXPENSE_PAID: 'سداد مصروف',
   TERMINAL: 'تسوية جهاز',
   CUSTOMER_RETURN: 'سداد للعميل',
@@ -455,7 +456,7 @@ export default function Board({ slug, sections }) {
     [];
   function draft(kind, event) {
     const manual = ['OPENING', 'MANUAL'].includes(kind),
-      link = ['TERMINAL', 'REVERSE', 'CUSTOMER_RETURN', 'EXPENSE_PAID'].includes(kind);
+      link = ['TERMINAL', 'REVERSE', 'CUSTOMER_RETURN', 'EXPENSE_PAID', 'SUPPLIER_CREDIT'].includes(kind);
     const inputs = (
       <>
         {select('periodId', periods, t('Period', 'الفترة'))}
@@ -477,6 +478,10 @@ export default function Board({ slug, sections }) {
               .map((x) => [x.code, x.code + ' ' + codeName(x.code, x.name)])
           )}
         {(kind === 'EXPENSE' || (link && kind !== 'REVERSE')) && field('amount')}
+        {kind === 'SUPPLIER_CREDIT'&&<>
+          <label>{t('Credited supplier tax','ضريبة المورد المستردة')}<input name="fee" defaultValue="0" required /></label>
+          {field('exception')}
+        </>}
         {kind === 'TERMINAL' && (
           <>
             {field('fee')}
@@ -539,10 +544,11 @@ export default function Board({ slug, sections }) {
             {form(
               'BOOT',
               <>
+                {tax&&check('requireTax',t('Block orders without approved tax coverage','منع الطلبات دون سياسة ضريبة معتمدة'))}
                 {rounding}
                 {evidence}
               </>,
-              { recognition: 'COMPLETION', valuation: 'WEIGHTED_AVERAGE' }
+              { recognition: 'COMPLETION', valuation: 'WEIGHTED_AVERAGE' },label('BOOT'),v=>({...v,requireTax:!!v.requireTax})
             )}
           </section>
         )}
@@ -561,13 +567,20 @@ export default function Board({ slug, sections }) {
                   {field('prefix')}
                   {select('category', ['STANDARD', 'ZERO', 'EXEMPT'])}
                   {field('bps', 'number', 0)}
+                  <label>{t('Optional item overrides. One row per item, comma separated.','تخصيص اختياري. سطر لكل صنف بفواصل.')}
+                    <textarea dir="ltr" name="items" placeholder="ID,STANDARD|ZERO|EXEMPT,bps,INCLUSIVE|EXCLUSIVE" />
+                  </label>
+                  <details><summary>{t('Menu identifiers','معرفات القائمة')}</summary>{table(d.menuIds)}</details>
                   {rounding}
                   {select('treatment', ['INCLUSIVE', 'EXCLUSIVE'])}
                   {evidence}
                 </>,
                 {},
                 t('Propose tax policy', 'اقتراح سياسة ضريبية'),
-                (v) => ({ ...v, bps: Number(v.bps) })
+                (v) => ({ ...v, bps: Number(v.bps),items:v.items?.trim().split(/\r?\n/).map(line=>{
+                  const [itemId,category,rate,treatment,...extra]=line.split(',').map(x=>x.trim())
+                  return {itemId,category,bps:rate&&!extra.length?Number(rate):null,treatment}
+                }) })
               )}
             {d.rules.map((r) => (
               <article key={r.id}>
@@ -658,7 +671,7 @@ export default function Board({ slug, sections }) {
                       'أدخل الإثبات من سجلاتك. تسوية الجهاز ملاحظة يدوية. لا يتم تحويل أموال هنا.'
                     )}
                   </p>
-                  {['EXPENSE', 'EXPENSE_PAID', 'TERMINAL', 'CUSTOMER_RETURN', 'OPENING', 'MANUAL', 'REVERSE'].map(
+                  {['EXPENSE', 'EXPENSE_PAID', 'SUPPLIER_CREDIT', 'TERMINAL', 'CUSTOMER_RETURN', 'OPENING', 'MANUAL', 'REVERSE'].map(
                     (k) => (
                       <div key={k}>{panel(label(k), draft(k))}</div>
                     )
@@ -917,6 +930,7 @@ export default function Board({ slug, sections }) {
     );
   }
   function labelValue(v) {
+    if(v&&typeof v==='object')return JSON.stringify(v);
     return arabic[v] ? label(v) : String(v);
   }
   return (
@@ -1012,6 +1026,7 @@ export default function Board({ slug, sections }) {
               )}
             </p>
             {counts(d.history)}
+            {table(d.cases)}
           </section>
         ) : (
           dashboard()

@@ -1,3 +1,4 @@
+import { credited } from '../../../../../../lib/receipt-allocation';
 import { minor, legacyAmount } from '../../../../../../lib/money';
 import { lockTenantWrite } from '../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
@@ -149,7 +150,8 @@ export async function POST(request, { params: pendingParams }) {
         }, 0n);
         const units = minor(parsed.data.amount, currency, true);
         const paymentAmount = legacyAmount(units, currency);
-        if (units + paid > minor(invoice.totalAmount, currency)) {
+        const credits=await credited(tx,staff.restaurantId,[invoice.id]);
+        if (units + paid + (credits.get(invoice.id)||0n) > minor(invoice.totalAmount, currency)) {
           throw new TenantPurchaseInvoicePaymentError('Payment amount exceeds invoice balance', 400);
         }
 

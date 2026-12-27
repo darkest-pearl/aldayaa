@@ -15,14 +15,14 @@ export async function lockTenantWrite(tx, staff) {
     !user?.isActive ||
     user.sessionVersion !== staff.sessionVersion ||
     user.role !== staff.role ||
-    (['workforce', 'finance', 'service'].includes(staff.operation) &&
+    (['assistant', 'workforce', 'finance', 'service'].includes(staff.operation) &&
       JSON.stringify(user.permissions) !== JSON.stringify(staff.permissions)) ||
     user.email.toLowerCase() !== staff.email ||
     !['OWNER', 'MANAGER', 'OPERATOR'].includes(user.role)
   ) {
     throw Object.assign(new Error('Access changed'), { code: 'FORBIDDEN' });
   }
-  if (staff.operation === 'service' || staff.operation === 'workforce' || staff.operation === 'finance')
+  if (staff.operation === 'assistant' || staff.operation === 'service' || staff.operation === 'workforce' || staff.operation === 'finance')
     await tx.$queryRaw`SELECT id FROM "RestaurantProfile" WHERE "restaurantId"=${staff.restaurantId} FOR SHARE`;
   const modules = await effectiveModules(tx, staff.restaurantId);
   if (!operationAllowed(staff.operation, modules, user.role, true, user.permissions)) throw blocked();

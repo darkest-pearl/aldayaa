@@ -1,6 +1,7 @@
 import { FEATURE_KEY_VALUES } from './features.js';
 
 export const operations = Object.freeze({
+  assistant: 'AI_ORDERING',
   finance: 'WEBSITE',
   workforce: 'EMPLOYEE_MANAGEMENT',
   service: 'ACCOUNT',
@@ -149,6 +150,7 @@ export function sectionsFor(modules, role, assigned = []) {
 }
 export function operationAllowed(operation, modules, role, write, assigned = []) {
   if (!['OWNER', 'MANAGER', 'SUPPORT', 'OPERATOR'].includes(role)) return false;
+  if (operation === 'assistant') return role !== 'SUPPORT' && ['AI_ORDERING', 'WEBSITE', 'MENU', 'ONLINE_ORDERING'].every(k => modules.has(k));
   if (operation === 'finance') return financialAccess(modules, role, assigned).length > 0;
   if (operation === 'workforce') return workforceAccess(modules, role, assigned).length > 0;
   if (operation === 'service') return sectionsFor(modules, role, assigned).length > 0;
@@ -171,6 +173,7 @@ export function operationAllowed(operation, modules, role, write, assigned = [])
 
 // Explicit method and path allowlist. Dynamic IDs are scoped again in each query.
 const registered = {
+  assistant: 'GET POST',
   finance: 'GET POST',
   workforce: 'GET POST',
   service: 'GET POST',
