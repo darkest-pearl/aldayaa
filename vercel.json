@@ -11,7 +11,8 @@
       "batch-82-subscription-lifecycle": false,
       "batch-83-branding-operational-readiness": false,
       "batch-84-restaurant-operational-automation": false,
-      "batch-85-communications-financial-procurement": false
+      "batch-85-communications-financial-procurement": false,
+      "batch-85-fix-prisma-mysql2-audit": false
     }
   }
 }
