@@ -1,4 +1,4 @@
-import { credited,validateReceived } from '../../../../../lib/receipt-allocation';
+import { withCredit, credited,validateReceived } from '../../../../../lib/receipt-allocation';
 import { lockTenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -163,7 +163,7 @@ export async function GET(request, { params: pendingParams }) {
     if (!purchaseInvoice) return failure('Purchase invoice not found', 404);
 
     return success({
-      purchaseInvoice: normalizePurchaseInvoice(purchaseInvoice),
+      purchaseInvoice: normalizePurchaseInvoice(await withCredit(prisma,staff.restaurantId,purchaseInvoice)),
       staffRole: staff.role,
     });
   } catch (error) {
@@ -315,7 +315,7 @@ export async function PUT(request, { params: pendingParams }) {
       },
     });
 
-    return success({ purchaseInvoice: normalizePurchaseInvoice(purchaseInvoice) });
+    return success({ purchaseInvoice: normalizePurchaseInvoice(await withCredit(prisma,staff.restaurantId,purchaseInvoice)) });
   } catch (error) {
     if (isUniqueInvoiceNumberError(error)) {
       return failure(DUPLICATE_INVOICE_NUMBER_MESSAGE, 409);

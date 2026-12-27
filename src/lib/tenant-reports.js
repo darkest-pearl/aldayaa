@@ -1,3 +1,4 @@
+import {withCredits} from './receipt-allocation';
 import {
   INVENTORY_MOVEMENT_TYPES,
   INVENTORY_STOCK_STATUSES,
@@ -509,7 +510,7 @@ async function buildPaymentSummary({ restaurantId, range }) {
       where: { restaurantId },
       select: {
         status: true,
-        currency: true, totalAmount: true,
+        id:true, currency: true, totalAmount: true,
         payments: {
           where: { restaurantId },
           select: {
@@ -520,7 +521,7 @@ async function buildPaymentSummary({ restaurantId, range }) {
       },
     }),
   ]);
-  const paymentStatuses = invoices.map((invoice) => calculatePurchaseInvoicePaymentSummary(invoice).paymentStatus);
+  const paymentStatuses = (await withCredits(prisma,restaurantId,invoices)).map((invoice) => calculatePurchaseInvoicePaymentSummary(invoice).paymentStatus);
   const normalizedRecordedPaymentsByCurrency = recordedPaymentsByCurrency.map((row) => ({
     currency: row.currency || 'Unknown',
     paymentCount: getCount(row),

@@ -1,3 +1,4 @@
+import { calculatePurchaseInvoicePaymentSummary } from '../src/lib/purchase-invoices.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -164,4 +165,18 @@ test('Partial invoice clears only allocated receipt value, final invoice takes r
   assert.equal((await post()).cleared, 67n);
   quantity = 2.000001;
   await assert.rejects(post(), /Insufficient/);
+});
+
+test('Credits clear the residual payable while cash totals stay independent', () => {
+  const summary = calculatePurchaseInvoicePaymentSummary({
+    totalAmount: 1.44,
+    currency: 'AED',
+    status: 'RECORDED',
+    creditedMinor: '10',
+    payments: [{ amount: 1.34, currency: 'AED', status: 'RECORDED' }],
+  });
+  assert.equal(summary.balanceDue, 0);
+  assert.equal(summary.paymentStatus, 'PAID');
+  assert.equal(summary.paidAmount, 1.34);
+  assert.equal(summary.creditedAmount, 0.1);
 });

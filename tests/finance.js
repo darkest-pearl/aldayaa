@@ -195,6 +195,17 @@ export async function beginFinance({ origin, db, request, sessions, phase, first
     await draft({...vendorCredit,amount:'0.45'},409)
     await book(vendorCredit)
     const afterCredit=await get('REPORT'+query)
+    const invoicePath='restaurant-admin/purchase-invoices'
+    const detail=invoicePath+'/'+allocated.meta.record
+    const invoices=(await request(invoicePath+'?restaurantSlug=citrus','manager')).purchaseInvoices
+    const creditedInvoice=invoices.find(x=>x.id===allocated.meta.record)
+    assert.equal(creditedInvoice.paymentSummary.balanceDue,0.34)
+    assert.equal(creditedInvoice.paymentSummary.creditedAmount,0.10)
+    assert.equal(creditedInvoice.paymentSummary.paidAmount,1)
+    for(const endpoint of [detail,detail+'/payments']){
+      const item=(await request(endpoint+'?restaurantSlug=citrus','manager')).purchaseInvoice
+      assert.deepEqual(item.paymentSummary,creditedInvoice.paymentSummary)
+    }
     assert.equal(afterCredit.trial.find(x=>x.code==='200').balance,'-232')
     assert.equal((await get('TAX'+query)).categories.find(x=>x.category==='SUPPLIER').supplier,'11')
     await request('restaurant-admin/purchase-invoices/'+allocated.meta.record+'/payments','manager',{restaurantSlug:'citrus',amount:'0.35',currency:'AED',method:'BANK',paidAt:'2026-12-16',reference:'Excess'},400)

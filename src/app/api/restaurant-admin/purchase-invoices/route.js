@@ -1,4 +1,4 @@
-import {validateReceived} from '../../../../lib/receipt-allocation';
+import {validateReceived,withCredits} from '../../../../lib/receipt-allocation';
 import { lockTenantWrite } from '../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -197,7 +197,7 @@ export async function GET(request) {
       : purchaseInvoices;
 
     return success({
-      purchaseInvoices: normalizePurchaseInvoices(filteredInvoices),
+      purchaseInvoices: normalizePurchaseInvoices(await withCredits(prisma,staff.restaurantId,filteredInvoices)),
       staffRole: staff.role,
     });
   } catch (error) {

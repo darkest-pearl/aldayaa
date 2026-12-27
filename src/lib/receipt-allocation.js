@@ -117,3 +117,17 @@ export async function validateReceived(tx, restaurantId, invoice) {
  WHERE r.quantity IS NULL OR i.quantity>r.quantity OR i.quantity<>trunc(i.quantity) LIMIT 1`;
   ensure(!excess.length, 'Check uninvoiced receipt quantities');
 }
+
+// Attach posted credit amounts separately so cash totals remain payments only.
+export async function withCredits(db, restaurantId, rows) {
+  const amounts = await credited(
+    db,
+    restaurantId,
+    rows.map((x) => x.id)
+  );
+  return rows.map((row) => ({ ...row, creditedMinor: String(amounts.get(row.id) ?? 0n) }));
+}
+
+export async function withCredit(db, restaurantId, row) {
+  return (await withCredits(db, restaurantId, [row]))[0];
+}

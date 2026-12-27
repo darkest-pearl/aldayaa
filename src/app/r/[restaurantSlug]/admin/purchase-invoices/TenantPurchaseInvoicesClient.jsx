@@ -693,10 +693,14 @@ export default function TenantPurchaseInvoicesClient({ restaurantSlug, staffRole
                       </button>
                     ) : null}
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="grid gap-2 sm:grid-cols-4">
                     <div className="rounded-md bg-neutral-50 px-3 py-2">
                       <span className="block text-xs font-semibold uppercase tracking-normal text-neutral-500">Paid</span>
                       <span className="font-semibold">{formatMoney(invoice.paymentSummary?.paidAmount, invoice.currency)}</span>
+                    </div>
+                    <div className="rounded-md bg-neutral-50 px-3 py-2">
+                      <span className="block text-xs font-semibold uppercase tracking-normal text-neutral-500">Supplier credits</span>
+                      <span className="font-semibold">{formatMoney(invoice.paymentSummary?.creditedAmount, invoice.currency)}</span>
                     </div>
                     <div className="rounded-md bg-neutral-50 px-3 py-2">
                       <span className="block text-xs font-semibold uppercase tracking-normal text-neutral-500">Balance due</span>

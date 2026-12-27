@@ -627,14 +627,14 @@ export async function operations({ platform, accounts, origin, db, code, phase }
       lookup: async () => 'SIMULATED',
     };
     const again = () =>
-      db.query(`UPDATE "OperationalNotice" SET "nextAttempt"=now() WHERE "orderId"=$1`, [delayed.order.id]);
+      db.query(`UPDATE "OperationalNotice" SET "nextAttempt"=now()-interval '1 second' WHERE "orderId"=$1`, [delayed.order.id]);
     assert.equal((await simulateNotices(worker, slug, adapter)).UNCERTAIN, 1);
     await again();
     assert.equal((await simulateNotices(worker, slug, adapter)).SIMULATED, 1);
     assert.equal(calls, 1);
     const retried = await request('orders', null, { ...body, submissionKey: randomUUID() });
     for (let n = 0; n < 4; n++) {
-      await db.query(`UPDATE "OperationalNotice" SET "nextAttempt"=now() WHERE "orderId"=$1`, [retried.order.id]);
+      await db.query(`UPDATE "OperationalNotice" SET "nextAttempt"=now()-interval '1 second' WHERE "orderId"=$1`, [retried.order.id]);
       const result = await simulateNotices(worker, slug, { send: async () => 'RETRY' });
       assert.equal(result[n === 3 ? 'FAILED' : 'PENDING'], 1);
     }

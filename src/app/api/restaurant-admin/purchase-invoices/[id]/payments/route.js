@@ -1,4 +1,4 @@
-import { credited } from '../../../../../../lib/receipt-allocation';
+import { withCredit, credited } from '../../../../../../lib/receipt-allocation';
 import { minor, legacyAmount } from '../../../../../../lib/money';
 import { lockTenantWrite } from '../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../lib/request-policy';
@@ -90,7 +90,7 @@ export async function GET(request, { params: pendingParams }) {
     if (!purchaseInvoice) return failure('Purchase invoice not found', 404);
 
     return success({
-      purchaseInvoice: normalizePurchaseInvoice(purchaseInvoice),
+      purchaseInvoice: normalizePurchaseInvoice(await withCredit(prisma,staff.restaurantId,purchaseInvoice)),
       payments: purchaseInvoice.payments.map(normalizePurchaseInvoicePayment),
       staffRole: staff.role,
     });
@@ -203,7 +203,7 @@ export async function POST(request, { params: pendingParams }) {
 
     return success({
       payment: normalizePurchaseInvoicePayment(result.payment),
-      purchaseInvoice: normalizePurchaseInvoice(result.purchaseInvoice),
+      purchaseInvoice: normalizePurchaseInvoice(await withCredit(prisma,staff.restaurantId,result.purchaseInvoice)),
     });
   } catch (error) {
     if (isTransactionConflictError(error)) {

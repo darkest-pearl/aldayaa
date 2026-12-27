@@ -1,3 +1,4 @@
+import {withCredits} from '../../../../lib/receipt-allocation';
 import { paymentTotals } from '../../../../lib/money';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -105,7 +106,7 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
       where: { restaurantId: staff.restaurantId },
       select: {
         status: true,
-        currency: true, totalAmount: true,
+        id:true, currency: true, totalAmount: true,
         payments: {
           where: {
             restaurantId: staff.restaurantId,
@@ -184,7 +185,7 @@ export default async function TenantRestaurantAdminPage({ params: pendingParams 
     recordedInvoices: purchaseInvoices.filter((invoice) => invoice.status === PURCHASE_INVOICE_STATUSES.RECORDED).length,
     voidInvoices: purchaseInvoices.filter((invoice) => invoice.status === PURCHASE_INVOICE_STATUSES.VOID).length,
   };
-  const purchaseInvoicePaymentSummaries = purchaseInvoices.map((invoice) => calculatePurchaseInvoicePaymentSummary(invoice));
+  const purchaseInvoicePaymentSummaries = (await withCredits(prisma,staff.restaurantId,purchaseInvoices)).map((invoice) => calculatePurchaseInvoicePaymentSummary(invoice));
   const paymentCounters = {
     unpaidInvoices: purchaseInvoicePaymentSummaries.filter((summary) => summary.paymentStatus === 'UNPAID').length,
     partiallyPaidInvoices: purchaseInvoicePaymentSummaries.filter((summary) => summary.paymentStatus === 'PARTIALLY_PAID').length,
