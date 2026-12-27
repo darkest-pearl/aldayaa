@@ -362,6 +362,8 @@ export async function prepare(c, b) {
     for (const l of original.snapshot.lines) line(l.code, big(l.credit) - big(l.debit));
     if (kind === 'VOID_INVOICE') {
       if (original.snapshot.meta.recover && !c.tax) throw blocked();
+      // Procurement applies the void sign once, including in a later reporting month.
+      meta.amount = original.snapshot.meta.amount;
       meta.inputTax = String(-big(original.snapshot.meta.inputTax));
       meta.recover = original.snapshot.meta.recover;
     }

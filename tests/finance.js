@@ -177,7 +177,11 @@ export async function beginFinance({ origin, db, request, sessions, phase, first
     assert.equal(inputTax.supplier, '12');
     assert.equal(inputTax.recoverable, '0');
     assert.equal(taxes.categories.find((x) => x.category === 'STANDARD').output, '8');
-    assert.equal((await post(prep, 'EXPORT', range)).report.current.profit, dashboard.current.profit);
+    const exported = (await post(prep, 'EXPORT', range)).report;
+    assert.equal(exported.current.profit, dashboard.current.profit);
+    assert.deepEqual(dashboard.procurement, [{ month: day.slice(0, 7), purchases: '342' }]);
+    assert.deepEqual(exported.procurement, dashboard.procurement);
+    assert.equal(events.filter((e) => e.kind === 'VOID_INVOICE').length, 1);
     assert.ok(!Object.values(dashboard.checks).some(Number), JSON.stringify(dashboard.checks));
     await workload(db, day, periodId, phase);
     phase('period close');

@@ -481,20 +481,26 @@ export async function operations({ accounts, origin, db, code, phase }) {
   assert.equal(await grain(), 2);
   await assert.rejects(db.query(`DELETE FROM "GoodsReceipt" WHERE "requestId"=$1`, [pr.id]));
   phase('invoice reconciliation');
-  await request(
-    admin + 'purchase-invoices',
-    'manager',
-    {
+  const invoice = {
       restaurantSlug: slug,
       purchaseRequestId: pr.id,
       status: 'RECORDED',
-      invoiceNumber: 'RC-85',taxAmount:'0.12',
+      invoiceNumber: 'RC-85',
+      taxAmount: '0.12',
       invoiceDate: '2026-12-15',
       currency: 'AED',
       lines: [{ inventoryItemId: 'grain', description: 'Rice', unit: 'kg', quantity: 1.5, unitCost: 2.2 }],
-    },
-    200
-  );
+    };
+  const invoices=admin+'purchase-invoices'
+  await request(invoices,'manager',{...invoice,invoiceNumber:'VOID-87',taxAmount:'0.21'})
+  const obsoleteInvoice=(await row(`SELECT id FROM "PurchaseInvoice" WHERE "restaurantId"='citrus' AND "invoiceNumber"='VOID-87'`)).id
+  const revise=(fields,status)=>request(invoices+'/'+obsoleteInvoice,'manager',{restaurantSlug:slug,...fields},status,'PUT')
+  phase('captured invoice lock')
+  await revise({taxAmount:'0.45'},409)
+  phase('captured invoice void')
+  await revise({status:'VOID'},200)
+  phase('replacement invoice')
+  await request(invoices,'manager',invoice)
   const rec = (await get('manager', 'PROCUREMENT')).requests[0];
   assert.equal(rec.status, 'RECEIVED');
   assert.equal(rec.lines[0].invoiced, '1500000');
