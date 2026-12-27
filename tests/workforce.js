@@ -147,6 +147,10 @@ export async function workforce({ origin, db, request, sessions, phase, first })
   await first([1, 2].map(() => run(approver, 'FINALIZED', 7, null)));
   const { slip } = await profile('self');
   assert.equal(slip.amounts.net, '11850');
+ assert.equal((await post('self','EXPORT',{month,employeeId})).lines[0].id,slip.id)
+ assert.equal((await post(prep,'EXPORT',{month})).lines.length,2)
+ await post('manager','EXPORT',{month},403)
+ await post('self','EXPORT',{month,employeeId:other},403)
   assert.equal((await profile(prep, other)).slip.amounts.net, '160000');
   for (const who of ['manager', 'hr']) {
     const limited = await profile(who);
@@ -220,6 +224,11 @@ export async function workforce({ origin, db, request, sessions, phase, first })
     `UPDATE "ModuleGrant" SET state='REVOKED' WHERE "restaurantId"='citrus' AND "moduleKey"='PAYROLL'`
   );
   assert.equal((await profile('self')).slip, undefined);
+ await post('self','EXPORT',{employeeId,month},403)
+ await post(owner,'EXPORT',{month},403)
+ await post(owner,'POLICY',{...policy,effective:'2024-07-01'},403)
+ await post(prep,'POLICY',policy,403)
+ await profile('hr',other)
   await request(path + '&view=PAYROLL', prep, undefined, 403);
   await db.query(`UPDATE "ModuleGrant" SET state='ACTIVE' WHERE "restaurantId"='citrus' AND "moduleKey"='PAYROLL'`);
   await db.query(
@@ -236,10 +245,34 @@ export async function workforce({ origin, db, request, sessions, phase, first })
   await grantState('ACTIVE');
   await post('hr', 'STATUS', { employeeId: other, status: 'ENDED', endDate: '2024-04-30', reason });
   await post('hr', 'STATUS', { employeeId: other, status: 'ARCHIVED', reason });
-  await post(owner, 'WITHDRAW', { employeeId, reason });
+  phase('off-cycle settlements')
+ const former=(await profile(prep,other)).slip
+ for(const kind of ['OFF_CREDIT','OFF_DEBIT','OFF_COMPENSATION']){
+ const off={employeeId:other,kind,lineId:former.id,currency:'AED',day:'2024-05-10',amount:'4',reason}
+ await post('manager','OFF',off,403)
+ const {id}=await post(prep,'OFF',off)
+ const settle={employeeId:other,id,reference:'receipt '+kind}
+ await post(approver,'SETTLE_OFF',settle,404)
+ await post(prep,'DECIDE',{employeeId:other,id,approve:true,reason},403)
+ await post(approver,'DECIDE',{employeeId:other,id,approve:true,reason})
+ await post(approver,'SETTLE_OFF',settle)
+ await post(approver,'SETTLE_OFF',settle,409)
+ }
+ assert.equal((await profile(prep,other)).slip.id,former.id)
+ await profile('trainee',other,403)
+ await post(owner, 'WITHDRAW', { employeeId, reason });
   await profile('self', employeeId, 403);
   assert.equal((await profile(prep)).slip.amounts.net, '11850');
-  console.log(
+phase('payroll batches')
+ await db.query(`INSERT INTO "Employee"(id,"restaurantId","actorId",number,name,contact,position,department,"startDate",type,status)
+ SELECT 'bulk'||n,'citrus','hr','bulk'||n,'Bulk','','Service','Dining','2024-06-01','FULL_TIME','ACTIVE'
+ FROM generate_series(1,205)n`)
+ const started=Date.now()
+ for(const [revision,stage] of ['DRAFT','CALCULATED'].entries())await post(prep,'RUN',{month:'2024-06',stage,revision})
+ const {snapshot}=(await db.query(`SELECT snapshot FROM "PayrollRun" WHERE "restaurantId"='citrus' AND month='2024-06'`)).rows[0]
+ assert.equal(snapshot.errors.filter(x=>x.employee.id.startsWith('bulk')).length,205)
+ console.log('Payroll draft and calculation across three batches',Date.now()-started,'ms')
+ console.log(
     'Workforce acceptance passed including approvals, compensation, payroll and private bilingual payslips.'
   );
 }

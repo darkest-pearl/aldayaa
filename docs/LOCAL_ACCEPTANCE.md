@@ -103,3 +103,13 @@ Use a separate browser profile for each identity and port because cookies ignore
 
 - In an unused checkout with dependencies and Chromium available, `.\scripts\acceptance.ps1 -Workforce -Verify` builds and launches a fresh 3322 instance when free. Keep the interactive terminal open. `.\scripts\acceptance.ps1 -Check` uses 3323 and disposes of its own test cluster.
 - Use `.\scripts\acceptance.ps1 -Workforce -Stop` only to destroy that managed 3322 rehearsal. In foreground use `stop`. Unqualified -Open, -Stop and -Verify still select 3320. The -Alternate switch selects 3321. Never run a stop command against data you want to retain. Avoid building in any directory backing a running fixture.
+
+## Optional Batch 87 finance rehearsal
+
+Preserve any active owner sessions on 3320, 3321 and 3322. Use a separate clean checkout with no dotenv files and the local prerequisites above. Choose one temporary run. From the repository root, `.\scripts\acceptance.ps1 -Check` uses disposable port 3323 and runs the full synthetic workflow including restore. It cleans up on completion.
+
+For optional interactive work use `.\scripts\acceptance.ps1 -Finance -Verify` on free loopback port 3324. Keep the foreground console open. Use `.\scripts\acceptance.ps1 -Finance -Open` to open only its private credentials page. Never share that page, codes, password, token, session or database URL. Use different browser profiles for each environment and account. Cookies are shared across ports on a hostname.
+
+- At `/r/citrus/admin/login` use finance_prepare@example.invalid and finance_approve@example.invalid in separate profiles. The first can propose accounting setup under Finance. The second reviews and approves. Use finance_report@example.invalid to check reporting without payroll. Platform finance has a distinct login and no tenant authority.
+- Follow [accounting](ACCOUNTING.md) and the [tax checklist](TAX_REPORTING.md). Select synthetic policies, today’s period and AED. Complete an order through kitchen, collect in a cashier shift and obtain separate sign-off. Post source drafts in sequence, supplying reviewed opening stock evidence. Verify tax and bank reconciliation against independent synthetic records.
+- Use the automated check for a fully populated scenario. The optional session starts with sample accounts for manual practice. When the owner authorizes disposal of that specific instance, type `stop` in its foreground console or use `.\scripts\acceptance.ps1 -Finance -Stop`. This destroys only the selected managed fixture. For earlier instances the selectors are no switch for 3320, -Alternate for 3321 and -Workforce for 3322. Check the target with -Open first. Never stop a retained fixture or delete its database.

@@ -116,7 +116,7 @@ export const FEATURE_DEFINITIONS = Object.freeze([
   {
     key: FEATURE_KEYS.TAX_REPORTS,
     label: 'Tax reports',
-    description: 'Future tax reporting and export module.',
+    description: 'Approved tax policies, restaurant documents and reporting.',
     category: 'Finance',
   },
   {

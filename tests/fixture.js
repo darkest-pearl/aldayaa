@@ -88,11 +88,18 @@ export async function fixture(t,interactive=false) {
         INSERT INTO "QuoteRevision" (id,"quotationId",number,recipient,business,contact,modules,"termsVersion","termsText",currency,"interval",pricing,"expiresAt","actorId")
         VALUES ('r79','q79',1,'past@example.invalid','History','Fixture',ARRAY['WEBSITE'],'old','Test history','AED','MONTHLY','{}',now()+interval '1 day','fixture')`);
     }
-    if(migration==='20261228000000_workforce_payroll'){
+    if(['20261228000000_workforce_payroll','20261229000000_restaurant_accounts'].includes(migration)){
+      const accounts=migration.startsWith('20261229')
+      if(accounts)await db.query(`INSERT INTO "Order"(id,name,phone,"deliveryType","totalPrice",reference,"restaurantId") VALUES ('legacy86','Historical','0000','PICKUP',3.3333,'OLD86','legacy75')`)
       const before=async()=> (await db.query(`SELECT (SELECT count(*) FROM "ModuleGrant") grants,(SELECT count(*) FROM "PackageVersion") packages,(SELECT count(*) FROM "QuoteRevision") quotes,(SELECT count(*) FROM "Agreement") agreements`)).rows
       const prior=await before()
       await db.query(sql)
       assert.deepEqual(await before(),prior)
+      if(accounts){
+        assert.equal((await db.query(`SELECT key FROM "CommercialModule" WHERE key='TAX_REPORTS' AND availability='AVAILABLE'`)).rowCount,1)
+        assert.equal((await db.query(`SELECT id FROM "Order" WHERE id='legacy86' AND "taxSnapshot" IS NULL AND "totalMinor" IS NULL AND "totalPrice"=3.3333`)).rowCount,1)
+        assert.equal((await db.query('SELECT * FROM "BookEvent"')).rowCount,0)
+      }
       assert.equal((await db.query(`SELECT key FROM "CommercialModule" WHERE key IN ('EMPLOYEE_MANAGEMENT','ATTENDANCE','PAYROLL') AND availability='AVAILABLE'`)).rowCount,3)
       continue
     }
@@ -110,7 +117,7 @@ export async function fixture(t,interactive=false) {
   await fresh.query('RESET ROLE');
   await roles(fresh);
   const demo=await populate(fresh,{MFA_ENCRYPTION_KEY:secret(),STAFF_MFA_ENCRYPTION_KEY:secret()});
-  assert.equal(demo.length,17);
+  assert.equal(demo.length,20);
   await fresh.end();
   }
   await roles(db);
@@ -126,18 +133,22 @@ export async function fixture(t,interactive=false) {
     await copy.connect();
     try {
       await assertCatalog(copy);
-      for (const table of ['Employee', 'ShiftTemplate', 'WorkShift', 'WorkInterval', 'AttendanceEvent', 'LeavePolicy', 'WorkforceRequest', 'Compensation', 'PayrollPolicy', 'Timesheet', 'PayrollRun', 'PayLine', 'Disbursement', 'WorkforceEvent','CashShift','GoodsReceipt','NoticeConsent','ServiceEvent','TableSession','OperationalNotice','RestaurantMedia','TenantDomain','PaymentBarrier','Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
+      for (const table of ['OffSettlement', 'BookAccount', 'BookPeriod', 'BookRule', 'BookEvent', 'BookJournal', 'BookLine', 'StockValue', 'BankRow', 'BankMatch', 'TaxDocument', 'FinanceAudit','Employee', 'ShiftTemplate', 'WorkShift', 'WorkInterval', 'AttendanceEvent', 'LeavePolicy', 'WorkforceRequest', 'Compensation', 'PayrollPolicy', 'Timesheet', 'PayrollRun', 'PayLine', 'Disbursement', 'WorkforceEvent','CashShift','GoodsReceipt','NoticeConsent','ServiceEvent','TableSession','OperationalNotice','RestaurantMedia','TenantDomain','PaymentBarrier','Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
         const sql='SELECT * FROM "'+table+'" ORDER BY id';
         assert.deepEqual((await copy.query(sql)).rows,(await db.query(sql)).rows);
       }
-      if(interactive)await assert.rejects(copy.query('DELETE FROM "PayLine"'),/immutable/i);
+      if(interactive){
+ await assert.rejects(copy.query('DELETE FROM "PayLine"'),/immutable/i)
+ await assert.rejects(copy.query('DELETE FROM "BookLine"'),/immutable/i)
+ await assert.rejects(copy.query(`UPDATE "BookJournal" SET description='changed' WHERE state='POSTED'`),/immutable/i)
+ }
       else await assert.rejects(copy.query('DELETE FROM "Activation"'),/immutable/);
     } finally {await copy.end();}
   };
   const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},
     privateKeyEncoding:{type:'pkcs8',format:'pem'}});
   const mfaKey=secret();
-  const httpPort = interactive?(process.argv.includes('--check')?3323:process.argv.includes('--workforce')?3322:process.argv.includes('--alternate')?3321:3320):await freePort();
+  const httpPort = interactive?(process.argv.includes('--check')?3323:process.argv.includes('--finance')?3324:process.argv.includes('--workforce')?3322:process.argv.includes('--alternate')?3321:3320):await freePort();
   const origin = `http://127.0.0.1:${httpPort}`;
   const env = {
     PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: tmpdir(), TMP: tmpdir(),

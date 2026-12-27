@@ -1,4 +1,5 @@
 'use client';
+import {taxResponse} from '../../../../../lib/confirm-tax';
 import { Workbench, Pager } from './Workbench';
 import { submission } from '../../../../../lib/submission';
 import { useEffect, useState } from 'react';
@@ -362,13 +363,13 @@ export default function Board({ slug, sections }) {
         intent = await submission(url, JSON.stringify(body));
         (work ? body.input : body).submissionKey = intent.key;
       }
-      const result = await (
-        await fetch(url, {
+      const result = await taxResponse(acceptedTax=>
+        fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: JSON.stringify({...body,acceptedTax}),
         })
-      ).json();
+      );
       if (!result.success) {
         say(arabic && !ar[result.error] ? 'Check inputs' : result.error);
         return;

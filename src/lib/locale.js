@@ -1,4 +1,5 @@
 const arabic = {
+  Finance:'المالية',
   Workforce:'شؤون الموظفين',
   'Service':'الخدمة',
   'Simulate order notifications':'محاكاة إشعارات الطلب',

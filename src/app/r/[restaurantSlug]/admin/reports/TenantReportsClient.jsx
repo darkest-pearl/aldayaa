@@ -144,18 +144,8 @@ export default function TenantReportsClient({ restaurantSlug, staffRole }) {
   const [period, setPeriod] = useState('WEEK');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [report, setReport] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const orderSummary = report?.orderSummary;
-  const reservationSummary = report?.reservationSummary;
-  const kitchenSummary = report?.kitchenSummary;
-  const inventorySummary = report?.inventorySummary;
-  const recipeSummary = report?.recipeSummary;
-  const purchaseRequestSummary = report?.purchaseRequestSummary;
-  const purchaseInvoiceSummary = report?.purchaseInvoiceSummary;
-  const paymentSummary = report?.paymentSummary;
+  const [snapshot, setSnapshot] = useState(null)
+  const [revision,refresh] = useState(0)
 
   const queryString = useMemo(() => {
     const params = new URLSearchParams({ restaurantSlug, period });
@@ -166,23 +156,25 @@ export default function TenantReportsClient({ restaurantSlug, staffRole }) {
     return params.toString();
   }, [from, period, restaurantSlug, to]);
 
-  async function load(showLoading = true) {
-    if (showLoading) setLoading(true);
-    setError('');
-    try {
-      const data = await apiRequest(`/api/restaurant-admin/reports/summary?${queryString}`);
-      setReport(data.report);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const loading=snapshot?.queryString!==queryString||snapshot?.revision!==revision
+  const report=loading?null:snapshot.report
+  const error=loading?'':snapshot.error
+  useEffect(()=>{
+    let current=true
+    apiRequest(`/api/restaurant-admin/reports/summary?${queryString}`)
+      .then(data=>{if(current)setSnapshot({queryString,revision,report:data.report})})
+      .catch(e=>{if(current)setSnapshot({queryString,revision,error:e.message})})
+    return ()=>{current=false}
+  },[queryString,revision])
 
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryString]);
+  const orderSummary = report?.orderSummary;
+  const reservationSummary = report?.reservationSummary;
+  const kitchenSummary = report?.kitchenSummary;
+  const inventorySummary = report?.inventorySummary;
+  const recipeSummary = report?.recipeSummary;
+  const purchaseRequestSummary = report?.purchaseRequestSummary;
+  const purchaseInvoiceSummary = report?.purchaseInvoiceSummary;
+  const paymentSummary = report?.paymentSummary;
 
   return (
     <div className="space-y-5">
@@ -211,7 +203,7 @@ export default function TenantReportsClient({ restaurantSlug, staffRole }) {
               <input className={inputClass} type="date" disabled={period !== 'CUSTOM'} value={to} onChange={(event) => setTo(event.target.value)} />
             </label>
           </div>
-          <button type="button" onClick={() => load(false)} disabled={loading} className="rounded-md border border-neutral-200 px-4 py-2 text-sm font-semibold text-neutral-700 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={() => refresh(v=>v+1)} disabled={loading} className="rounded-md border border-neutral-200 px-4 py-2 text-sm font-semibold text-neutral-700 disabled:cursor-not-allowed disabled:opacity-50">
             Refresh
           </button>
         </div>

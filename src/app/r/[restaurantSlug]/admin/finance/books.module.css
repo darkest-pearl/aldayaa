@@ -1,0 +1,213 @@
+.books {
+  width: min(1180px, 100%);
+  margin: auto;
+  padding: clamp(14px, 3vw, 42px);
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #123d32;
+}
+.books header {
+  padding-block: 14px 26px;
+}
+.books h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.books h2,
+.books h3 {
+  font-weight: 700;
+  font-size: 1.28rem;
+  margin-block: 14px;
+}
+.books small {
+  color: #556c65;
+  font-size: 0.84rem;
+}
+.books nav,
+.books footer,
+.tools,
+.books form,
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin-block: 12px;
+}
+.books nav {
+  border-bottom: 1px solid #bfcfc5;
+  padding-bottom: 16px;
+}
+.books button {
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: #16543e;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  margin-inline-end: 4px;
+}
+.books nav button[aria-pressed='false'],
+.tools > button {
+  background: #e1ebe5;
+  color: #104b39;
+}
+.books button:hover {
+  box-shadow: inset 0 0 0 2px #cca654;
+}
+.books button:disabled {
+  opacity: 0.6;
+}
+.books label {
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 0.89rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.books :is(input, textarea, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 22rem;
+  border: 1px solid #93aea2;
+  padding: 9px;
+  border-radius: 7px;
+  background: white;
+  font-weight: 400;
+}
+.books input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+}
+.books textarea {
+  height: 120px;
+}
+.books section,
+.books details,
+.report {
+  border: 1px solid #dde5e0;
+  background: #fff;
+  border-radius: 14px;
+  padding: clamp(12px, 2vw, 24px);
+  margin-block: 12px;
+}
+.books summary {
+  font-size: 1.05rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.books article {
+  border-top: 1px solid #d2e0d9;
+  padding-block: 14px;
+}
+.books p {
+  margin-block: 6px;
+}
+.books pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  text-align: left;
+  background: #f4f8f6;
+  padding: 12px;
+}
+.books [role='status']:not(:empty) {
+  position: sticky;
+  top: 8px;
+  z-index: 1;
+  background: #fff4d8;
+  padding: 12px;
+  border-radius: 8px;
+}
+.counts span {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #edf5ec;
+  font-size: 0.9rem;
+}
+.counts span[data-alert='true'] {
+  color: #823e14;
+  background: #fff1d8;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+  margin-block: 18px;
+}
+.tiles > div {
+  padding: 16px;
+  background: #edf4f0;
+  border-radius: 12px;
+}
+.tiles strong {
+  display: block;
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+.graph {
+  max-height: 320px;
+  overflow: auto;
+}
+.graph > div {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  margin-top: 8px;
+}
+.graph i {
+  display: block;
+  height: 14px;
+  background: #168465;
+  border-radius: 3px;
+}
+.scroll {
+  overflow: auto;
+}
+.books table {
+  font-size: 0.94rem;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.books td,
+.books th {
+  text-align: start;
+  padding: 9px;
+  white-space: nowrap;
+  border-bottom: 1px solid #e2ece6;
+}
+.books th {
+  background: #f0f5f2;
+}
+@media print {
+  .books :is(nav, button, form, footer, [role='status']),
+  .tools {
+    display: none;
+  }
+  .books,
+  .report,
+  .books section {
+    padding: 0;
+    border: 0;
+  }
+  .scroll,
+  .graph {
+    overflow: visible;
+    max-height: none;
+  }
+  .books td,
+  .books th {
+    font-size: 8pt;
+    padding: 3px;
+    white-space: normal;
+  }
+  .books article,
+  .tiles > div {
+    break-inside: avoid;
+  }
+}

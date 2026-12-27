@@ -1,4 +1,5 @@
 "use client";
+import {taxResponse} from '../lib/confirm-tax';
 import {submission} from '../lib/submission';
 import {Copy,useLanguage} from './Language';
 import {translate,localAmount} from '../lib/locale';
@@ -108,20 +109,18 @@ export default function OrderClient({ currency,
     try {
       const signature=JSON.stringify([cart,form,restaurantSlug,table?.slug]);
       const intent=await submission('order',signature);const submissionKey=intent.key;
-      const res = await fetch("/api/orders", {
+      const data = await taxResponse(acceptedTax=>fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...form,
+          ...form,acceptedTax,
           submissionKey,locale:document.documentElement.lang==='ar'?'ar':'en',
           ...(restaurantSlug ? { restaurantSlug } : {}),
           ...(isTableOrder ? { tableSlug: table.slug, tableToken: table.tableToken } : {}),
           items: cart.map((item) => ({ id: item.id, quantity: item.quantity })),
           paidOnline: false,
         }),
-      });
-
-      const data = await res.json();
+      }));
       setLoading(false);
 
       if (!data?.success) {

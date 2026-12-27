@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { failure, handleApiError, success } from '../../../../../lib/api-response';
 import {
   PURCHASE_INVOICE_PAYMENT_STATUSES,
+  PURCHASE_INVOICE_STATUSES,
   calculatePurchaseInvoiceTotals,
   isValidPurchaseInvoiceStatus,
   normalizePurchaseInvoice,
@@ -198,6 +199,8 @@ export async function PUT(request, { params: pendingParams }) {
     const { purchaseInvoice, beforeStatus } = await prisma.$transaction(
       async (tx) => {
         await lockTenantWrite(tx, staff);
+        await tx.$queryRaw`SELECT id FROM "PurchaseInvoice"
+          WHERE "restaurantId"=${staff.restaurantId} AND id=${params.id} FOR UPDATE`;
         const existing = await tx.purchaseInvoice.findFirst({
           where: { id: params.id, restaurantId: staff.restaurantId },
           select: {
@@ -205,6 +208,8 @@ export async function PUT(request, { params: pendingParams }) {
             status: true,
             currency: true,
             subtotal: true,
+            taxAmount: true, invoiceNumber: true, supplierId: true, purchaseRequestId: true,
+            invoiceDate: true, dueDate: true,
             totalAmount: true,
           },
         });
@@ -255,9 +260,21 @@ export async function PUT(request, { params: pendingParams }) {
         const recordedPaidAmount = toNumber(recordedPayments._sum.amount);
         assertPaymentSensitiveUpdateAllowed(parsed.data, requestedStatus, existing, recordedPaidAmount);
 
+        const data = buildUpdateData(parsed.data, supplierId, purchaseRequestId, requestedStatus, existing);
+        if (await tx.bookEvent.findFirst({
+          where: { restaurantId: staff.restaurantId, kind: 'INVOICE', recordId: existing.id },
+          select: { id: true },
+        })) {
+          const changed = Object.entries(data).some(([key, value]) => {
+            if (value === undefined || key === 'notes') return false;
+            if (key === 'status' && value === PURCHASE_INVOICE_STATUSES.VOID) return false;
+            return value instanceof Date ? value.getTime() !== existing[key]?.getTime() : value !== existing[key];
+          });
+          if (changed) throw new TenantPurchaseInvoiceError('Void the captured invoice and record a replacement', 409);
+        }
         const updated = await tx.purchaseInvoice.updateMany({
           where: { id: params.id, restaurantId: staff.restaurantId },
-          data: buildUpdateData(parsed.data, supplierId, purchaseRequestId, requestedStatus, existing),
+          data,
         });
 
         if (updated.count !== 1) {

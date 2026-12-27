@@ -76,7 +76,7 @@ export async function populate(db, env) {
     `INSERT INTO "RestaurantTable"(id,label,slug,"qrToken","restaurantId","updatedAt") VALUES('patio','Patio','patio',$1,'citrus',now())`,
     [randomBytes(24).toString('hex')]
   );
-  for (const role of ['MANAGER', 'WAITER', 'KITCHEN', 'CASHIER', 'INVENTORY', 'PROCUREMENT', 'RESERVATIONS','HR','PAY_PREPARE','PAY_APPROVE','SELF','TRAINEE']) {
+  for (const role of ['MANAGER', 'WAITER', 'KITCHEN', 'CASHIER', 'INVENTORY', 'PROCUREMENT', 'RESERVATIONS','HR','PAY_PREPARE','PAY_APPROVE','SELF','TRAINEE','FINANCE_PREPARE','FINANCE_APPROVE','FINANCE_REPORT']) {
     const id = role.toLowerCase(),
       email = id + '@example.invalid',
       password = randomBytes(22).toString('hex');
@@ -88,12 +88,12 @@ export async function populate(db, env) {
         id,
         email,
         role === 'MANAGER' ? role : 'OPERATOR',
-        role === 'MANAGER' ? [] : [role==='TRAINEE'?'SELF':role],
+        role==='FINANCE_PREPARE'||role==='FINANCE_APPROVE'?[role,role.replace('FINANCE','PAY'),'FINANCE_REPORT','TAX_ADMIN']:role === 'MANAGER' ? [] : [role==='TRAINEE'?'SELF':role],
         await bcrypt.hash(password, 10),
       ]
     );
   }
-  for(const id of ['client','pay_prepare','pay_approve']){
+  for(const id of ['client','pay_prepare','pay_approve','finance_prepare','finance_approve']){
     const account=accounts.find(a=>a.email===id+'@example.invalid')
     account.seed=newSeed()
     const prior=process.env.STAFF_MFA_ENCRYPTION_KEY

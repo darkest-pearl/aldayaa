@@ -7,6 +7,9 @@ import { exportRows } from '../../../../../lib/pay-export';
 import styles from './work.module.css';
 
 const arLabels = {
+  OFF_CREDIT: 'دائن بعد الخدمة',
+  OFF_DEBIT: 'مدين بعد الخدمة',
+  OFF_COMPENSATION: 'تعويض بعد الخدمة',
   ACTIVE: 'نشط',
   SUSPENDED: 'موقوف',
   ON_LEAVE: 'في إجازة',
@@ -170,6 +173,7 @@ export default function Board({ slug, sections, owner, attendance, payroll }) {
         warn(j.error);
         return;
       }
+      if (action === 'EXPORT') return saveFile(j.data.lines);
       if (action === 'CREATE') go({ view: 'PROFILE', employeeId: j.data.id, month });
       else {
         show(null);
@@ -702,6 +706,21 @@ export default function Board({ slug, sections, owner, attendance, payroll }) {
               {d.rates && (
                 <section>
                   <h3>{l('Compensation', 'التعويضات')}</h3>
+                  {prepare &&
+                    !d.linked &&
+                    p.endDate &&
+                    personForm(
+                      l('Former employee adjustment', 'تسوية بعد الخدمة'),
+                      'OFF',
+                      <>
+                        {day}
+                        {input('lineId', l('Finalized payslip ID', 'معرف كشف نهائي'))}
+                        {select('kind', l('Type', 'النوع'), ['OFF_CREDIT', 'OFF_DEBIT', 'OFF_COMPENSATION'])}
+                        {currency}
+                        {input('amount', l('Amount', 'المبلغ'))}
+                        {reason}
+                      </>
+                    )}
                   {d.rates.map((x) => (
                     <p key={x.id}>
                       {fmt(x.effective)} · {label(x.basis)} · {money(x.rate, x.currency)} +{' '}
@@ -765,6 +784,18 @@ export default function Board({ slug, sections, owner, attendance, payroll }) {
                         {r.decision} · {r.reviewerId} · {dateTime(r.reviewedAt)}
                       </p>
                     )}
+                    {r.kind.startsWith('OFF_') &&
+                      r.state === 'APPROVED' &&
+                      (r.settled
+                        ? l('Settlement recorded', 'تم تسجيل التسوية')
+                        : approve &&
+                          !d.linked &&
+                          personForm(
+                            l('Record settlement evidence', 'توثيق التسوية'),
+                            'SETTLE_OFF',
+                            input('reference', l('Evidence reference', 'مرجع الإثبات')),
+                            (v) => ({ ...v, id: r.id })
+                          ))}
                     {r.canReview &&
                       personForm(
                         l('Decide', 'قرار'),
@@ -810,7 +841,7 @@ export default function Board({ slug, sections, owner, attendance, payroll }) {
                   <div className="print:hidden">
                     {finance && <p>{slip.id}</p>}
                     <button onClick={() => window.print()}>{l('Print payslip', 'طباعة الكشف')}</button>
-                    <button onClick={() => saveFile([slip])}>
+                    <button onClick={() => send('EXPORT', { employeeId: query.employeeId, month })}>
                       {l('CSV · minor units', 'تصدير بالوحدات الصغرى')}
                     </button>
                     {approve &&
@@ -924,7 +955,7 @@ export default function Board({ slug, sections, owner, attendance, payroll }) {
                   </article>
                 ))}
                 {state === 'FINALIZED' && (
-                  <button onClick={() => saveFile(calc.lines)}>
+                  <button onClick={() => send('EXPORT', { month })}>
                     {l('Export · minor units', 'تصدير بالوحدات الصغرى')}
                   </button>
                 )}

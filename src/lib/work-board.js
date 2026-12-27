@@ -1,6 +1,6 @@
 import { blocked } from './module-policy';
 import { period } from './work-time';
-import { monthly, balance, financial, reviewer } from './work-records';
+import { monthlyBatch, monthly, balance, financial, reviewer } from './work-records';
 
 const card = {
   id: true,
@@ -53,8 +53,13 @@ export async function directory(c, q) {
       where: { restaurantId, startDate: { lte: last }, OR: [{ endDate: null }, { endDate: { gte: first } }] },
     });
     data.totals = {};
+    const sheets = await monthlyBatch(
+      c,
+      data.people.map((x) => x.id),
+      month
+    );
     for (const p of data.people) {
-      const { snapshot, last: sheet, current } = await monthly(c, p.id, month);
+      const { snapshot, last: sheet, current } = sheets.get(p.id);
       const t = snapshot.totals;
       p.report = {
         ...(has('SCHEDULING') && { scheduled: t.scheduled, absence: t.absence }),
@@ -151,6 +156,13 @@ export async function profile(c, { employeeId, month }) {
       orderBy: { effective: 'desc' },
       take: 12,
     });
+  if (finance) {
+    const settled = await tx.offSettlement.findMany({
+      where: { restaurantId, requestId: { in: data.requests.map((x) => x.id) } },
+      select: { requestId: true },
+    });
+    for (const r of data.requests) r.settled = settled.some((s) => s.requestId === r.id);
+  }
   if (finance || (mine && modules.has('PAYROLL'))) {
     const line = await tx.payLine.findFirst({ where: { ...base, month } });
     if (line) {

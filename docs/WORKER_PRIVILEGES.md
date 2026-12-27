@@ -33,3 +33,7 @@ The group reads notice state, consent digests and limited identity, eligibility,
 ## Workforce
 
 No workforce worker is provisioned. Reapply scripts/roles.sql after the workforce migration. ald_web reads and appends workforce rows. UPDATE is limited to Employee, WorkShift, WorkInterval, WorkforceRequest and PayrollRun, subject to database guards. No workforce delete is granted. No pay data is needed by ald_notice, ald_delivery, ald_monitor or ald_billing. tests/roles.js checks denials on both fresh and upgraded databases. Restrict ald_backup to controlled backup execution because it can read sensitive records. Restore to a separate isolated database, compare evidence and revalidate roles before any recovery decision.
+
+## Batch 87 accounting
+
+The tenant application owns the journal transactions and finance audit entries. Apply the updated roles script after migrations in the isolated rehearsal. The web role uses sequences and reads the chart, period, source and related operational evidence. Writes to lines, events, stock positions, bank rows, documents, off-cycle settlements and audit records are append-only. Review state transitions are constrained in PostgreSQL. No scheduler, billing, notice or external delivery worker receives a restaurant accounting grant. Verify restored role isolation again on hosted staging.

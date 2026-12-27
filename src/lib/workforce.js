@@ -103,6 +103,20 @@ const roles = {
     },
   ],
   RUN: ['ANY', { month, stage: z.enum(['DRAFT', 'CALCULATED', 'REVIEW', 'APPROVED', 'FINALIZED']), revision }],
+  OFF: [
+    'PAY_PREPARE',
+    {
+      ...employee,
+      lineId: id,
+      day: date,
+      kind: z.enum(['OFF_CREDIT', 'OFF_DEBIT', 'OFF_COMPENSATION']),
+      currency,
+      amount: id,
+      reason,
+    },
+  ],
+  EXPORT: ['ANY', { employeeId: id.optional(), month }],
+  SETTLE_OFF: ['PAY_APPROVE', { ...employee, id, reference: reason }],
   RECORD: ['PAY_APPROVE', { ...employee, lineId: id, reference: reason }],
 };
 const query = z.strictObject({
@@ -115,7 +129,8 @@ const query = z.strictObject({
 });
 export async function workforce(tx, staff, raw, write) {
   const { restaurantId, id: actorId } = staff;
-  await tx.$queryRaw`SELECT 1 AS held FROM pg_advisory_xact_lock(hashtextextended(${'workforce:' + restaurantId},0))`;
+  if (write)
+    await tx.$queryRaw`SELECT 1 AS held FROM pg_advisory_xact_lock(hashtextextended(${'workforce:' + restaurantId},0))`;
   const modules = await lockTenantWrite(tx, staff);
   const owner = staff.role === 'OWNER';
   const access = workforceAccess(modules, staff.role, staff.permissions);
@@ -144,7 +159,12 @@ export async function workforce(tx, staff, raw, write) {
   }
   const { action, ...data } = raw;
   if (typeof action !== 'string' || !Object.hasOwn(roles, action)) throw blocked();
-  if (['CLOCK', 'CORRECTION'].includes(action) && !modules.has('ATTENDANCE')) throw blocked();
+  if (
+    ['POLICY', 'RATE', 'RUN', 'RECORD', 'ITEM', 'OFF', 'SETTLE_OFF', 'EXPORT'].includes(action) &&
+    !modules.has('PAYROLL')
+  )
+    throw blocked();
+  if (['CLOCK', 'CORRECTION', 'MANUAL', 'SHEET'].includes(action) && !modules.has('ATTENDANCE')) throw blocked();
   const [scope, shape] = roles[action];
   const b = z.strictObject(shape).parse(data);
   const { employeeId } = b;
@@ -155,7 +175,7 @@ export async function workforce(tx, staff, raw, write) {
   }
   if (!scope.split('|').some((k) => has(k) && (k !== 'SELF' || ctx.mine))) throw blocked();
   if (action === 'DECIDE' && !['HR', 'TIMEKEEPING', 'SCHEDULING', 'PAY_APPROVE'].some(has)) throw blocked();
-  if (ctx.mine && ['MANUAL', 'STATUS', 'ITEM', 'ABSENCE'].includes(action)) throw blocked();
+  if (ctx.mine && ['MANUAL', 'STATUS', 'ITEM', 'OFF', 'ABSENCE'].includes(action)) throw blocked();
   const { person } = ctx;
   let result = {};
   switch (action) {
@@ -282,9 +302,23 @@ export async function workforce(tx, staff, raw, write) {
     case 'SHEET':
       result = await reviewSheet(ctx, b);
       break;
+    case 'EXPORT': {
+      if (!ctx.mine || !ctx.has('SELF')) fresh();
+      if (employeeId) {
+        const { slip } = await profile(ctx, b);
+        if (!slip) throw blocked();
+        result = { lines: [slip] };
+      } else {
+        const { run } = await finance(ctx, b);
+        ensure(run?.state === 'FINALIZED');
+        result = { lines: run.snapshot.lines };
+      }
+      break;
+    }
     case 'POLICY':
     case 'RATE':
     case 'RUN':
+    case 'SETTLE_OFF':
     case 'RECORD':
       result = await payroll(ctx, action, b);
       break;

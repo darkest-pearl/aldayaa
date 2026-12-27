@@ -141,6 +141,7 @@ model Reservation {
 }
 
 model Order {
+  taxSnapshot Json?
   @@index([restaurantId,reference])
   totalMinor Decimal? @db.Decimal(15,0)
   submissionKey String?
@@ -1588,6 +1589,200 @@ model WorkforceEvent {
   kind String
   subject String
   details Json
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, subject, createdAt])
+}
+
+model OffSettlement {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  requestId String
+  reference String
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, requestId])
+  @@unique([restaurantId, reference])
+}
+
+model BookAccount {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  code String
+  name String
+  category String
+  parentId String?
+  active Boolean
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, code])
+  @@index([restaurantId, category, active])
+}
+
+model BookPeriod {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  fromDay String
+  thruDay String
+  zone String
+  adjustment Boolean
+  state String
+  reviewerId String?
+  closedAt DateTime?
+  evidence String?
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, fromDay, adjustment])
+  @@index([restaurantId, thruDay, state])
+}
+
+model BookRule {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  kind String
+  effective String
+  data Json
+  state String
+  reviewerId String?
+  reviewedAt DateTime?
+  evidence String
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, kind, effective, state])
+}
+
+model BookEvent {
+  id String @id @default(cuid())
+  restaurantId String
+  kind String
+  recordId String
+  day String
+  currency String?
+  data Json
+  seq Int @default(autoincrement())
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, kind, recordId])
+  @@index([restaurantId, day, seq])
+  @@index([restaurantId, kind, seq])
+}
+
+model BookJournal {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  periodId String
+  eventId String?
+  linkId String?
+  day String
+  currency String
+  kind String
+  sourceKey String
+  reference String
+  description String
+  state String
+  snapshot Json
+  reviewerId String?
+  postedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, day, currency, state])
+  @@index([restaurantId, linkId, kind])
+  @@index([restaurantId, periodId, state])
+  @@index([restaurantId, kind, reference])
+  @@index([restaurantId, eventId])
+  @@index([restaurantId, sourceKey])
+}
+
+model BookLine {
+  id String @id @default(cuid())
+  restaurantId String
+  journalId String
+  accountId String
+  debit Decimal @db.Decimal(18,0)
+  credit Decimal @db.Decimal(18,0)
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, journalId])
+  @@index([restaurantId, accountId, journalId])
+}
+
+model StockValue {
+  id String @id @default(cuid())
+  restaurantId String
+  journalId String
+  itemId String
+  before Decimal @db.Decimal(18,0)
+  after Decimal @db.Decimal(18,0)
+  value Decimal @db.Decimal(18,0)
+  change Decimal @db.Decimal(18,0)
+  prior Decimal @db.Decimal(18,0)
+  currency String
+  seq Int @default(autoincrement())
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, journalId])
+  @@index([restaurantId, itemId, seq])
+}
+
+model BankRow {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  day String
+  reference String
+  description String
+  currency String
+  amount Decimal @db.Decimal(18,0)
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, reference, currency])
+  @@index([restaurantId, day, currency])
+}
+
+model BankMatch {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  bankId String
+  journalId String
+  state String
+  reviewerId String?
+  reviewedAt DateTime?
+  evidence String
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, bankId, state])
+  @@index([restaurantId, journalId, state])
+}
+
+model TaxDocument {
+  id String @id @default(cuid())
+  restaurantId String
+  journalId String
+  number String
+  currency String
+  kind String
+  day String
+  data Json
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, number])
+  @@unique([restaurantId, journalId])
+  @@index([restaurantId, day, currency])
+}
+
+model FinanceAudit {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  kind String
+  subject String
+  data Json
   createdAt DateTime @default(now())
   @@unique([restaurantId, id])
   @@index([restaurantId, subject, createdAt])

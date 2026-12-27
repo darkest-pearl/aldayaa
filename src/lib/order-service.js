@@ -1,3 +1,4 @@
+import {orderTax} from './order-tax';
 import { createHash, randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { generateReference } from './reference';
@@ -24,8 +25,11 @@ export async function place(tx, restaurantId, input, source, table, actor) {
     throw blocked();
   if (!demo && !customer && actor.restaurantId !== restaurantId) throw blocked();
   const submissionKey = input.submissionKey || randomUUID();
+  // Retrying after confirming exclusive tax must find the same frozen receipt.
+  const ticketInput={...input}
+  delete ticketInput.acceptedTax
   const submissionDigest = createHash('sha256')
-    .update(JSON.stringify([source, actor?.id, table?.id, input]))
+    .update(JSON.stringify([source, actor?.id, table?.id, ticketInput]))
     .digest('hex');
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${restaurantId + ':' + submissionKey},0))`;
   const existing = await tx.order.findFirst({ where: { restaurantId, submissionKey }, include: { items: true } });
@@ -98,6 +102,8 @@ export async function place(tx, restaurantId, input, source, table, actor) {
       preparationNotes: item.preparationNotes || null,
     };
   });
+  const taxSnapshot=await orderTax(tx,restaurantId,modules,currency,total,input.acceptedTax)
+  if(taxSnapshot)total=BigInt(taxSnapshot.total)
   const recipes = modules.has('RECIPE_CONSUMPTION') && modules.has('INVENTORY');
   const order = await tx.order.create({
     data: {
@@ -115,7 +121,7 @@ export async function place(tx, restaurantId, input, source, table, actor) {
       notifyWhenReady: customer && input.notifyWhenReady === true,
       locale: input.locale || 'en',
       totalPrice: legacyAmount(total, currency),
-      totalMinor: String(total),
+      totalMinor: String(total),taxSnapshot,
       currency,
       tableId: table?.id || null,
       tableLabel: table?.label || null,

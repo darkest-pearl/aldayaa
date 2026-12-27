@@ -142,3 +142,7 @@ Mitigated duplicate order retries in supported clients, unapproved stock intake,
 [Workforce](WORKFORCE.md) introduces separate employee and login identities, transaction revalidation, per-tenant serialization, current MFA for pay changes, approval separation, employee-specific reads, immutable evidence and browser-local private exports. A late drawer discrepancy has no settlement effect. The local rehearsal covers independent decisions, incorrect tenant and employee requests, replay, role and entitlement denial, restored payroll and restricted worker access.
 
 Review privileged operator combinations, manual evidence authenticity, closed-period adjustment policy, privileged restore access, printed and downloaded files, telemetry redaction, retention, hosted load and [jurisdiction rules](WORKFORCE_POLICY.md) before launch. No automatic payout or statutory computation exists.
+
+## Batch 87
+
+Added explicit payroll entitlement checks, scope-limited financial permissions and independent decisions. Server-side source reconstruction, composite tenant keys, database balance and snapshot checks, immutable postings, scoped exports, CSV controls and cumulative correction limits are covered by disposable tests. Review [accounting](ACCOUNTING.md) for lock order and treatment of sensitive evidence. Remaining risks include legacy Float evidence, unsupported stock and invoice mappings, imported statement confidentiality, hosted role configuration, ingress, recovery, legal review and sustained load. Keep exports and references out of logs.
