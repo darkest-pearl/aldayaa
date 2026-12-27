@@ -146,3 +146,7 @@ Review privileged operator combinations, manual evidence authenticity, closed-pe
 ## Batch 87
 
 Added explicit payroll entitlement checks, scope-limited financial permissions and independent decisions. Server-side source reconstruction, composite tenant keys, database balance and snapshot checks, immutable postings, scoped exports, CSV controls and cumulative correction limits are covered by disposable tests. Review [accounting](ACCOUNTING.md) for lock order and treatment of sensitive evidence. Remaining risks include legacy Float evidence, unsupported stock and invoice mappings, imported statement confidentiality, hosted role configuration, ingress, recovery, legal review and sustained load. Keep exports and references out of logs.
+
+## Batch 88 controls and residual evidence
+
+The [assistant boundary](AI_ASSISTANT.md) restricts planning to one typed proposal, repeats tenant authorization, minimizes provider data and reserves usage before transmission. Check IP trust, egress, unknown outcomes, rate controls and audit immutability in staging. The server signs the exact checkout for five minutes and rechecks current state. Verify stale and duplicate requests, grant revocation and independent credit approval. [External evidence](BATCH_89_RELEASE_MATRIX.md) remains open.

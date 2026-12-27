@@ -102,7 +102,7 @@ export default async function TenantOrderPage({ params: pendingParams, searchPar
           </p>
         </div>
       ) : (
-        <OrderClient currency={context.profile.currency}
+        <OrderClient assistant={isFeatureEnabled(context.profile.enabledFeatures, FEATURE_KEYS.AI_ORDERING)} currency={context.profile.currency}
           categories={categories}
           table={table}
           restaurantSlug={context.restaurant.slug}

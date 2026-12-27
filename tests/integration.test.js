@@ -45,12 +45,17 @@ test('isolated production build', async (t) => {
        OR (r.id='a' AND m.availability='AVAILABLE')
        OR (r.id='b' AND m.key IN ('WEBSITE','MENU','ONLINE_ORDERING','RESERVATIONS'))`);
 
-  function request(path, { body, method = body ? 'POST' : 'GET', cookie = '', ip = '192.0.2.1', source = origin } = {}) {
-    return fetch(origin + '/api/' + path, {
+  async function request(path, { body, method = body ? 'POST' : 'GET', cookie = '', ip = '192.0.2.1', source = origin } = {}) {
+    const response=await fetch(origin + '/api/' + path, {
       method, redirect: 'manual',
       headers: { origin: source, 'content-type': 'application/json', 'x-fixture-ip': ip, cookie },
       body: body && JSON.stringify(body),
     });
+    if(method==='POST'&&path==='orders'&&response.status===409&&!body.acceptedTax){
+      const {quote}=await response.clone().json()
+      if(quote)return request(path,{body:{...body,submissionKey:quote.submissionKey,acceptedTax:quote.token},method,cookie,ip,source})
+    }
+    return response
   }
   async function login(body, ip) {
     const res = await request(body.restaurantSlug ? 'restaurant-admin/login' : 'admin/login', { body, ip });

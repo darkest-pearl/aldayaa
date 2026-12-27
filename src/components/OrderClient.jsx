@@ -5,12 +5,13 @@ import {Copy,useLanguage} from './Language';
 import {translate,localAmount} from '../lib/locale';
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import Assistant from './Assistant';
 import Button from "./Button";
 import MenuItemImage from "./MenuItemImage";
 
 import { orderAmount,formatAmount as englishAmount } from '../lib/money';
 
-export default function OrderClient({ currency,
+export default function OrderClient({ currency, assistant=false,
   categories,
   table = null,
   restaurantSlug = null,
@@ -117,7 +118,7 @@ export default function OrderClient({ currency,
           submissionKey,locale:document.documentElement.lang==='ar'?'ar':'en',
           ...(restaurantSlug ? { restaurantSlug } : {}),
           ...(isTableOrder ? { tableSlug: table.slug, tableToken: table.tableToken } : {}),
-          items: cart.map((item) => ({ id: item.id, quantity: item.quantity })),
+          items: cart.map((item) => ({ id: item.id, quantity: item.quantity, preparationNotes:item.preparationNotes||undefined })),
           paidOnline: false,
         }),
       }));
@@ -249,6 +250,10 @@ export default function OrderClient({ currency,
           
         </div>
         )}
+        {assistant&&<Assistant key={restaurantSlug} slug={restaurantSlug} currency={currency} onAdd={line=>{
+          setCart(prev=>prev.some(x=>x.id===line.id)?prev.map(x=>x.id===line.id?{...line,quantity:Math.min(99,x.quantity+line.quantity),preparationNotes:line.preparationNotes||x.preparationNotes}:x):[...prev,line])
+          setCartPulse(true)
+        }}/>}
         <div className="grid gap-5 md:gap-6 md:grid-cols-2 md:items-start lg:grid-cols-[2fr,1fr]">
           {/* LEFT: MENU */}
           <div className="space-y-5 md:space-y-6">
@@ -352,6 +357,7 @@ export default function OrderClient({ currency,
                       </button>
                     </div>
 
+                    {assistant&&<input className="my-2 w-full rounded-lg border p-2" maxLength={240} placeholder={lang==='ar'?'ملاحظات التحضير':'Preparation notes'} value={item.preparationNotes||''} onChange={e=>setCart(prev=>prev.map(x=>x.id===item.id?{...x,preparationNotes:e.target.value}:x))}/>}
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <button

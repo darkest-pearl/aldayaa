@@ -113,3 +113,7 @@ Distinguish local application verification, synthetic Stripe contracts and real 
 ## Batch 87 finance
 
 Require clean install and upgrade fixtures through Batch 75 and integrated Batch 86, restoration with immutable journals, workforce revocation and off-cycle tests, CPU and query plan rehearsal, cross-tenant denial, independent approvals, English and Arabic browser checks and balanced statements after credits and settlement. Review [accounting](ACCOUNTING.md), [metrics](FINANCIAL_METRICS.md) and [tax approval](TAX_REPORTING.md). Local evidence cannot close hosted, merchant, real provider sandbox, delivery, accountant, employment, production reconciliation, recovery or load gates. Authorize production separately.
+
+## Batch 88 handoff
+
+Apply the [Batch 89 matrix](BATCH_89_RELEASE_MATRIX.md) to the actual candidate. Keep external AI disabled until the [model, privacy and billing procedures](AI_ASSISTANT.md) are signed. Verify reporting grant loss preserves fiscal calculations. Reconcile mixed-rate credits, receipt allocations, approved supplier credits, historical references and opening balances. Obtain separate authorization for any production step.

@@ -166,7 +166,7 @@ export async function testTenantIntegrity(t, { db, request, login, staff }) {
     for (let n = 1; n <= 4; n++) {
       const { purchaseInvoice } = await create('purchase-invoices', {
         purchaseRequestId: purchaseRequest.id, status: 'RECORDED', invoiceNumber: 'INV-' + n, invoiceDate: '2026-12-15',
-        lines: [{ inventoryItemId: 'ia', description: 'Stock', unit: 'kg', quantity: 10, unitCost: 2 }],
+        lines: [{ inventoryItemId: 'ia', description: 'Stock', unit: 'kg', quantity: 2.5, unitCost: 8 }],
       });
       const path = 'purchase-invoices/' + purchaseInvoice.id + '/payments';
       const payment = { amount: 20, method: 'CASH', paidAt: '2026-12-15' };

@@ -37,3 +37,7 @@ No workforce worker is provisioned. Reapply scripts/roles.sql after the workforc
 ## Batch 87 accounting
 
 The tenant application owns the journal transactions and finance audit entries. Apply the updated roles script after migrations in the isolated rehearsal. The web role uses sequences and reads the chart, period, source and related operational evidence. Writes to lines, events, stock positions, bank rows, documents, off-cycle settlements and audit records are append-only. Review state transitions are constrained in PostgreSQL. No scheduler, billing, notice or external delivery worker receives a restaurant accounting grant. Verify restored role isolation again on hosted staging.
+
+## Batch 88
+
+Apply roles.sql after the assistant migration. ald_web reads, inserts and updates AssistantSetting and AssistantUsage and reads and inserts AssistantAudit. Database triggers restrict completed usage and audit mutation. Assistant requests run on the web server. Background workers require no assistant tables, model keys or external model egress. Test denied reads for each restricted worker and restore the three tables with the backup role. Sort settings by restaurantId for comparison.

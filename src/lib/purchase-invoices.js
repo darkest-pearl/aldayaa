@@ -1,6 +1,6 @@
 import { minor, lineMinor, legacyAmount, precision } from './money.js';
-import { normalizeInventoryItem } from './inventory';
-import { normalizeSupplier } from './suppliers';
+import { normalizeInventoryItem } from './inventory.js';
+import { normalizeSupplier } from './suppliers.js';
 
 export const PURCHASE_INVOICE_STATUSES = Object.freeze({
   DRAFT: 'DRAFT',
@@ -114,21 +114,23 @@ export function calculatePurchaseInvoicePaymentSummary(invoiceOrPayments = {}, t
   const totalUnits = units(totalAmountOverride ?? invoiceOrPayments.totalAmount);
   const paidUnits = payments.filter(payment => payment.status !== PURCHASE_INVOICE_PAYMENT_STATUSES.VOID && (!payment.currency || !invoiceOrPayments.currency || payment.currency === invoiceOrPayments.currency))
     .reduce((sum, payment) => sum + units(payment.amount), 0n);
-  const totalAmount = Number(totalUnits) / scale;
+  const creditUnits=BigInt(invoiceOrPayments.creditedMinor??0);
+  const creditedAmount=Number(creditUnits)/scale;
   const paidAmount = Number(paidUnits) / scale;
-  const balanceDue = Math.max(Number(totalUnits - paidUnits), 0) / scale;
+  const balanceDue = Math.max(Number(totalUnits - paidUnits - creditUnits), 0) / scale;
   let paymentStatus = PURCHASE_INVOICE_PAYMENT_SUMMARY_STATUSES.UNPAID;
 
   if (!Array.isArray(invoiceOrPayments) && invoiceOrPayments.status === PURCHASE_INVOICE_STATUSES.VOID) {
     paymentStatus = PURCHASE_INVOICE_PAYMENT_SUMMARY_STATUSES.VOID;
-  } else if (totalAmount > 0 && paidAmount >= totalAmount) {
+  } else if (totalUnits > 0n && paidUnits+creditUnits >= totalUnits) {
     paymentStatus = PURCHASE_INVOICE_PAYMENT_SUMMARY_STATUSES.PAID;
-  } else if (paidAmount > 0) {
+  } else if (paidUnits+creditUnits > 0n) {
     paymentStatus = PURCHASE_INVOICE_PAYMENT_SUMMARY_STATUSES.PARTIALLY_PAID;
   }
 
   return {
     paidAmount,
+    creditedAmount,
     balanceDue,
     paymentStatus,
     paymentStatusLabel: getPurchaseInvoicePaymentSummaryStatusLabel(paymentStatus),

@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 
-export async function operations({ accounts, origin, db, code, phase }) {
+export async function operations({ platform, accounts, origin, db, code, phase }) {
   const slug = 'citrus',
     admin = 'restaurant-admin/',
     path = admin + 'service?restaurantSlug=' + slug;
-  const sessions = {};
+  const sessions = {platform};
   async function request(route, who, body, expected = 200, method = body ? 'POST' : 'GET') {
     const response = await fetch(origin + '/api/' + route, {
       method,
@@ -17,6 +17,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
       body: JSON.stringify(body),
     });
     const json = await response.json();
+    if(json.quote&&!body.acceptedTax)return request(route,who,{...body,submissionKey:json.quote.submissionKey,acceptedTax:json.quote.token},expected,method)
     if (expected === null) return response.status;
     assert.equal(response.status, expected);
     return json.data;
@@ -39,6 +40,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
     sessions[account.email.split('@')[0]] = r.headers.get('set-cookie').split(';')[0];
   }
   const finishFinance=await (await import('./finance.js')).beginFinance({origin,db,request,sessions,phase,first});
+  const ai=await (await import('./assistant.js')).setupAssistant({request,db,phase,origin,sessions});
   phase('staff boundaries');
   await get('waiter', 'CASHIER', 403);
   await get('kitchen', 'REPORTS', 403);
@@ -70,6 +72,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
     reason: 'Local test',
   };
   await send('manager', availability);
+  await ai.unavailable();
   await request('orders', null, body, 400);
   await send('manager', { ...availability, until: null });
   await request(admin + 'menu/items/grill', 'manager', { restaurantSlug: slug, price: 0.001 }, 400, 'PUT');
@@ -83,10 +86,13 @@ export async function operations({ accounts, origin, db, code, phase }) {
   });
   assert.equal(delivery.order.deliveryType, 'DELIVERY');
   await move(delivery.order.id, 'CANCELLED', 0, 200, 'kitchen', 'Fixture cancellation');
+  await ai.propose(body);
   phase('public duplicate submission');
   const [a, b] = await Promise.all([1, 2].map(() => request('orders', null, body)));
   assert.equal(a.reference, b.reference);
   const { id } = a.order;
+  await ai.verify(id);
+  delete body.acceptedTax;
   assert.equal(a.order.totalMinor, '87');
   assert.equal(a.order.paidOnline, false);
   assert.equal(a.order.recipeSnapshot, undefined);
@@ -352,10 +358,12 @@ export async function operations({ accounts, origin, db, code, phase }) {
         await page.locator('fieldset select').first().selectOption('patio');
         await page.getByRole('button', { name: '+ Charcoal grill' }).click();
         // Lose the response after commit, then rebuild the same cart after a reload.
+        page.on('dialog',d=>d.accept());
         const keys = [];
         await page.route('**/api/restaurant-admin/service?*', async (route) => {
           const req = route.request();
           if (req.method() !== 'POST') return route.continue();
+          if(!req.postDataJSON().acceptedTax&&keys.length!==1)return route.continue();
           keys.push(req.postDataJSON().submissionKey);
           if (keys.length !== 1) return route.continue();
           const committed = await route.fetch();
@@ -373,7 +381,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
           await page.locator('fieldset select').first().selectOption('patio');
           await page.getByRole('button', { name: '+ Charcoal grill' }).click();
           const sent = page.waitForResponse(
-            (r) => r.request().method() === 'POST' && r.url().includes('/service?')
+            (r) => r.status()!==409 && r.request().method() === 'POST' && r.url().includes('/service?')
           );
           await page.getByText(label, { exact: false }).first().click();
           assert.ok((await sent).ok());
@@ -444,6 +452,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
   const buy = (who, input, status) => work(who, 'PROCUREMENT', input, status);
   const planSupply = (await get('procurement', 'PROCUREMENT')).items[0];
   assert.equal(planSupply.suggested, 1.5);
+  await ai.supply();
   const draft = { op: 'DRAFT', id: 'grain', quantity: '1.5' };
   await first([1, 2].map(() => buy('procurement', draft, null)));
   const list = await get('client', 'PROCUREMENT');
@@ -492,20 +501,23 @@ export async function operations({ accounts, origin, db, code, phase }) {
       lines: [{ inventoryItemId: 'grain', description: 'Rice', unit: 'kg', quantity: 1.5, unitCost: 2.2 }],
     };
   const invoices=admin+'purchase-invoices'
-  await request(invoices,'manager',{...invoice,invoiceNumber:'VOID-87',taxAmount:'0.21'})
-  const obsoleteInvoice=(await row(`SELECT id FROM "PurchaseInvoice" WHERE "restaurantId"='citrus' AND "invoiceNumber"='VOID-87'`)).id
+  await first(['VOID-87','VOID-88'].map(invoiceNumber=>request(invoices,'manager',{...invoice,invoiceNumber,taxAmount:'0.21'},null)))
+  const obsoleteInvoice=(await row(`SELECT id FROM "PurchaseInvoice" WHERE "restaurantId"='citrus' AND "invoiceNumber" IN ('VOID-87','VOID-88')`)).id
   const revise=(fields,status)=>request(invoices+'/'+obsoleteInvoice,'manager',{restaurantSlug:slug,...fields},status,'PUT')
   phase('captured invoice lock')
   await revise({taxAmount:'0.45'},409)
   phase('captured invoice void')
   await revise({status:'VOID'},200)
   phase('replacement invoice')
-  await request(invoices,'manager',invoice)
+  const split=(quantity,invoiceNumber,taxAmount)=>({...invoice,invoiceNumber,taxAmount,lines:[{...invoice.lines[0],quantity}]})
+  await request(invoices,'manager',split(0.6,'RC-85','0.12'))
+  await request(invoices,'manager',split(0.9,'RC-88','0'))
+  await request(invoices,'manager',split(0.1,'EXCESS','0'),409)
   const rec = (await get('manager', 'PROCUREMENT')).requests[0];
   assert.equal(rec.status, 'RECEIVED');
   assert.equal(rec.lines[0].invoiced, '1500000');
-  assert.deepEqual(rec.lines[0].differences, ['20']);
-  assert.equal(rec.purchaseInvoices[0].due,'342')
+  assert.deepEqual(rec.lines[0].differences, ['20','20']);
+  assert.equal(rec.purchaseInvoices.reduce((n,x)=>n+Number(x.due),0),342)
   const vendor=(await row(`SELECT id FROM "PurchaseInvoice" WHERE "restaurantId"='citrus' AND "invoiceNumber"='RC-85'`)).id
   await request(admin+'purchase-invoices/'+vendor+'/payments','manager',{restaurantSlug:slug,amount:'1.00',currency:'AED',method:'BANK',paidAt:'2026-12-16',reference:'Vendor receipt'})
   for (const op of ['WASTE', 'SPOILAGE', 'DAMAGE'])
@@ -615,14 +627,14 @@ export async function operations({ accounts, origin, db, code, phase }) {
       lookup: async () => 'SIMULATED',
     };
     const again = () =>
-      db.query(`UPDATE "OperationalNotice" SET "nextAttempt"=now() WHERE "orderId"=$1`, [delayed.order.id]);
+      db.query(`UPDATE "OperationalNotice" SET "nextAttempt"=now()-interval '1 second' WHERE "orderId"=$1`, [delayed.order.id]);
     assert.equal((await simulateNotices(worker, slug, adapter)).UNCERTAIN, 1);
     await again();
     assert.equal((await simulateNotices(worker, slug, adapter)).SIMULATED, 1);
     assert.equal(calls, 1);
     const retried = await request('orders', null, { ...body, submissionKey: randomUUID() });
     for (let n = 0; n < 4; n++) {
-      await db.query(`UPDATE "OperationalNotice" SET "nextAttempt"=now() WHERE "orderId"=$1`, [retried.order.id]);
+      await db.query(`UPDATE "OperationalNotice" SET "nextAttempt"=now()-interval '1 second' WHERE "orderId"=$1`, [retried.order.id]);
       const result = await simulateNotices(worker, slug, { send: async () => 'RETRY' });
       assert.equal(result[n === 3 ? 'FAILED' : 'PENDING'], 1);
     }
@@ -654,6 +666,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
   assert.equal((await get('waiter', 'WAITER&poll=1')).menu, undefined);
   await (await import('./workforce.js')).workforce({origin,db,request,sessions,phase,first})
   await finishFinance();
+  await ai.reports();
   phase('permission revocation');
   await request(admin + 'staff/waiter', 'client', { restaurantSlug: slug, permissions: ['KITCHEN'] }, 200, 'PUT');
   await get('waiter', 'WAITER', 403);

@@ -496,7 +496,7 @@ export function Workbench({ section, d, ar, save, pager, slug }) {
                 {x.invoiced !== undefined && (
                   <>
                     {' '}
-                    · {l('Invoiced', 'المفوتر')} {qty(x.invoiced)} ·{' '}
+                    · {l('Invoiced', 'المفوتر')} {qty(x.invoiced)} · {l('Uninvoiced', 'غير المفوتر')} {x.uninvoiced==null?'—':qty(x.uninvoiced)} ·{' '}
                     {l('Unit price differences', 'فروق سعر الوحدة')}{' '}
                     {x.differences.map((v) => money(v, r.currency)).join(', ') || '—'}
                   </>

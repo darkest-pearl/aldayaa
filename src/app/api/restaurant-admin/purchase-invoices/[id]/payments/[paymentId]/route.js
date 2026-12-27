@@ -1,3 +1,4 @@
+import {withCredit} from '../../../../../../../lib/receipt-allocation';
 import { tenantWrite } from '../../../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -115,7 +116,7 @@ export async function PUT(request, { params: pendingParams }) {
       },
     });
 
-    return success({ purchaseInvoice: normalizePurchaseInvoice(purchaseInvoice) });
+    return success({ purchaseInvoice: normalizePurchaseInvoice(await withCredit(prisma,staff.restaurantId,purchaseInvoice)) });
   } catch (error) {
     return handleApiError(error);
   }

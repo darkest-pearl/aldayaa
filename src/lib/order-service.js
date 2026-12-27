@@ -1,4 +1,4 @@
-import {orderTax} from './order-tax';
+import { orderTax, confirmOrder } from './order-tax';
 import { createHash, randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { generateReference } from './reference';
@@ -26,15 +26,27 @@ export async function place(tx, restaurantId, input, source, table, actor) {
   if (!demo && !customer && actor.restaurantId !== restaurantId) throw blocked();
   const submissionKey = input.submissionKey || randomUUID();
   // Retrying after confirming exclusive tax must find the same frozen receipt.
-  const ticketInput={...input}
-  delete ticketInput.acceptedTax
+  const ticketInput = { ...input };
+  delete ticketInput.acceptedTax;
+  delete ticketInput.submissionKey;
   const submissionDigest = createHash('sha256')
     .update(JSON.stringify([source, actor?.id, table?.id, ticketInput]))
     .digest('hex');
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${restaurantId + ':' + submissionKey},0))`;
   const existing = await tx.order.findFirst({ where: { restaurantId, submissionKey }, include: { items: true } });
   if (existing) {
-    if (existing.submissionDigest !== submissionDigest) conflict('Submission key reused');
+    const legacyDigest = createHash('sha256')
+      .update(
+        JSON.stringify([
+          source,
+          actor?.id,
+          table?.id,
+          Object.fromEntries(Object.entries(input).filter(([key]) => key !== 'acceptedTax')),
+        ])
+      )
+      .digest('hex');
+    if (existing.submissionDigest !== submissionDigest && existing.submissionDigest !== legacyDigest)
+      conflict('Submission key reused');
     return existing;
   }
   let session;
@@ -102,8 +114,29 @@ export async function place(tx, restaurantId, input, source, table, actor) {
       preparationNotes: item.preparationNotes || null,
     };
   });
-  const taxSnapshot=await orderTax(tx,restaurantId,modules,currency,total,input.acceptedTax)
-  if(taxSnapshot)total=BigInt(taxSnapshot.total)
+  const taxSnapshot = await orderTax(tx, restaurantId, currency, orderItems);
+  if (taxSnapshot) {
+    total = BigInt(taxSnapshot.total);
+    orderItems.forEach((item, i) => {
+      item.taxSnapshot = taxSnapshot.lines[i];
+    });
+  }
+  confirmOrder(
+    {
+      restaurantId,
+      source,
+      actorId: actor?.id,
+      tableId: table?.id,
+      submissionKey,
+      submissionDigest,
+      items: orderItems,
+      currency,
+      tax: taxSnapshot,
+      total: String(total),
+    },
+    input.acceptedTax
+  );
+
   const recipes = modules.has('RECIPE_CONSUMPTION') && modules.has('INVENTORY');
   const order = await tx.order.create({
     data: {
@@ -121,7 +154,8 @@ export async function place(tx, restaurantId, input, source, table, actor) {
       notifyWhenReady: customer && input.notifyWhenReady === true,
       locale: input.locale || 'en',
       totalPrice: legacyAmount(total, currency),
-      totalMinor: String(total),taxSnapshot,
+      totalMinor: String(total),
+      taxSnapshot,
       currency,
       tableId: table?.id || null,
       tableLabel: table?.label || null,

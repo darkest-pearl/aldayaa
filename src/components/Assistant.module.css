@@ -1,0 +1,104 @@
+.panel {
+  margin: 0 auto 1.25rem;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  background: #fff;
+  color: #153c36;
+  border: 1px solid #dce5df;
+  border-radius: 18px;
+  font-size: 0.925rem;
+  overflow-wrap: anywhere;
+}
+.panel header,
+.panel form,
+.panel dl,
+.dish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+.panel header,
+.dish {
+  justify-content: space-between;
+}
+.panel h2,
+.panel h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.panel p {
+  margin: 0.4rem 0;
+  color: #435c57;
+  max-width: 75ch;
+}
+.panel button,
+.panel input,
+.panel textarea,
+.panel select {
+  border: 1px solid #ccd9d2;
+  border-radius: 0.65rem;
+  padding: 0.65rem;
+  margin-block: 0.25rem;
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+.panel button,
+.panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.panel button {
+  margin-inline-end: 0.4rem;
+  background: #f6f9f6;
+}
+.panel button:hover {
+  border-color: currentColor;
+}
+.panel button[type='submit'],
+.dish button {
+  background: var(--color-secondary, #124b3c);
+  color: white;
+  padding-inline: 1.1rem;
+}
+.panel button:disabled {
+  opacity: 0.6;
+}
+.panel form > input:first-child {
+  flex: 4 1 16rem;
+}
+.panel input[name='budget'] {
+  flex: 1 1 8rem;
+  width: 9rem;
+}
+.panel label {
+  display: grid;
+  gap: 0.25rem;
+}
+.panel input[type='checkbox'] {
+  accent-color: #124b3c;
+  width: 1rem;
+  height: 1rem;
+}
+.panel article,
+.panel details,
+.dish {
+  border-top: 1px solid #e1e6df;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+.panel dt,
+.panel small {
+  font-size: 0.8rem;
+  color: #46655d;
+}
+.panel dd {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.panel dl {
+  gap: 1rem;
+}
+.dish > div {
+  flex: 1 1 14rem;
+}

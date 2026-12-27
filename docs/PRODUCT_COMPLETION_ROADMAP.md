@@ -1,6 +1,6 @@
 # Product completion roadmap
 
-Batch 87 builds on integrated Batch 86 at bef3488c. The earlier 76 through 82 integration was dff90e4d. Main is the integration baseline. Production is the separately authorized release branch. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
+Batch 88 builds on integrated Batch 87 at 6e16e1e4. The earlier 76 through 82 integration was dff90e4d. Main is the integration baseline. Production is the separately authorized release branch. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
 
 ## Commercial assessment
 
@@ -32,14 +32,15 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Inventory | Implemented | Item and movement endpoints, low-stock calculations and guard against concurrent withdrawal. Larger stock workflows still require load tests. |
 | Recipes and consumption | Locally verified | Snapshot, automatic or manual application, shortages and compensating movements. |
 | Suppliers and purchase requests | Runtime verification required | Local tests exercise request creation and concurrent receiving with stock checks. Verify supplier edits, retries and reconciliation in staging. |
-| Purchase invoices and manual payments | Runtime verification required | Local tests cover invoice creation and concurrent payment recording. Verify voids and reconciliation. These record vendor obligations only. |
+| Purchase invoices and manual payments | Locally verified | Split receipt allocation, concurrent payment recording, voids and credits. Verify independent vendor statements. These record vendor obligations only. |
 | Reports and audit | Partially implemented | Period summaries and restricted audit/event lists. Coverage gaps, retention, tamper resistance, alerting and exports remain. |
 | Provider integration and refunds | Contract-tested | Signed commercial events, capture, approved refunds and reconciliation tested against a local contract. Merchant verification and payouts remain open. |
 | SaaS purchase, renewal, proration and cancellation | Partially implemented | Sandbox recurring collection, scheduled revisions, service invoices, cancellation and recovery. Legal policies and merchant acceptance remain open. |
 | Communications | Partially implemented | Tenant simulation and consent checks. Real operational delivery is disabled. |
 | Cash reconciliation | Locally verified | Cash and terminal collections, shift count, independent correction, approval and immutable snapshots. Post-close discrepancies are evidence only. |
 | Workforce | Locally verified | [Employee records, schedules, time, leave and payroll](WORKFORCE.md). Local MFA, browser and restore tests. Employment policy and external review outstanding. |
-| Tax reporting and AI ordering | Planned | Excluded from the saleable graph. |
+| Tax reporting | Locally verified | Versioned line treatment, credit allocation and exact confirmation. Professional approval pending. |
+| AI ordering | Synthetic and contract verification | [Assistant](AI_ASSISTANT.md) and all 21 keys available in source. No external model acceptance. |
 | Operational readiness | Partially implemented | CI, isolated regression suite and runbooks exist. Live recovery, scale, observability and incident response drills outstanding. |
 
 ## Historical integration and outstanding release gates
@@ -66,4 +67,4 @@ All three workforce capabilities are available for explicit tenant grants. This 
 
 ## Batch 87 and next work
 
-[Restaurant books](ACCOUNTING.md), [tax reports](TAX_REPORTING.md), [financial analysis](FINANCIAL_METRICS.md) and post-employment corrections are available for controlled rehearsal. Use synthetic policies only. Batch 88 should prioritize isolated hosted restoration, least-privilege and load verification, independent merchant sandbox and delivery proof, signed accounting and workforce policies, legacy reconciliation, split invoice support and reviewed jurisdiction-specific documents. All production release gates remain open.
+[Restaurant books](ACCOUNTING.md), [tax reports](TAX_REPORTING.md), [financial analysis](FINANCIAL_METRICS.md) and post-employment corrections are available for controlled rehearsal. Use synthetic policies only. Batch 88 added split receipt allocations, supplier credits, case references and fiscal independence. Use the [Batch 89 release matrix](BATCH_89_RELEASE_MATRIX.md) for every catalog route and remaining prerequisite. All production release gates remain open.

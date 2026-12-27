@@ -21,7 +21,7 @@ export function proxy(request) {
       return deny();
     const base = '/r/' + slug;
     const method = request.method;
-    const write = method === 'POST' && /^\/api\/(orders|reservations)(?:\/tenant-(track|cancel))?$/.test(pathname);
+    const write = method === 'POST' && /^\/api\/(orders|reservations|assistant)(?:\/tenant-(track|cancel))?$/.test(pathname);
     const suffix = pathname.startsWith(base + '/') || pathname === base ? pathname.slice(base.length) : pathname;
     const asset = pathname.startsWith('/api/media/' + slug + '/') || /^\/images\/[a-zA-Z0-9_./-]+$/.test(pathname);
     if (write) {

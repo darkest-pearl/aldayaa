@@ -29,7 +29,7 @@ const assistedOrderSchema = z.object({
   tableId: z.string().trim().min(1).optional().nullable(),
   tableSlug: z.string().trim().min(1).max(80).optional().nullable(),
   notes: z.string().trim().max(500).optional().nullable(),
-  locale:z.enum(["en","ar"]).optional(),submissionKey:z.uuid().optional(),discount:z.never().optional(),adjustment:z.never().optional(),
+  acceptedTax:z.string().max(100).optional(),locale:z.enum(["en","ar"]).optional(),submissionKey:z.uuid().optional(),discount:z.never().optional(),adjustment:z.never().optional(),
   items: z.array(itemSchema).min(1),
 });
 
@@ -78,6 +78,7 @@ export async function POST(request) {
       return success(receipt(await place(prisma,DEMO_RESTAURANT_ID,parsed.data,ORDER_SOURCES.STAFF_ASSISTED,tableContext,admin)));
     });
   } catch (error) {
+    if(error?.quote)return failure('Confirm order',409,{quote:error.quote});
     return handleApiError(error);
   }
 }

@@ -1,15 +1,11 @@
 'use client';
-import RepriceMenu,{pricePlan} from '../../../../components/RepriceMenu';
+import RepriceMenu, { pricePlan } from '../../../../components/RepriceMenu';
 
 import { useCallback, useEffect, useState } from 'react';
 import AdminCard from '../../components/AdminCard.jsx';
 import AdminForm from '../../components/AdminForm.jsx';
 import AdminPageHeader from '../../components/AdminPageHeader.jsx';
-import {
-  FEATURE_DEFINITIONS,
-  getDefaultEnabledFeatures,
-  isFeatureEnabled,
-} from '../../../../lib/features';
+import { FEATURE_DEFINITIONS, getDefaultEnabledFeatures, isFeatureEnabled } from '../../../../lib/features';
 
 const DAY_ORDER = [
   { key: 'monday', label: 'Monday' },
@@ -67,7 +63,7 @@ const withWorkingHours = (settings = {}) => {
     if (typeof settings.displayHours === 'object') return settings.displayHours;
     return null;
   })();
-      
+
   return {
     openingTime: fallbackOpeningTime,
     closingTime: fallbackClosingTime,
@@ -131,7 +127,7 @@ const PROFILE_FIELDS = [
 const defaultProfile = {
   ...PROFILE_FIELDS.reduce(
     (profile, field) => ({ ...profile, [field.key]: field.type === 'color' ? '#d6b15f' : '' }),
-    {},
+    {}
   ),
   secondaryColor: '#183b32',
   enabledFeatures: getDefaultEnabledFeatures(),
@@ -149,93 +145,101 @@ const featureGroups = FEATURE_DEFINITIONS.reduce((groups, feature) => {
 export default function SettingsClient({ adminRole, initialSettings, initialAnnouncement, initialProfile }) {
   const [form, setForm] = useState(() => withWorkingHours(initialSettings || defaultState));
   const [loading, setLoading] = useState(false);
-  const [fetching, setFetching] = useState(false);
+  const [fetching, setFetching] = useState(!initialSettings);
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
-  const [announcementForm, setAnnouncementForm] = useState(
-    () => ({
-      ...defaultAnnouncement,
-      ...(initialAnnouncement || {}),
-    }),
-  );
+  const [announcementForm, setAnnouncementForm] = useState(() => ({
+    ...defaultAnnouncement,
+    ...(initialAnnouncement || {}),
+  }));
   const [announcementLoading, setAnnouncementLoading] = useState(false);
-  const [announcementFetching, setAnnouncementFetching] = useState(false);
+  const [announcementFetching, setAnnouncementFetching] = useState(!initialAnnouncement);
   const [announcementError, setAnnouncementError] = useState(null);
   const [announcementMessage, setAnnouncementMessage] = useState(null);
-  const [originalCurrency,original]=useState(initialProfile?.currency);
-  const [prices,changePrices]=useState(null);
+  const [originalCurrency, original] = useState(initialProfile?.currency);
+  const [prices, changePrices] = useState(null);
   const [profileForm, setProfileForm] = useState(() => ({
     ...defaultProfile,
     ...(initialProfile || {}),
   }));
   const [profileLoading, setProfileLoading] = useState(false);
-  const [profileFetching, setProfileFetching] = useState(false);
+  const [profileFetching, setProfileFetching] = useState(!initialProfile);
   const [profileError, setProfileError] = useState(null);
   const [profileMessage, setProfileMessage] = useState(null);
   const canUpdateProfile = adminRole === 'ADMIN';
 
-  const load = useCallback(async () => {
-    setFetching(true);
-    setError(null);
-    setMessage(null);
-    try {
-      const data = await apiRequest('/api/admin/settings');
-      setForm(withWorkingHours(data.settings || defaultState));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setFetching(false);
-    }
+  const load = useCallback((signal) => {
+    return apiRequest('/api/admin/settings')
+      .then((data) => {
+        if (signal?.aborted) return;
+        setForm(withWorkingHours(data.settings || defaultState));
+      })
+      .catch((err) => {
+        if (signal?.aborted) return;
+        setError(err.message);
+      })
+      .finally(() => {
+        if (!signal?.aborted) setFetching(false);
+      });
   }, []);
 
-  const loadAnnouncement = useCallback(async () => {
-    setAnnouncementFetching(true);
-    setAnnouncementError(null);
-    setAnnouncementMessage(null);
-    try {
-      const data = await apiRequest('/api/admin/announcement');
-      setAnnouncementForm({
-        ...defaultAnnouncement,
-        ...(data.announcement || {}),
+  const loadAnnouncement = useCallback((signal) => {
+    return apiRequest('/api/admin/announcement')
+      .then((data) => {
+        if (signal?.aborted) return;
+        setAnnouncementForm({
+          ...defaultAnnouncement,
+          ...(data.announcement || {}),
+        });
+      })
+      .catch((err) => {
+        if (signal?.aborted) return;
+        setAnnouncementError(err.message);
+      })
+      .finally(() => {
+        if (!signal?.aborted) setAnnouncementFetching(false);
       });
-    } catch (err) {
-      setAnnouncementError(err.message);
-    } finally {
-      setAnnouncementFetching(false);
-    }
   }, []);
 
-  const loadProfile = useCallback(async () => {
-    setProfileFetching(true);
-    setProfileError(null);
-    setProfileMessage(null);
-    try {
-      const data = await apiRequest('/api/admin/restaurant-profile');
-      original(data.profile?.currency);changePrices(null);
-      setProfileForm({
-        ...defaultProfile,
-        ...(data.profile || {}),
+  const loadProfile = useCallback((signal) => {
+    return apiRequest('/api/admin/restaurant-profile')
+      .then((data) => {
+        if (signal?.aborted) return;
+        original(data.profile?.currency);
+        changePrices(null);
+        setProfileForm({
+          ...defaultProfile,
+          ...(data.profile || {}),
+        });
+      })
+      .catch((err) => {
+        if (signal?.aborted) return;
+        setProfileError(err.message);
+      })
+      .finally(() => {
+        if (!signal?.aborted) setProfileFetching(false);
       });
-    } catch (err) {
-      setProfileError(err.message);
-    } finally {
-      setProfileFetching(false);
-    }
   }, []);
 
   useEffect(() => {
     if (initialSettings) return;
-    load();
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
   }, [initialSettings, load]);
 
   useEffect(() => {
     if (initialAnnouncement) return;
-    loadAnnouncement();
+    const controller = new AbortController();
+    loadAnnouncement(controller.signal);
+    return () => controller.abort();
   }, [initialAnnouncement, loadAnnouncement]);
 
   useEffect(() => {
     if (initialProfile) return;
-    loadProfile();
+    const controller = new AbortController();
+    loadProfile(controller.signal);
+    return () => controller.abort();
   }, [initialProfile, loadProfile]);
 
   const handleSubmit = async (e) => {
@@ -306,13 +310,14 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
     try {
       const payload = PROFILE_FIELDS.reduce(
         (values, field) => ({ ...values, [field.key]: profileForm[field.key] || '' }),
-        { enabledFeatures: profileForm.enabledFeatures || [],repricing:pricePlan(prices,profileForm.currency) },
+        { enabledFeatures: profileForm.enabledFeatures || [], repricing: pricePlan(prices, profileForm.currency) }
       );
       const data = await apiRequest('/api/admin/restaurant-profile', {
         method: 'PUT',
         body: JSON.stringify(payload),
       });
-      original(data.profile?.currency);changePrices(null);
+      original(data.profile?.currency);
+      changePrices(null);
       setProfileForm({
         ...defaultProfile,
         ...(data.profile || {}),
@@ -334,15 +339,13 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
   };
 
   const handleProfileChange = (key, value) => {
-    if(key==='currency')changePrices(null);
+    if (key === 'currency') changePrices(null);
     setProfileForm((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleFeatureToggle = (key, checked) => {
     setProfileForm((prev) => {
-      const current = Array.isArray(prev.enabledFeatures)
-        ? prev.enabledFeatures
-        : getDefaultEnabledFeatures();
+      const current = Array.isArray(prev.enabledFeatures) ? prev.enabledFeatures : getDefaultEnabledFeatures();
       const enabledFeatures = checked
         ? [...new Set([...current, key])]
         : current.filter((featureKey) => featureKey !== key);
@@ -361,7 +364,7 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
       },
     }));
   };
-  
+
   const handleWorkingHoursChange = (dayKey, key, value) => {
     setForm((prev) => {
       const baseHours = prev.workingHoursByDay?.length
@@ -369,7 +372,7 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
         : createWorkingHours(prev.openingTime, prev.closingTime);
 
       const workingHoursByDay = baseHours.map((entry) =>
-        entry.day === dayKey ? { ...entry, [key]: value } : entry,
+        entry.day === dayKey ? { ...entry, [key]: value } : entry
       );
 
       const nextForm = { ...prev, workingHoursByDay };
@@ -384,7 +387,7 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
   const workingHours = form.workingHoursByDay?.length
     ? form.workingHoursByDay
     : createWorkingHours(form.openingTime, form.closingTime);
-    
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -396,7 +399,9 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
       )}
       {message && (
-        <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{message}</div>
+        <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+          {message}
+        </div>
       )}
 
       <AdminCard
@@ -429,7 +434,12 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
             <button
               type="button"
               className="text-sm font-semibold text-neutral-700 underline"
-              onClick={loadProfile}
+              onClick={() => {
+                setProfileFetching(true);
+                setProfileError(null);
+                setProfileMessage(null);
+                loadProfile();
+              }}
               disabled={profileFetching}
             >
               Reload
@@ -437,11 +447,17 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
           }
         >
           <div className="grid gap-4 md:grid-cols-2">
-            {canUpdateProfile&&originalCurrency&&profileForm.currency!==originalCurrency&&<RepriceMenu to={profileForm.currency} plan={prices} change={changePrices}/>}
+            {canUpdateProfile && originalCurrency && profileForm.currency !== originalCurrency && (
+              <RepriceMenu to={profileForm.currency} plan={prices} change={changePrices} />
+            )}
             {PROFILE_FIELDS.map((field) => (
               <div
                 key={field.key}
-                className={field.type === 'textarea' || field.key === 'googleMapsEmbedUrl' ? 'space-y-2 md:col-span-2' : 'space-y-2'}
+                className={
+                  field.type === 'textarea' || field.key === 'googleMapsEmbedUrl'
+                    ? 'space-y-2 md:col-span-2'
+                    : 'space-y-2'
+                }
               >
                 <label className="text-sm font-semibold text-neutral-800">{field.label}</label>
                 {field.type === 'textarea' ? (
@@ -499,7 +515,10 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
                   </p>
                   <div className="space-y-3">
                     {group.features.map((feature) => (
-                      <label key={feature.key} className="flex items-start gap-3 rounded-lg bg-white p-3 text-sm shadow-sm">
+                      <label
+                        key={feature.key}
+                        className="flex items-start gap-3 rounded-lg bg-white p-3 text-sm shadow-sm"
+                      >
                         <input
                           type="checkbox"
                           className="mt-1"
@@ -509,7 +528,9 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
                         />
                         <span>
                           <span className="block font-semibold text-neutral-800">{feature.label}</span>
-                          <span className="block text-xs leading-relaxed text-neutral-600">{feature.description}</span>
+                          <span className="block text-xs leading-relaxed text-neutral-600">
+                            {feature.description}
+                          </span>
                         </span>
                       </label>
                     ))}
@@ -521,7 +542,11 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
         </AdminForm>
       </AdminCard>
 
-      <AdminCard title="Operating hours & cancellations" description="Control when customers can book and how cancellations are handled." actions={fetching && <span className="text-xs text-neutral-500">Refreshing…</span>}>
+      <AdminCard
+        title="Operating hours & cancellations"
+        description="Control when customers can book and how cancellations are handled."
+        actions={fetching && <span className="text-xs text-neutral-500">Refreshing…</span>}
+      >
         <AdminForm
           onSubmit={handleSubmit}
           submitLabel="Save settings"
@@ -530,7 +555,12 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
             <button
               type="button"
               className="text-sm font-semibold text-neutral-700 underline"
-              onClick={load}
+              onClick={() => {
+                setFetching(true);
+                setError(null);
+                setMessage(null);
+                load();
+              }}
               disabled={fetching}
             >
               Reload
@@ -554,14 +584,12 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
                 </thead>
                 <tbody className="divide-y divide-neutral-200">
                   {DAY_ORDER.map(({ key, label }) => {
-                    const daySettings =
-                      workingHours.find((entry) => entry.day === key) ||
-                      {
-                        day: key,
-                        openingTime: form.openingTime,
-                        closingTime: form.closingTime,
-                        closed: false,
-                      };
+                    const daySettings = workingHours.find((entry) => entry.day === key) || {
+                      day: key,
+                      openingTime: form.openingTime,
+                      closingTime: form.closingTime,
+                      closed: false,
+                    };
 
                     return (
                       <tr key={key} className="align-middle">
@@ -604,7 +632,7 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
             </div>
           </div>
 
-           <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
               <label className="text-sm font-semibold text-neutral-800">Weekday hours (Sun–Thu)</label>
               <input
@@ -636,7 +664,7 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
               />
             </div>
           </div>
-          
+
           <div className="grid gap-4 md:grid-cols-3">
             <label className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-semibold text-neutral-800">
               <input
@@ -669,7 +697,7 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
         </AdminForm>
       </AdminCard>
 
-    <AdminCard
+      <AdminCard
         title="Announcement banner"
         description="Display a short notice at the top of public pages."
         actions={announcementFetching && <span className="text-xs text-neutral-500">Refreshing…</span>}
@@ -693,7 +721,12 @@ export default function SettingsClient({ adminRole, initialSettings, initialAnno
             <button
               type="button"
               className="text-sm font-semibold text-neutral-700 underline"
-              onClick={loadAnnouncement}
+              onClick={() => {
+                setAnnouncementFetching(true);
+                setAnnouncementError(null);
+                setAnnouncementMessage(null);
+                loadAnnouncement();
+              }}
               disabled={announcementFetching}
             >
               Reload

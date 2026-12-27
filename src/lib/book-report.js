@@ -2,7 +2,7 @@ import { blocked } from './module-policy';
 import { ensure, nextDay } from './work-time';
 import { ratio } from './book-core';
 import { allowed, sourceModule } from './book-posting';
-import { historical } from './book-history';
+import { historical, historicalCases } from './book-history';
 
 const kindsFor = (c) => Object.keys(sourceModule).filter((k) => allowed(c, k));
 const total = (rows, key) => rows.reduce((n, x) => n + BigInt(x[key]), 0n);
@@ -37,7 +37,12 @@ export async function board(c, q) {
   const data = { today, zone, active: !!book };
   if (q.view === 'REPORT' || q.view === 'TAX') return { ...data, ...(await report(c, q, q.view === 'TAX')) };
   if (!has('FINANCE_PREPARE') && !has('FINANCE_APPROVE')) throw blocked();
-  if (q.view === 'HISTORY') return { ...data, history: await historical(tx, restaurantId, c.modules, c.pay) };
+  if (q.view === 'HISTORY')
+    return {
+      ...data,
+      ...(await historicalCases(tx, restaurantId, c.modules, c.pay, q.page)),
+      history: await historical(tx, restaurantId, c.modules, c.pay),
+    };
   if (q.view === 'BANK') {
     // Bank evidence linked to restricted journals inherits their scope.
     const rows = await tx.$queryRaw`SELECT r.* FROM "BankRow" r WHERE r."restaurantId"=${restaurantId}
@@ -100,9 +105,19 @@ export async function board(c, q) {
     orderBy: ordered,
     ...page(q.page),
   });
+  const menuIds =
+    c.tax && c.modules.has('MENU')
+      ? await tx.menuItem.findMany({
+          where: { restaurantId },
+          select: { id: true, name: true },
+          orderBy: { id: 'asc' },
+          ...page(q.page),
+        })
+      : [];
   return {
     ...data,
     periods,
+    menuIds: trim(menuIds),
     accounts,
     rules: [...pending, ...rules]
       .filter((x) => x.kind !== 'RESOLVE' || kinds.includes(x.data.sourceKind))
@@ -113,23 +128,25 @@ export async function board(c, q) {
       mine: x.actorId === actorId,
       snapshot: { ...x.snapshot, meta: { ...x.snapshot.meta, ...(!c.tax && { tax: undefined }) } },
     })),
-    more: events.length > 25 || journals.length > 25,
+    more: menuIds.length > 25 || events.length > 25 || journals.length > 25,
   };
 }
 
 async function taxes(c, from, to, currency, index) {
   c.only('TAX_ADMIN');
   const { tx, restaurantId: r } = c;
-  const kinds = kindsFor(c).filter((k) => ['SALE', 'ACKNOWLEDGE', 'INVOICE', 'VOID_INVOICE'].includes(k));
+  const kinds = kindsFor(c).filter((k) =>
+    ['SALE', 'ACKNOWLEDGE', 'INVOICE', 'VOID_INVOICE', 'SUPPLIER_CREDIT'].includes(k)
+  );
   const rows =
-    await tx.$queryRaw`SELECT coalesce(snapshot#>>'{meta,tax,category}',CASE WHEN kind IN ('INVOICE','VOID_INVOICE') THEN 'SUPPLIER' ELSE 'UNCLASSIFIED' END) AS category,
- sum(CASE WHEN kind='SALE' THEN (snapshot#>>'{meta,tax,base}')::numeric ELSE 0 END)::text AS base,
- sum(CASE WHEN kind='SALE' THEN (snapshot#>>'{meta,tax,tax}')::numeric ELSE 0 END)::text AS output,
- sum(CASE WHEN kind='ACKNOWLEDGE' THEN (snapshot#>>'{meta,creditTax}')::numeric ELSE 0 END)::text AS credits,
- sum(CASE WHEN kind='ACKNOWLEDGE' THEN (snapshot#>>'{meta,tax,base}')::numeric ELSE 0 END)::text AS returned,
+    await tx.$queryRaw`SELECT coalesce(part->>'category',CASE WHEN kind IN ('INVOICE','VOID_INVOICE','SUPPLIER_CREDIT') THEN 'SUPPLIER' ELSE 'UNCLASSIFIED' END) AS category,
+ sum(CASE WHEN kind='SALE' THEN (part->>'base')::numeric ELSE 0 END)::text AS base,
+ sum(CASE WHEN kind='SALE' THEN (part->>'tax')::numeric ELSE 0 END)::text AS output,
+ sum(CASE WHEN kind='ACKNOWLEDGE' THEN (coalesce(part->>'tax',snapshot#>>'{meta,creditTax}'))::numeric ELSE 0 END)::text AS credits,
+ sum(CASE WHEN kind='ACKNOWLEDGE' THEN (part->>'base')::numeric ELSE 0 END)::text AS returned,
  sum(coalesce((snapshot#>>'{meta,inputTax}')::numeric,0))::text AS supplier,
  sum(CASE WHEN snapshot#>>'{meta,recover}'='true' THEN (snapshot#>>'{meta,inputTax}')::numeric ELSE 0 END)::text AS recoverable,count(*)::int AS records
- FROM "BookJournal" WHERE "restaurantId"=${r} AND state='POSTED' AND day BETWEEN ${from} AND ${to} AND currency=${currency} AND kind=ANY(${kinds}::text[]) GROUP BY 1 ORDER BY 1`;
+ FROM "BookJournal" LEFT JOIN LATERAL jsonb_array_elements(coalesce(snapshot#>'{meta,tax,lines}',jsonb_build_array(snapshot#>'{meta,tax}'))) part ON true WHERE "restaurantId"=${r} AND state='POSTED' AND day BETWEEN ${from} AND ${to} AND currency=${currency} AND kind=ANY(${kinds}::text[]) GROUP BY 1 ORDER BY 1`;
   const docs = await tx.taxDocument.findMany({
     where: {
       restaurantId: r,
@@ -238,7 +255,7 @@ export async function report(c, { from, to, currency, page: index }, taxOnly) {
   result.aging =
     await tx.$queryRaw`WITH due AS (SELECT j.kind,j.id,coalesce((j.snapshot#>>'{meta,due}')::date,j.day::date) AS due,
  (j.snapshot#>>'{meta,amount}')::numeric-coalesce(sum(CASE WHEN x.kind='REVERSAL' THEN -1 ELSE 1 END*(x.snapshot#>>'{meta,amount}')::numeric),0) AS amount
- FROM "BookJournal" j LEFT JOIN "BookJournal" x ON x."restaurantId"=j."restaurantId" AND x.state='POSTED' AND x.day<=${to} AND ((j.kind='SALE' AND x.snapshot#>>'{meta,orderId}'=j.snapshot#>>'{meta,orderId}' AND x.kind IN ('COLLECT','REVERSAL')) OR (j.kind='INVOICE' AND x."linkId"=j.id AND x.kind='VENDOR_PAYMENT' AND NOT EXISTS (SELECT FROM "BookJournal" v WHERE v."restaurantId"=j."restaurantId" AND v."linkId"=x.id AND v.kind='VOID_PAYMENT' AND v.state='POSTED' AND v.day<=${to})))
+ FROM "BookJournal" j LEFT JOIN "BookJournal" x ON x."restaurantId"=j."restaurantId" AND x.state='POSTED' AND x.day<=${to} AND ((j.kind='SALE' AND x.snapshot#>>'{meta,orderId}'=j.snapshot#>>'{meta,orderId}' AND x.kind IN ('COLLECT','REVERSAL')) OR (j.kind='INVOICE' AND x."linkId"=j.id AND x.kind IN ('VENDOR_PAYMENT','SUPPLIER_CREDIT') AND NOT EXISTS (SELECT FROM "BookJournal" v WHERE v."restaurantId"=j."restaurantId" AND v."linkId"=x.id AND v.kind='VOID_PAYMENT' AND v.state='POSTED' AND v.day<=${to})))
  WHERE j."restaurantId"=${r} AND j.day<=${to} AND j.currency=${currency} AND j.state='POSTED' AND j.kind=ANY(${kinds}::text[]) AND j.kind IN ('SALE','INVOICE') AND NOT EXISTS(SELECT FROM "BookJournal" v WHERE v."restaurantId"=j."restaurantId" AND v."linkId"=j.id AND v.kind='VOID_INVOICE' AND v.state='POSTED' AND v.day<=${to}) GROUP BY j.id)
  SELECT kind,CASE WHEN ${to}::date-due<=0 THEN 'CURRENT' WHEN ${to}::date-due<=30 THEN '1-30' WHEN ${to}::date-due<=60 THEN '31-60' ELSE '61+' END bucket,sum(amount)::text amount FROM due WHERE amount<>0 GROUP BY 1,2 ORDER BY 1,2`;
   if (modules.has('INSIGHTS')) await analytics(c, result, from, to, currency, index, kinds);
@@ -265,14 +282,14 @@ async function analytics(c, result, from, to, currency, index, kinds) {
  ),cost AS (
  SELECT snapshot#>>'{meta,orderId}' oid,-sum((snapshot#>>'{meta,stock,change}')::numeric) amount FROM "BookJournal"
  WHERE "restaurantId"=${r} AND state='POSTED' AND currency=${currency} AND kind='STOCK' AND day<=${to} AND snapshot#>>'{meta,operation}' IN ('CONSUME','REUSE') GROUP BY 1
- ),items AS (SELECT i.name,i.quantity,s.net,k.amount,i."unitMinor"*i.quantity/nullif(sum(i."unitMinor"*i.quantity) OVER(PARTITION BY s.oid),0) weight FROM sales s JOIN "OrderItem" i ON i."orderId"=s.oid AND i."restaurantId"=${r} LEFT JOIN cost k USING(oid))
- SELECT name,sum(quantity)::int units,round(sum(weight*net))::text sales,CASE WHEN bool_and(amount IS NOT NULL AND weight IS NOT NULL) THEN round(sum(weight*(net-amount)))::text END contribution FROM items GROUP BY name ORDER BY sum(quantity) DESC,name LIMIT 26 OFFSET ${index * 25}`;
+ ),items AS (SELECT i.name,i.quantity,s.net,k.amount,(i."taxSnapshot"->>'base')::numeric AS linebase,i."unitMinor"*i.quantity/nullif(sum(i."unitMinor"*i.quantity) OVER(PARTITION BY s.oid),0) weight FROM sales s JOIN "OrderItem" i ON i."orderId"=s.oid AND i."restaurantId"=${r} LEFT JOIN cost k USING(oid))
+ SELECT name,sum(quantity)::int units,round(sum(coalesce(linebase,weight*net)))::text sales,CASE WHEN bool_and(amount IS NOT NULL AND weight IS NOT NULL) THEN round(sum(coalesce(linebase,weight*net)-weight*amount))::text END contribution FROM items GROUP BY name ORDER BY sum(quantity) DESC,name LIMIT 26 OFFSET ${index * 25}`;
     }
   }
   if (kinds.includes('INVOICE'))
     result.procurement =
       await tx.$queryRaw`SELECT left(day,7) AS month,sum(CASE WHEN kind='INVOICE' THEN 1 ELSE -1 END*(snapshot#>>'{meta,amount}')::numeric)::text AS purchases FROM "BookJournal"
- WHERE "restaurantId"=${r} AND state='POSTED' AND currency=${currency} AND kind IN ('INVOICE','VOID_INVOICE') AND day BETWEEN ${from} AND ${to} GROUP BY 1 ORDER BY 1`;
+ WHERE "restaurantId"=${r} AND state='POSTED' AND currency=${currency} AND kind IN ('INVOICE','VOID_INVOICE','SUPPLIER_CREDIT') AND day BETWEEN ${from} AND ${to} GROUP BY 1 ORDER BY 1`;
   if (modules.has('RESERVATIONS'))
     result.reservations =
       await tx.$queryRaw`SELECT status,count(*)::int bookings,sum(guests)::text guests,sum(guests::bigint*"durationMinutes")::text AS "guestMinutes" FROM "Reservation" WHERE "restaurantId"=${r} AND date>=${from}::date AND date<${to}::date+1 GROUP BY 1 ORDER BY 1`;

@@ -129,6 +129,7 @@ async function start() {
     assert.equal(dashboard.status, 200);
     assert.ok((await dashboard.text()).includes('Database connected'));
     await operations({
+      platform:cookie,
       accounts,
       origin,
       db,
@@ -193,7 +194,7 @@ try {
   console.error(
     e.name,
     e.code,
-    e.stack?.match(/(?:operations|workforce|finance)\.js:\d+/)?.[0],
+    e.stack?.match(/(?:operations|workforce|finance|assistant)\.js:\d+/g),
     Number.isInteger(e.actual) ? e.actual : ''
   );
   console.error('Acceptance failed during ' + phase + '. Check the local prerequisites.');

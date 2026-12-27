@@ -1,3 +1,4 @@
+import { withCredit, credited,validateReceived } from '../../../../../lib/receipt-allocation';
 import { lockTenantWrite } from '../../../../../lib/tenant-write';
 import { checkOrigin, readBody } from '../../../../../lib/request-policy';
 export const dynamic = 'force-dynamic';
@@ -162,7 +163,7 @@ export async function GET(request, { params: pendingParams }) {
     if (!purchaseInvoice) return failure('Purchase invoice not found', 404);
 
     return success({
-      purchaseInvoice: normalizePurchaseInvoice(purchaseInvoice),
+      purchaseInvoice: normalizePurchaseInvoice(await withCredit(prisma,staff.restaurantId,purchaseInvoice)),
       staffRole: staff.role,
     });
   } catch (error) {
@@ -260,6 +261,8 @@ export async function PUT(request, { params: pendingParams }) {
         const recordedPaidAmount = toNumber(recordedPayments._sum.amount);
         assertPaymentSensitiveUpdateAllowed(parsed.data, requestedStatus, existing, recordedPaidAmount);
 
+        if (requestedStatus === PURCHASE_INVOICE_STATUSES.VOID && (await credited(tx,staff.restaurantId,[existing.id])).has(existing.id))
+          throw new TenantPurchaseInvoiceError('Review posted supplier credits',409);
         const data = buildUpdateData(parsed.data, supplierId, purchaseRequestId, requestedStatus, existing);
         if (await tx.bookEvent.findFirst({
           where: { restaurantId: staff.restaurantId, kind: 'INVOICE', recordId: existing.id },
@@ -288,6 +291,7 @@ export async function PUT(request, { params: pendingParams }) {
 
         if (!updatedPurchaseInvoice) throw new TenantPurchaseInvoiceError('Purchase invoice not found', 404);
 
+        await validateReceived(tx,staff.restaurantId,updatedPurchaseInvoice);
         return { purchaseInvoice: updatedPurchaseInvoice, beforeStatus: existing.status };
       },
       {
@@ -311,7 +315,7 @@ export async function PUT(request, { params: pendingParams }) {
       },
     });
 
-    return success({ purchaseInvoice: normalizePurchaseInvoice(purchaseInvoice) });
+    return success({ purchaseInvoice: normalizePurchaseInvoice(await withCredit(prisma,staff.restaurantId,purchaseInvoice)) });
   } catch (error) {
     if (isUniqueInvoiceNumberError(error)) {
       return failure(DUPLICATE_INVOICE_NUMBER_MESSAGE, 409);

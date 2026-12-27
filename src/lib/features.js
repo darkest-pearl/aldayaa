@@ -146,7 +146,7 @@ export const FEATURE_DEFINITIONS = Object.freeze([
   {
     key: FEATURE_KEYS.AI_ORDERING,
     label: 'AI ordering',
-    description: 'Future AI-assisted ordering module.',
+    description: 'Guided cart and scoped reports. External model acceptance pending. Disabled until configured.',
     category: 'Automation',
   },
 ]);

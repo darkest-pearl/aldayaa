@@ -14,6 +14,7 @@ const emptyForm = {
   notes: '',
 };
 
+import {confirmQuote} from '../../../../lib/confirm-tax'
 async function apiRequest(url, options = {}) {
   const res = await fetch(url, {
     ...options,
@@ -30,6 +31,7 @@ async function apiRequest(url, options = {}) {
     throw new Error('Invalid server response');
   }
 
+  if(data?.quote&&!options.quoted&&confirmQuote(data.quote))return apiRequest(url,{...options,quoted:true,body:JSON.stringify({...JSON.parse(options.body),acceptedTax:data.quote.token})})
   if (!data?.success) {
     throw new Error(data?.error || 'Request failed');
   }

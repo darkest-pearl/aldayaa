@@ -1,3 +1,5 @@
+import { creditLines } from './order-tax.js';
+import { allocateInvoice } from './receipt-allocation.js';
 import { isDeepStrictEqual } from 'node:util';
 import { minor } from './money.js';
 import { chart, posting, valuation, payKinds } from './book-core.js';
@@ -16,6 +18,7 @@ export const sourceModule = {
   ACKNOWLEDGE: 'CASH_RECONCILIATION',
   STOCK: 'INVENTORY',
   INVOICE: 'INVOICE_TRACKING',
+  SUPPLIER_CREDIT: 'INVOICE_TRACKING',
   VENDOR_PAYMENT: 'INVOICE_TRACKING',
   VOID_PAYMENT: 'INVOICE_TRACKING',
   VOID_INVOICE: 'INVOICE_TRACKING',
@@ -91,7 +94,7 @@ export async function prepare(c, b) {
     const total = big(d.amount);
     const tax = d.tax ? big(d.tax.tax) : 0n;
     if (d.tax) {
-      if (!c.tax) throw blocked();
+      // Existing policy is binding even when reporting access lapses.
       ensure(d.tax.currency === currency && big(d.tax.total) === total && total === big(d.tax.base) + tax);
     }
     line('110', total);
@@ -134,9 +137,11 @@ export async function prepare(c, b) {
       const cumul = sum(prev, 'amount') + amount;
       ensure(cumul <= big(amounts.amount), 'Exceeds sale');
       const totalTax = big(amounts.tax?.tax || 0);
-      if (amounts.tax && !c.tax) throw blocked();
-      const tax =
-        round(totalTax * cumul, big(amounts.amount), amounts.tax?.rounding || 'DOWN') - sum(prev, 'creditTax');
+
+      const lines = amounts.tax?.lines ? creditLines(amounts.tax, cumul - amount, cumul) : null;
+      const tax = lines
+        ? lines.reduce((n, x) => n + big(x.tax), 0n)
+        : round(totalTax * cumul, big(amounts.amount), amounts.tax?.rounding || 'DOWN') - sum(prev, 'creditTax');
       line('401', amount - tax);
       line('220', tax);
       line('203', -amount);
@@ -144,6 +149,7 @@ export async function prepare(c, b) {
       if (amounts.tax)
         meta.tax = {
           ...amounts.tax,
+          ...(lines && { lines }),
           original: d.amount,
           base: String(amount - tax),
           tax: String(tax),
@@ -212,59 +218,9 @@ export async function prepare(c, b) {
       tax = money(d.tax, false),
       subtotal = money(d.subtotal);
     ensure(amount === subtotal + tax && d.request, 'Invoice matching required');
-    const receipts = await tx.bookJournal.findMany({
-      where: { ...posted, kind: 'STOCK', currency, snapshot: { path: ['meta', 'request'], equals: d.request } },
-      select: { snapshot: true, id: true },
-    });
-    ensure(receipts.length, 'Post receipt first');
-    const request = await tx.purchaseRequest.findFirst({
-      where: { restaurantId, id: d.request, currency },
-      select: { status: true, supplierId: true },
-    });
-    ensure(
-      request &&
-        ['RECEIVED', 'CLOSED'].includes(request.status) &&
-        (!d.supplier || d.supplier === request.supplierId),
-      'Review supplier and receipts'
-    );
-    const expected = await tx.bookEvent.count({
-      where: { restaurantId, kind: 'STOCK', data: { path: ['request'], equals: d.request } },
-    });
-    ensure(expected === receipts.length, 'Post all receipts first');
-    const invoices = await tx.bookJournal.findMany({
-      where: { ...posted, kind: 'INVOICE', snapshot: { path: ['meta', 'request'], equals: d.request } },
-      select: { id: true },
-    });
-    for (const inv of invoices)
-      ensure(
-        await tx.bookJournal.findFirst({ where: { ...posted, linkId: inv.id, kind: 'VOID_INVOICE' } }),
-        'Request already matched'
-      );
-    const invoiced = await tx.purchaseInvoiceLine.findMany({
-      where: { restaurantId, purchaseInvoiceId: d.invoice },
-      select: { quantity: true, inventoryItemId: true, unit: true },
-    });
-    const quantities = new Map();
-    for (const {
-      snapshot: { meta: m },
-    } of receipts)
-      quantities.set(m.stock.itemId, (quantities.get(m.stock.itemId) || 0n) + big(m.quantity));
-    for (const it of invoiced) {
-      const scaled = String(it.quantity);
-      ensure(
-        receipts.some(
-          (x) => x.snapshot.meta.stock.itemId === it.inventoryItemId && x.snapshot.meta.uom === it.unit
-        ),
-        'Check receipt unit'
-      );
-      ensure(it.inventoryItemId && /^\d+(\.\d{1,6})?$/.test(scaled), 'Check units');
-      const [a, b = ''] = scaled.split('.');
-      quantities.set(it.inventoryItemId, (quantities.get(it.inventoryItemId) || 0n) - BigInt(a + b.padEnd(6, '0')));
-    }
-    const cleared = receipts.reduce((n, x) => n + big(x.snapshot.meta.stock.change), 0n);
+    const { allocations, cleared } = await allocateInvoice(tx, restaurantId, d, currency, book.data.rounding);
     const variance = subtotal - cleared;
-    const mismatch = [...quantities.values()].some((n) => n !== 0n);
-    ensure((!mismatch && !variance) || b.exception, 'Explain matching variance');
+    ensure(!variance || b.exception, 'Explain matching variance');
     if (b.recover && !c.tax) throw blocked();
     line('201', cleared);
     line('502', variance);
@@ -276,10 +232,58 @@ export async function prepare(c, b) {
       supplier: d.supplier,
       due: d.due?.slice(0, 10),
       variance: String(variance),
-      mismatch,
+      allocations,
       inputTax: String(tax),
       recover: !!b.recover,
-      receipts: receipts.map((x) => x.id).sort(),
+      receipts: [...new Set(allocations.map((x) => x.receipt))],
+    });
+  } else if (kind === 'SUPPLIER_CREDIT') {
+    ensure(b.linkId && b.exception, 'Reference supplier credit evidence');
+    original = await link({ id: b.linkId, kind: 'INVOICE' });
+    const prior = await related(original.id, { in: ['SUPPLIER_CREDIT', 'VENDOR_PAYMENT', 'VOID_INVOICE'] });
+    const children = await tx.bookJournal.findMany({
+      where: { ...posted, linkId: { in: prior.map((x) => x.id) }, kind: 'VOID_PAYMENT' },
+      select: { linkId: true },
+    });
+    const active = prior.filter((x) => !children.some((v) => v.linkId === x.id));
+    const amount = money(b.amount);
+    const tax = money(b.fee || '0', false);
+    if (tax && !c.tax) throw blocked();
+    const invoiceId = original.snapshot.meta.record;
+    ensure(invoiceId);
+    const where = { id: invoiceId, restaurantId, status: 'RECORDED' };
+    if (c.posting)
+      ensure(
+        (await tx.purchaseInvoice.updateMany({ where, data: { updatedAt: c.now } })).count === 1,
+        'Invoice unavailable'
+      );
+    else ensure(await tx.purchaseInvoice.findFirst({ where, select: { id: true } }), 'Invoice unavailable');
+    const payments = await tx.purchaseInvoicePayment.findMany({
+      where: { restaurantId, purchaseInvoiceId: invoiceId, status: 'RECORDED' },
+      select: { amount: true, currency: true },
+      take: 1001,
+    });
+    ensure(payments.length <= 1000 && payments.every((x) => x.currency === currency), 'Review payments');
+    const paid = payments.reduce((n, x) => n + money(x.amount), 0n);
+    const gross = big(original.snapshot.meta.amount);
+    const input = big(original.snapshot.meta.inputTax);
+    const credits = active.filter((x) => x.snapshot.meta.credit);
+    ensure(paid + amount + sum(credits, 'amount') <= gross, 'Check outstanding payments');
+    ensure(
+      sum(active, 'amount') + amount <= gross &&
+        tax <= amount &&
+        tax - sum(credits, 'inputTax') <= input &&
+        amount - tax + sum(credits, 'amount') + sum(credits, 'inputTax') <= gross - input,
+      'Check remaining credit'
+    );
+    line('200', amount);
+    line('502', tax - amount);
+    line(original.snapshot.meta.recover ? '130' : '131', -tax);
+    Object.assign(meta, {
+      credit: true,
+      amount: String(amount),
+      inputTax: String(-tax),
+      recover: original.snapshot.meta.recover,
     });
   } else if (kind === 'VENDOR_PAYMENT' || kind === 'PAY_SETTLED' || kind === 'OFF_SETTLED') {
     const vendor = kind === 'VENDOR_PAYMENT',
@@ -293,7 +297,7 @@ export async function prepare(c, b) {
         !(await tx.bookJournal.findFirst({ where: { ...posted, kind: 'VOID_INVOICE', linkId: original.id } })),
         'Voided invoice'
       );
-    let payments = await related(original.id, kind);
+    let payments = await related(original.id, vendor ? { in: [kind, 'SUPPLIER_CREDIT'] } : kind);
     if (vendor) {
       const voids = await tx.bookJournal.findMany({
         where: { ...posted, kind: 'VOID_PAYMENT', linkId: { in: payments.map((x) => x.id) } },

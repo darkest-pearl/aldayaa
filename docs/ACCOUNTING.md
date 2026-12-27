@@ -55,7 +55,7 @@ The starter codes are a configurable template. Add local accounts under an activ
 | Terminal settlement | 102 net, 620 fees, signed 622 difference | 103 gross | Cleared drawer and posted corrections first. Explain any gap |
 | Opening stock and receipt | 120 stock | 300 opening or 201 received pending invoice | One initial stock value per item. Exclude this amount from other openings |
 | Consumption and wastage | 500 ingredients or 501 waste | 120 | Reuse reverses consumption cost. Count changes and controlled adds adjust 501 |
-| Matched invoice | 201 receipt cost, signed 502 variance, 130 reviewed or 131 pending input tax | 200 payable | One consolidated active invoice per completed or closed request. Review price and quantity differences |
+| Matched invoice | 201 receipt cost, signed 502 variance, 130 reviewed or 131 pending input tax | 200 payable | Post only against remaining eligible receipt quantities. Independent split allocations preserve residual cost. Review price and quantity differences |
 | Supplier payment | 200 | 100 cash or 102 bank | Independent posting of recorded payments. Void linked payments before voiding the invoice |
 | Final pay | 600 base less offset, 601 allowance, 602 overtime, 603 bonuses and credits | 211 deductions and 210 net payable | Frozen line from a finalized run |
 | Off-cycle credit or compensation | 603 | 210 | Approved former employee request. Debit adjustment uses 111 recovery against 603 |
@@ -74,7 +74,7 @@ Paste a UTF-8 CSV header and up to 100 single-line records, 65,536 characters, a
 ## Historical reconciliation runbook
 
 1. Rehearse on an isolated restored copy with approved access. Record the backup identifier, restore test, cutover timestamp, local timezone and original record totals. Pause new activity across the cutover. Complete outstanding tickets, shifts, stock and supplier documents first.
-2. Finance → Historical review runs the read-only utility in book-history.js. The GET view HISTORY counts missing exact orders and tax snapshots, completed sales and collections outside capture, missing movement quantities, unvalued stock, vendor and payroll gaps. Counts can overlap. Repeat for each scoped source. Never interpret a missing module as a zero.
+2. Finance → Historical review runs the read-only utility in book-history.js. The GET view HISTORY counts missing exact orders and tax snapshots, completed sales and collections outside capture, missing movement quantities, unvalued stock, vendor and payroll gaps. Counts can overlap. Page through groups of 25 issue and source ID pairs. Follow each ID in its authorized source and retain the reviewer’s disposition outside the read-only report. Repeat for each scoped source. Never interpret a missing module as a zero.
 3. Compare originals by reference, date, currency, unit, authorization and evidence of delivery or settlement. Quarantine ambiguous Float conversions, unknown tax and missing currency. Do not infer rates, exchange currencies or modify historical documents. Resolve exceptions in a signed worksheet before opening. Require a separate review of trial balance and subledger totals by currency.
 4. Propose the template and completion policy. A second actor must approve on the effective local day. Capture starts at approval. Create the first ordinary period. Submit supported opening entries once per currency. Use separate controlled local opening accounts for independently reconciled legacy balances. Ensure the first item valuation does not duplicate an opening journal. Never bulk replay historical rows.
 5. For an eligible exception, link the queue item to the supported posted manual or opening journal in the same currency, record the worksheet reference and obtain independent approval. An exception link does not manufacture missing stock positions, payroll evidence or tax documents. Stop and escalate unsupported chains. Compare source counts and unresolved evidence again after restore. Preserve all records and obtain separate production authorization.
@@ -87,3 +87,7 @@ Paste a UTF-8 CSV header and up to 100 single-line records, 65,536 characters, a
 4. For a later discovery, open an explicit adjustment period inside closed dates with evidence and fresh MFA. Use a compensating entry, return or eligible source. Review, close and retain a fresh report. Ordinary posting stays blocked. A subsequent adjustment changes the combined as-of report. Retain each previously signed version.
 
 See [tax checklist](TAX_REPORTING.md), [metrics](FINANCIAL_METRICS.md) and [local rehearsal](LOCAL_ACCEPTANCE.md).
+
+## Batch 88 credits
+
+Use SUPPLIER_CREDIT with the original invoice journal ID, separate reference, gross credit, credited input tax and variance explanation. Debit 200 and reverse the applicable variance and input tax. Verify open periods, recoverability, remaining net and tax, recorded payments, other credits and independent approval. A financial credit keeps stock quantities unchanged. Escalate physical returns separately. Reconcile the operational supply balance and posted aging after approval.
