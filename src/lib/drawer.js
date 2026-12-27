@@ -9,6 +9,8 @@ const id = z.string().min(1).max(100),
   reason = z.string().trim().min(3).max(300),
   submissionKey = z.uuid();
 const schema = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('LATE'), id, amount, reason, reference: id }),
+  z.strictObject({ op: z.enum(['ACKNOWLEDGE', 'DECLINE']), id, reason }),
   z.strictObject({
     op: z.literal('OPEN'),
     register: z.string().trim().min(1).max(45),
@@ -55,9 +57,9 @@ export async function drawer(tx, staff, manager, skip) {
     if (s.counted != null) s.difference = String(BigInt(String(s.counted)) - BigInt(s.expected));
   }
   const requests = manager
-    ? await tx.$queryRaw`SELECT e.id,e."originalId",e.reason,e.kind,e.currency,e."deltaMinor",e.method,e."shiftId",o.reference FROM "ServiceEvent" e
+    ? await tx.$queryRaw`SELECT e.id,e."originalId",e.reason,e.subject,e.kind,e.currency,e."deltaMinor",e.method,e."shiftId",o.reference FROM "ServiceEvent" e
  JOIN "Order" o ON o.id=e."orderId" AND o."restaurantId"=e."restaurantId"
- WHERE e."restaurantId"=${restaurantId} AND e.kind IN ('CORRECTION','VOID') AND e."originalId" IS NOT NULL AND e."actorId"<>${staff.id}
+ WHERE e."restaurantId"=${restaurantId} AND e.kind IN ('LATE','CORRECTION','VOID') AND e."originalId" IS NOT NULL AND e."actorId"<>${staff.id}
  AND NOT EXISTS(SELECT 1 FROM "ServiceEvent" d WHERE d."restaurantId"=e."restaurantId" AND d."requestId"=e.id)
  ORDER BY e."createdAt" LIMIT 50`
     : [];
@@ -65,12 +67,18 @@ export async function drawer(tx, staff, manager, skip) {
     where: {
       restaurantId,
       shiftId: { in: shifts.slice(0, 15).map((s) => s.id) },
-      kind: { in: ['REVERSAL', 'REJECT', 'IN', 'OUT'] },
+      kind: { in: ['LATE', 'ACKNOWLEDGE', 'DECLINE', 'REVERSAL', 'REJECT', 'IN', 'OUT'] },
     },
     orderBy: { createdAt: 'desc' },
     take: 100,
   });
-  return { manager, shifts: shifts.slice(0, 15), more, requests, history };
+  const closed = manager
+    ? await tx.$queryRaw`SELECT c.id,c."shiftId",c.net::text,c.currency,o.reference
+ FROM "NetCollection" c JOIN "Order" o ON o.id=c."orderId" AND o."restaurantId"=c."restaurantId"
+ WHERE c."restaurantId"=${restaurantId} AND c.net>0 AND c."shiftId"=ANY(${shifts.filter((s) => s.state === 'APPROVED').map((s) => s.id)}::text[])
+ ORDER BY c.id LIMIT 100`
+    : [];
+  return { manager, closed, shifts: shifts.slice(0, 15), more, requests, history };
 }
 async function ticket(tx, restaurantId, id) {
   const row = await tx.order.findFirstOrThrow({
@@ -139,6 +147,41 @@ export async function drawerAction(tx, staff, manager, raw) {
   const b = schema.parse(raw),
     { op, id, submissionKey, reason } = b,
     { restaurantId } = staff;
+  if (['LATE', 'ACKNOWLEDGE', 'DECLINE'].includes(op)) {
+    if (!manager) throw blocked();
+    const file = op === 'LATE';
+    const row = await tx.serviceEvent.findFirstOrThrow({
+      where: { restaurantId, id, kind: file ? 'COLLECT' : 'LATE' },
+    });
+    const { shiftId, currency, orderId, method } = row,
+      originalId = file ? id : row.originalId;
+    if (!shiftId || (await lock(tx, restaurantId, shiftId)).state !== 'APPROVED') throw blocked();
+    if (!file && staff.id === row.actorId) throw blocked();
+    if (!file && (await tx.serviceEvent.findFirst({ where: { restaurantId, requestId: id } })))
+      conflict('Already decided');
+    const deltaMinor = file ? String(-minor(b.amount, currency, true)) : String(row.deltaMinor);
+    const [c] =
+      await tx.$queryRaw`SELECT net::text FROM "NetCollection" WHERE "restaurantId"=${restaurantId} AND id=${originalId} AND "shiftId"=${shiftId}`;
+    if (!c || BigInt(c.net) < -BigInt(deltaMinor)) conflict('Review remaining amount');
+    if (
+      file &&
+      (await tx.serviceEvent.findFirst({ where: { restaurantId, originalId, kind: 'LATE', subject: b.reference } }))
+    )
+      conflict('Key reused');
+    // Exception evidence only. Neither recognition nor a refund nor a drawer movement.
+    await evidence(tx, staff, op, {
+      shiftId,
+      currency,
+      orderId,
+      method,
+      originalId,
+      reason,
+      subject: file ? b.reference : row.subject,
+      requestId: file ? null : id,
+      deltaMinor,
+    });
+    return;
+  }
   if (op === 'OPEN') {
     const opening = String(minor(b.amount, b.currency));
     const prior = await tx.cashShift.findFirst({ where: { restaurantId, submissionKey } });

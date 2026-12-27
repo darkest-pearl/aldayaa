@@ -86,25 +86,25 @@ export const FEATURE_DEFINITIONS = Object.freeze([
   {
     key: FEATURE_KEYS.INVENTORY,
     label: 'Inventory',
-    description: 'Future stock item tracking module.',
+    description: 'Stock tracking and movement history.',
     category: 'Operations',
   },
   {
     key: FEATURE_KEYS.RECIPE_CONSUMPTION,
     label: 'Recipe consumption',
-    description: 'Future ingredient usage and recipe depletion module.',
+    description: 'Recipe consumption and reversals.',
     category: 'Operations',
   },
   {
     key: FEATURE_KEYS.SUPPLIER_REQUESTS,
     label: 'Supplier requests',
-    description: 'Future supplier ordering and request workflow.',
+    description: 'Supplier requests and partial receiving.',
     category: 'Operations',
   },
   {
     key: FEATURE_KEYS.INVOICE_TRACKING,
     label: 'Invoice tracking',
-    description: 'Future invoice capture and tracking module.',
+    description: 'Supplier invoices and manual payments.',
     category: 'Finance',
   },
   {
@@ -122,25 +122,25 @@ export const FEATURE_DEFINITIONS = Object.freeze([
   {
     key: FEATURE_KEYS.INSIGHTS,
     label: 'Insights',
-    description: 'Future business insights and reporting module.',
+    description: 'Scoped restaurant reports.',
     category: 'Finance',
   },
   {
     key: FEATURE_KEYS.EMPLOYEE_MANAGEMENT,
     label: 'Employee management',
-    description: 'Future staff profile and employee management module.',
+    description: 'Employee profiles, scheduling and leave.',
     category: 'Workforce',
   },
   {
     key: FEATURE_KEYS.ATTENDANCE,
     label: 'Attendance',
-    description: 'Future attendance and shift tracking module.',
+    description: 'Clock events, corrections and approved timesheets.',
     category: 'Workforce',
   },
   {
     key: FEATURE_KEYS.PAYROLL,
     label: 'Payroll',
-    description: 'Future payroll preparation module.',
+    description: 'Controlled payroll preparation and private payslips. No transfers.',
     category: 'Workforce',
   },
   {

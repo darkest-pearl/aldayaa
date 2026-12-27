@@ -55,4 +55,18 @@ GRANT SELECT,INSERT ON "PaymentBarrier","VerifiedPayment","RefundRecord","Servic
  "RenewalCapture","RenewalPeriod","BillingHold","SettlementObservation","SubscriptionRevision","SubscriptionEvent",
  "CommercialAudit" TO ald_billing;
 GRANT UPDATE(id) ON "VerifiedPayment" TO ald_billing;
+GRANT SELECT, INSERT, UPDATE ON "Employee" TO ald_web;
+GRANT SELECT, INSERT ON "ShiftTemplate" TO ald_web;
+GRANT SELECT, INSERT, UPDATE ON "WorkShift" TO ald_web;
+GRANT SELECT, INSERT, UPDATE ON "WorkInterval" TO ald_web;
+GRANT SELECT, INSERT ON "AttendanceEvent" TO ald_web;
+GRANT SELECT, INSERT ON "LeavePolicy" TO ald_web;
+GRANT SELECT, INSERT ON "Compensation" TO ald_web;
+GRANT SELECT, INSERT ON "PayrollPolicy" TO ald_web;
+GRANT SELECT, INSERT ON "Timesheet" TO ald_web;
+GRANT SELECT, INSERT, UPDATE ON "PayrollRun" TO ald_web;
+GRANT SELECT, INSERT ON "PayLine" TO ald_web;
+GRANT SELECT, INSERT ON "Disbursement" TO ald_web;
+GRANT SELECT, INSERT, UPDATE ON "WorkforceRequest" TO ald_web;
+GRANT SELECT, INSERT ON "WorkforceEvent" TO ald_web;
 COMMIT;

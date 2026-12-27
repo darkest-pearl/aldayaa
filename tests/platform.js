@@ -1,3 +1,4 @@
+import { enrollmentCode } from './enrollment.js';
 import assert from 'node:assert/strict';
 import { TOTP, Secret } from 'otpauth';
 import { chromium } from 'playwright';
@@ -39,7 +40,7 @@ export async function testPlatform(t, { db, request, login, admin, passwordHash,
     const code = inbox.at(-1).code;
     const { seed } = await read(await secure({ action: 'begin', code }), 'begin');
     const totp = new TOTP({ secret: Secret.fromBase32(seed) });
-    const confirm = totp.generate({ timestamp: Date.now() - 30000 });
+    const confirm = await enrollmentCode(totp);
     const { codes } = await read(await secure({ action: 'finish', code, password, confirm }), 'confirm');
     assert.equal((await secure({ action: 'finish', code, password, confirm })).status, 400);
     const sign = (otp) => request('admin/login', { ip, body: { email, password, otp } });

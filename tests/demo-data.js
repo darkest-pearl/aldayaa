@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
-import { newSeed, seal } from '../src/lib/mfa.js';
+import { newSeed, seal, staffBinding } from '../src/lib/mfa.js';
 import { quotePricing } from '../src/lib/quote-pricing.js';
 import { graph } from '../src/lib/module-policy.js';
 
@@ -76,7 +76,7 @@ export async function populate(db, env) {
     `INSERT INTO "RestaurantTable"(id,label,slug,"qrToken","restaurantId","updatedAt") VALUES('patio','Patio','patio',$1,'citrus',now())`,
     [randomBytes(24).toString('hex')]
   );
-  for (const role of ['MANAGER', 'WAITER', 'KITCHEN', 'CASHIER', 'INVENTORY', 'PROCUREMENT', 'RESERVATIONS']) {
+  for (const role of ['MANAGER', 'WAITER', 'KITCHEN', 'CASHIER', 'INVENTORY', 'PROCUREMENT', 'RESERVATIONS','HR','PAY_PREPARE','PAY_APPROVE','SELF','TRAINEE']) {
     const id = role.toLowerCase(),
       email = id + '@example.invalid',
       password = randomBytes(22).toString('hex');
@@ -88,12 +88,23 @@ export async function populate(db, env) {
         id,
         email,
         role === 'MANAGER' ? role : 'OPERATOR',
-        role === 'MANAGER' ? [] : [role],
+        role === 'MANAGER' ? [] : [role==='TRAINEE'?'SELF':role],
         await bcrypt.hash(password, 10),
       ]
     );
   }
-  await db.query(`UPDATE "RestaurantSettings" SET "automaticConsumption"=true WHERE "restaurantId"='citrus';
+  for(const id of ['client','pay_prepare','pay_approve']){
+    const account=accounts.find(a=>a.email===id+'@example.invalid')
+    account.seed=newSeed()
+    const prior=process.env.STAFF_MFA_ENCRYPTION_KEY
+    try{
+      process.env.STAFF_MFA_ENCRYPTION_KEY=env.STAFF_MFA_ENCRYPTION_KEY
+      await db.query('UPDATE "RestaurantUser" SET "mfaCipher"=$1,"mfaStep"=0 WHERE id=$2',[seal(account.seed,staffBinding({restaurantId:'citrus',id}),true),id])
+    }finally{if(prior===undefined)delete process.env.STAFF_MFA_ENCRYPTION_KEY;else process.env.STAFF_MFA_ENCRYPTION_KEY=prior}
+  }
+  await db.query(`INSERT INTO "Employee"(id,"restaurantId","actorId",number,name,contact,position,department,"startDate",type,status,"accountId")
+    VALUES ('sample-worker','citrus','client','E01','Noor Sample','self@example.invalid','Cook','Kitchen','2024-01-01','Hourly','ACTIVE','self')`)
+  await db.query(`UPDATE "RestaurantSettings" SET "automaticConsumption" =true WHERE "restaurantId"='citrus';
   INSERT INTO "InventoryItem"(id,"restaurantId",name,unit,"currentStock","reorderLevel","updatedAt") VALUES('grain','citrus','Rice','kg',5,1,now());
   INSERT INTO "MenuItemIngredient"(id,"restaurantId","menuItemId","inventoryItemId",unit,quantity,"updatedAt") VALUES('portion','citrus','grill','grain','kg',0.125,now());`);
   const terms = {

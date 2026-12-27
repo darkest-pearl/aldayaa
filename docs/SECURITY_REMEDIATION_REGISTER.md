@@ -136,3 +136,9 @@ See the [financial response procedures](PAYMENT_INTEGRATION_81.md#intake-and-ope
 ## Batch 85
 
 Mitigated duplicate order retries in supported clients, unapproved stock intake, mutable drawer corrections and cross-channel digest reuse. Composite tenant keys, lease fencing and scoped permission tests cover the new records. A missing notification verification key is reviewable. Contact links and recorded terminal payments carry no provider verification. Keep production isolated. Outstanding risks include legacy unkeyed requests, historical Float precision, external recipient ownership, provider timeout evidence, operational key rotation and hosted backup restoration. Follow the three operational runbooks before enabling any external service.
+
+## Batch 86
+
+[Workforce](WORKFORCE.md) introduces separate employee and login identities, transaction revalidation, per-tenant serialization, current MFA for pay changes, approval separation, employee-specific reads, immutable evidence and browser-local private exports. A late drawer discrepancy has no settlement effect. The local rehearsal covers independent decisions, incorrect tenant and employee requests, replay, role and entitlement denial, restored payroll and restricted worker access.
+
+Review privileged operator combinations, manual evidence authenticity, closed-period adjustment policy, privileged restore access, printed and downloaded files, telemetry redaction, retention, hosted load and [jurisdiction rules](WORKFORCE_POLICY.md) before launch. No automatic payout or statutory computation exists.

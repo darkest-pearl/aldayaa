@@ -66,7 +66,8 @@ export default function GalleryClient() {
   };
 
   useEffect(() => {
-    load();
+    const initial = setTimeout(load, 0);
+    return () => clearTimeout(initial);
   }, []);
 
   const handleCategorySubmit = async (e) => {

@@ -1,3 +1,4 @@
+import { enrollmentCode } from './enrollment.js';
 import { nextBoundary, prorate } from '../src/lib/subscription.js';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -320,7 +321,7 @@ export async function billingTests(
         const code = await ask('STAFF_ENROLL');
         const { seed } = await data(await secure({ action: 'begin', code }));
         const factor = new TOTP({ secret: Secret.fromBase32(seed) });
-        const confirm = factor.generate({ timestamp: Date.now() - 30000 });
+        const confirm = await enrollmentCode(factor);
         const finish = { action: 'finish', code, confirm, password: staff.password };
         if (otp) assert.equal((await secure(finish)).status, 400);
         const { codes } = await data(await secure({ ...finish, otp }));

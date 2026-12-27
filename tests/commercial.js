@@ -41,7 +41,7 @@ export async function testCommercial(t, { cookie, db, request, login, admin, pas
   await t.test('admin-only packages reject invalid dependencies, unavailable modules and precision', async () => {
     assert.equal((await post(packageBody, '')).status, 401);
     assert.equal((await request('gateway/leads', { ip: '192.0.2.127', body: {
-      restaurantName: 'Test', contactName: 'Owner', phone: '123456', interestedModules: ['PAYROLL'],
+      restaurantName: 'Test', contactName: 'Owner', phone: '123456', interestedModules: ['AI_ORDERING'],
     } })).status, 400);
     for (const included of [['WEBSITE','PAYROLL'], ['MENU'], ['WEBSITE','TABLE_QR_ORDERING'], ['WEBSITE','UNKNOWN']]) {
       assert.equal((await post({ ...packageBody, included })).status, 400);

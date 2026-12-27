@@ -29,11 +29,11 @@ export async function operations({ accounts, origin, db, code, phase }) {
     send(who, { action: 'MOVE', id, status, version, reason }, expected);
   const first = async (promises) => assert.deepEqual((await Promise.all(promises)).sort(), [200, 409]);
   phase('operator sessions');
-  for (const account of accounts.filter((a) => !a.seed)) {
+  for (const account of accounts.slice(4)) {
     const r = await fetch(origin + '/api/' + admin + 'login', {
       method: 'POST',
-      headers: { origin, 'content-type': 'application/json' },
-      body: JSON.stringify({ restaurantSlug: slug, email: account.email, password: account.password }),
+      headers: { origin, 'content-type': 'application/json','x-forwarded-for':'192.0.2.'+(accounts.indexOf(account)+1) },
+      body: JSON.stringify({ restaurantSlug: slug, email: account.email, password: account.password,otp:code(account.seed) }),
     });
     assert.equal(r.status, 200);
     sessions[account.email.split('@')[0]] = r.headers.get('set-cookie').split(';')[0];
@@ -400,6 +400,16 @@ export async function operations({ accounts, origin, db, code, phase }) {
   await drawer('cashier', sign, 403);
   await drawer('manager', sign);
   await drawer('manager', sign, 409);
+  phase('late exceptions')
+  const closed=(await get('manager','DRAWER')).closed[0]
+  const late={op:'LATE',id:closed.id,reason:'Receipt mismatch',reference:'case-1',amount:'0.01'}
+  await drawer('manager',late)
+  const pending=(await get('client','DRAWER')).requests.find(r=>r.kind==='LATE')
+  const decision={op:'ACKNOWLEDGE',id:pending.id,reason:'Evidence verified'}
+  await drawer('manager',decision,403)
+  await first([1,2].map(()=>drawer('client',decision,null)))
+  assert.equal((await get('manager','DRAWER')).shifts[0].expected,final.expected)
+  assert.equal((await row('SELECT net::text AS net FROM "NetCollection" WHERE id=$1',[closed.id])).net,closed.net)
   await assert.rejects(db.query(`UPDATE "CashShift" SET state='OPEN' WHERE id=$1`, [shift.id]));
   await drawer('cashier', { ...open, submissionKey: randomUUID() });
   assert.equal((await get('cashier', 'DRAWER')).shifts.length, 2);
@@ -629,6 +639,7 @@ export async function operations({ accounts, origin, db, code, phase }) {
   const later = await get('kitchen', 'KITCHEN&page=2');
   assert.ok(later.orders.some((x) => x.reference === 'LARGE-100'));
   assert.equal((await get('waiter', 'WAITER&poll=1')).menu, undefined);
+  await (await import('./workforce.js')).workforce({origin,db,request,sessions,phase,first})
   phase('permission revocation');
   await request(admin + 'staff/waiter', 'client', { restaurantSlug: slug, permissions: ['KITCHEN'] }, 200, 'PUT');
   await get('waiter', 'WAITER', 403);

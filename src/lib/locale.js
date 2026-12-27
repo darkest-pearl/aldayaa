@@ -1,4 +1,5 @@
 const arabic = {
+  Workforce:'شؤون الموظفين',
   'Service':'الخدمة',
   'Simulate order notifications':'محاكاة إشعارات الطلب',
   'Simulate booking notifications':'محاكاة إشعارات الحجز',

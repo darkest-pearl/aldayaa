@@ -24,7 +24,7 @@ const updateStaffSchema = z.object({
   restaurantSlug: z.string().trim().min(1),
   name: z.string().trim().optional().nullable(),
   email: z.string().email().optional(),
-  permissions:z.array(z.enum(permissions)).max(6).optional(),
+  permissions:z.array(z.enum(permissions)).max(permissions.length).optional(),
   role: z.enum(RESTAURANT_STAFF_ROLE_VALUES).optional(),
   isActive: z.boolean().optional(),
   password: z.union([z.literal(''), z.string().refine(validNewPassword, PASSWORD_GUIDANCE)]).optional(),
