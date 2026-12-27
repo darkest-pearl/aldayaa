@@ -4,11 +4,14 @@ import NewPasswordInput from '../../../../../components/NewPasswordInput';
 import { useEffect, useState } from 'react';
 
 const inputClass = 'rounded-md border border-neutral-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-700 disabled:bg-neutral-50 disabled:text-neutral-500';
+import {useLanguage} from '../../../../../components/Language';
 import {permissions} from '../../../../../lib/module-policy';
 const staffRoles = ['OWNER', 'MANAGER', 'SUPPORT','OPERATOR'];
 function Grants({form,change,disabled}){
+ const ar=useLanguage()==='ar';
+ const names={HR:'إدارة الموظفين',SCHEDULING:'جدولة العمل',TIMEKEEPING:'إدارة الحضور',PAY_PREPARE:'إعداد الرواتب',PAY_APPROVE:'اعتماد الرواتب',SELF:'الخدمة الذاتية',WAITER:'خدمة الطاولات',KITCHEN:'المطبخ',CASHIER:'الصندوق',INVENTORY:'المخزون',PROCUREMENT:'المشتريات',RESERVATIONS:'الحجوزات'};
  if(form.role!=='OPERATOR')return null;
- return <fieldset disabled={disabled}><legend>Operational permissions</legend>{permissions.map(key=><label key={key} className="block py-1"><input type="checkbox" checked={form.permissions.includes(key)} onChange={e=>change('permissions',e.target.checked?[...form.permissions,key]:form.permissions.filter(k=>k!==key))}/> {key}</label>)}</fieldset>;
+ return <fieldset disabled={disabled}><legend>{ar?'صلاحيات الموظف':'Staff permissions'}</legend>{permissions.map(key=><label key={key} className="block py-1"><input type="checkbox" checked={form.permissions.includes(key)} onChange={e=>change('permissions',e.target.checked?[...form.permissions,key]:form.permissions.filter(k=>k!==key))}/> {ar?names[key]:key}</label>)}</fieldset>;
 }
 
 function canManageStaff(role) {

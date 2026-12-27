@@ -1,6 +1,6 @@
 # Product completion roadmap
 
-Batches 76 through 82 integrated at dff90e4d. Main is the integration baseline. Production is the separately authorized release branch. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
+Batch 86 builds on Batch 85 and its dependency correction at 91e77c08. The earlier 76 through 82 integration was dff90e4d. Main is the integration baseline. Production is the separately authorized release branch. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
 
 ## Commercial assessment
 
@@ -34,13 +34,15 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Suppliers and purchase requests | Runtime verification required | Local tests exercise request creation and concurrent receiving with stock checks. Verify supplier edits, retries and reconciliation in staging. |
 | Purchase invoices and manual payments | Runtime verification required | Local tests cover invoice creation and concurrent payment recording. Verify voids and reconciliation. These record vendor obligations only. |
 | Reports and audit | Partially implemented | Period summaries and restricted audit/event lists. Coverage gaps, retention, tamper resistance, alerting and exports remain. |
-| Provider integration and refunds | Partially implemented | Signed commercial events, capture, approved refunds and reconciliation tested against a local contract. Merchant verification and payouts remain open. |
+| Provider integration and refunds | Contract-tested | Signed commercial events, capture, approved refunds and reconciliation tested against a local contract. Merchant verification and payouts remain open. |
 | SaaS purchase, renewal, proration and cancellation | Partially implemented | Sandbox recurring collection, scheduled revisions, service invoices, cancellation and recovery. Legal policies and merchant acceptance remain open. |
 | Communications | Partially implemented | Tenant simulation and consent checks. Real operational delivery is disabled. |
-| Staff payroll, attendance, cash reconciliation, tax reporting, AI ordering | Missing | Module keys do not supply workflows. |
+| Cash reconciliation | Locally verified | Cash and terminal collections, shift count, independent correction, approval and immutable snapshots. Post-close discrepancies are evidence only. |
+| Workforce | Locally verified | [Employee records, schedules, time, leave and payroll](WORKFORCE.md). Local MFA, browser and restore tests. Employment policy and external review outstanding. |
+| Tax reporting and AI ordering | Planned | Excluded from the saleable graph. |
 | Operational readiness | Partially implemented | CI, isolated regression suite and runbooks exist. Live recovery, scale, observability and incident response drills outstanding. |
 
-## Sequence
+## Historical integration and outstanding release gates
 
 1. **Batch 76** requires protected isolated hosted testing, coordinated credential retirement, backup verification and a controlled migration before production promotion.
 2. **Batch 77** requires a separate approved real-data audit, evidence-based reconciliation, lock measurements, recovery practice and approval of the PAUSED owner read policy. Follow the [tenant runbook](TENANT_INTEGRITY_RUNBOOK.md).
@@ -50,14 +52,14 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 6. **Batch 81** requires credentialed verification of the [sandbox contract](PAYMENT_INTEGRATION_81.md), independent worker and migration review, owner sign-off and a staff recovery drill.
 7. **Batch 82** covers the [subscription lifecycle](PAYMENT_INTEGRATION_81.md#batch-82-contract), renewal consent, period keys, cancellation, adjustment policy and payout comparison.
 8. **Batch 83** adds [local acceptance](LOCAL_ACCEPTANCE.md), [tenant publishing and Arabic](BRANDING_LOCALIZATION.md), [custom domains](CUSTOM_DOMAINS.md), [worker grants](WORKER_PRIVILEGES.md) and collection safeguards. Its migration remains pending outside disposable tests.
-9. **Batch 84** should complete the [hosted gates](READINESS_83.md), merchant and settlement verification, real ingress and delivery checks, backup and revocation drills, Arabic review and owner pilot. Do not enable real integrations or promote production without separate approval.
-
-## Batch 84 and next steps
-
-[Restaurant operations](RESTAURANT_OPERATIONS.md) connects six operator permissions, exact pricing, service, manual diner collections, inventory automation, reservations, scoped reporting and synthetic notifications. Batch 85 should verify hosted isolation and recovery, rehearse physical table links and larger queues, add provider sandbox notification delivery with verified recipients and opt-out, then implement shift close and independent correction approval. Retain separate approval for taxes, accounting and any diner payment processor.
+9. **Batch 84** integrated [restaurant operations](RESTAURANT_OPERATIONS.md), role-specific service, assisted ordering, kitchen and inventory automation. Printed table links, representative load and hosted drills remain open.
 
 ## Batch 85
 
 Implemented manual drawer reconciliation, compensating collection approvals, stock controls, replenishment, partial receiving, supplier comparisons, bilingual publishing and a synthetic communications queue. CASH_RECONCILIATION, ANNOUNCEMENTS and CONTACT_WHATSAPP are available through explicit grants. The combined INSIGHTS product retains its dependency graph. Local rehearsals are evidence of implementation only.
 
 Next prioritize independently approved staging, restore and worker drills, provider identity verification and acceptance, and longer-running multi-register and supplier accounting review. Production, real delivery, payment processing and merchant policies remain gated.
+
+## Batch 86 and next work
+
+All three workforce capabilities are available for explicit tenant grants. This is source availability. External launch still requires the [release gates](RELEASE_ACCEPTANCE_CRITERIA.md). Batch 87 should prioritize reconciled accounting journals, closed-period exceptions, authorized aggregate labor costs by department and currency, hosted restoration, tenant isolation and independently verified settlement. No live transactions, messages or salary payments are enabled.

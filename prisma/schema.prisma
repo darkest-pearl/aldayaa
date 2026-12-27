@@ -1363,3 +1363,232 @@ model NoticeConsent {
   @@unique([restaurantId,id])
   @@index([restaurantId,orderId,reservationId,sequence])
 }
+
+model Employee {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  number String
+  name String
+  contact String
+  position String
+  department String
+  startDate String
+  type String
+  status String
+  endDate String?
+  managerId String?
+  accountId String?
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, number])
+  @@unique([restaurantId, accountId])
+  @@index([restaurantId, status, name])
+}
+
+model ShiftTemplate {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  name String
+  start String
+  end String
+  minutes Int
+  rest Boolean
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, name])
+}
+
+model WorkShift {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  employeeId String
+  templateId String
+  day String
+  zone String
+  startAt DateTime
+  endAt DateTime
+  state String
+  override String?
+  previousId String?
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, employeeId, day])
+  @@unique([restaurantId, previousId])
+}
+
+model WorkInterval {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  employeeId String
+  day String
+  zone String
+  startAt DateTime
+  endAt DateTime?
+  pausedAt DateTime?
+  seconds Int
+  version Int
+  source String
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, employeeId, day])
+}
+
+model AttendanceEvent {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  employeeId String
+  intervalId String
+  kind String
+  at DateTime
+  source String
+  reason String?
+  details Json
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, employeeId, at])
+}
+
+model LeavePolicy {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  category String
+  effective String
+  paid Boolean
+  partial Boolean
+  minutes Int
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, category, effective])
+}
+
+model Compensation {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  employeeId String
+  effective String
+  basis String
+  currency String
+  rate Decimal @db.Decimal(15,0)
+  allowance Decimal @db.Decimal(15,0)
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, employeeId, effective])
+}
+
+model PayrollPolicy {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  effective String
+  rounding String
+  proration String
+  overtimeBps Int
+  monthlyHours Int
+  unpaid String
+  retentionMonths Int
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, effective])
+}
+
+model Timesheet {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  employeeId String
+  month String
+  revision Int
+  payable Int
+  overtime Int
+  snapshot Json
+  reason String
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, employeeId, month, revision])
+}
+
+model PayrollRun {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  month String
+  state String
+  revision Int
+  snapshot Json
+  reviewerId String?
+  reviewedAt DateTime?
+  finalizedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, month])
+}
+
+model PayLine {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  employeeId String
+  month String
+  runId String
+  snapshot Json
+  currency String
+  net Decimal @db.Decimal(15,0)
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, employeeId, month])
+}
+
+model Disbursement {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  lineId String
+  reference String
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, lineId])
+  @@unique([restaurantId, reference])
+}
+
+model WorkforceRequest {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  employeeId String
+  kind String
+  day String
+  payload Json
+  reason String
+  intervalId String?
+  shiftId String?
+  originalId String?
+  lineId String?
+  leavePolicyId String?
+  state String
+  reviewerId String?
+  reviewedAt DateTime?
+  decision String?
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, employeeId, day])
+  @@index([restaurantId, kind, state, day])
+}
+
+model WorkforceEvent {
+  id String @id @default(cuid())
+  restaurantId String
+  actorId String
+  kind String
+  subject String
+  details Json
+  createdAt DateTime @default(now())
+  @@unique([restaurantId, id])
+  @@index([restaurantId, subject, createdAt])
+}

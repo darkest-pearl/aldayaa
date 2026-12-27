@@ -20,7 +20,7 @@ export async function lockTenantWrite(tx, staff) {
   ) {
     throw Object.assign(new Error('Access changed'), { code: 'FORBIDDEN' });
   }
-  if (staff.operation === 'service')
+  if (staff.operation === 'service' || staff.operation === 'workforce')
     await tx.$queryRaw`SELECT id FROM "RestaurantProfile" WHERE "restaurantId"=${staff.restaurantId} FOR SHARE`;
   const modules = await effectiveModules(tx, staff.restaurantId);
   if (!operationAllowed(staff.operation, modules, user.role, true, user.permissions)) throw blocked();

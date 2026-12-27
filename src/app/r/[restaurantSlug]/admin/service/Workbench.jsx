@@ -89,6 +89,9 @@ export function Workbench({ section, d, ar, save, pager, slug }) {
   const state = (x) =>
     ar
       ? {
+          LATE: 'فرق بعد الإغلاق',
+          ACKNOWLEDGE: 'توثيق',
+          DECLINE: 'رفض',
           OPEN: 'مفتوح',
           SUBMITTED: 'بانتظار المراجعة',
           APPROVED: 'معتمد',
@@ -240,6 +243,29 @@ export function Workbench({ section, d, ar, save, pager, slug }) {
             </button>
           </div>
         </section>
+        {d.closed?.length > 0 && (
+          <details className={card}>
+            <summary>
+              {l(
+                'Late discrepancy · evidence only, no refund or posting',
+                'فرق بعد الإغلاق · توثيق فقط دون رد أو ترحيل'
+              )}
+            </summary>
+            <form className={form} onSubmit={submit((x) => ({ ...x, op: 'LATE' }))}>
+              <select required name="id">
+                {d.closed.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.reference} · {c.id} · {c.currency} {money(c.net, c.currency)}
+                  </option>
+                ))}
+              </select>
+              <input name="amount" required placeholder={l('Disputed amount', 'المبلغ محل الخلاف')} />
+              <input name="reference" required placeholder={l('Evidence reference', 'مرجع الإثبات')} />
+              {reason}
+              <button>{l('File exception', 'سجل الفرق')}</button>
+            </form>
+          </details>
+        )}
         {d.requests.map((r) => (
           <article key={r.id} className={card}>
             <strong>
@@ -250,8 +276,20 @@ export function Workbench({ section, d, ar, save, pager, slug }) {
             </p>
             <form className={form} onSubmit={submit((x, _, op) => ({ ...x, id: r.id, op }))}>
               {reason}
-              <button value="APPROVE">{l('Approve ledger change', 'اعتماد التصحيح')}</button>
-              <button value="REJECT">{l('Reject', 'رفض')}</button>
+              {r.kind === 'LATE' ? (
+                <>
+                  <p>
+                    {r.subject} · {l('Evidence only', 'توثيق فقط')}
+                  </p>
+                  <button value="ACKNOWLEDGE">{l('Confirm discrepancy', 'تأكيد الفرق')}</button>
+                  <button value="DECLINE">{l('Reject', 'رفض')}</button>
+                </>
+              ) : (
+                <>
+                  <button value="APPROVE">{l('Approve ledger change', 'اعتماد التصحيح')}</button>
+                  <button value="REJECT">{l('Reject', 'رفض')}</button>
+                </>
+              )}
             </form>
           </article>
         ))}

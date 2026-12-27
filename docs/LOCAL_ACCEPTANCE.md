@@ -2,7 +2,7 @@
 
 This rehearsal uses invented accounts and prices. Use a private Windows session with a private TEMP directory and a clean development checkout. Install Node 24.24.0 (24.x), npm and PostgreSQL 15 or newer with its bin directory on PATH. Use one PostgreSQL major version for all four tools. No system cluster, hosting login, external DNS, mail or payment account is needed.
 
-From the repository root in PowerShell, with no dotenv files except .env.example and port 3320 free, run
+From the repository root in PowerShell, with no dotenv files except .env.example and ports 3320 and 3323 free, run
 
 ```powershell
 node --version
@@ -73,9 +73,33 @@ Use `.\scripts\acceptance.ps1 -Open` from this checkout for the default interact
 
 The alternate instance uses http://127.0.0.1:3321/admin/login for owner@example.invalid (platform OWNER), sales@example.invalid (SALES), finance@example.invalid (FINANCE) and demo@example.invalid (DEMO), with generated passwords and current codes. At http://127.0.0.1:3321/r/citrus/admin/login use client@example.invalid (restaurant OWNER), manager@example.invalid (MANAGER) or waiter, cashier, kitchen, inventory, procurement and reservations at example.invalid (scoped OPERATOR). The destination paths are /platform-admin, /admin/dashboard and /r/citrus/admin. Browser cookies are shared across ports. Keep separate profiles for simultaneous rehearsals.
 
-For a managed background run, `.\scripts\acceptance.ps1 -Alternate -Stop` retires only that disposable instance, including its data and credentials. For an interactive run type `stop`. Wait for shutdown. In a clean copy with no active build or rehearsal, run `.\scripts\acceptance.ps1 -Alternate -Verify` to rebuild and generate a fresh database. Append -SkipBuild only if the build matches the source. Keep the terminal open. Use -Open in another terminal. Automated -Check also needs port 3321. Never replace dependencies or build files used by a running instance.
+For a managed background run, `.\scripts\acceptance.ps1 -Alternate -Stop` retires only that disposable instance, including its data and credentials. For an interactive run type `stop`. Wait for shutdown. In a clean copy with no active build or rehearsal, run `.\scripts\acceptance.ps1 -Alternate -Verify` to rebuild and generate a fresh database. Append -SkipBuild only if the build matches the source. Keep the terminal open. Use -Open in another terminal. Automated -Check uses independent port 3323. Never replace dependencies or build files used by a running instance.
 
 1. Open a register with a float. Enter a Patio ticket as waiter, prepare in Kitchen and check ingredient deduction. Separately place an opted-in customer pickup. Process Communications while READY and verify SIMULATED once. Staff-created orders do not assert customer consent.
 2. Finish the ticket. Collect cash, request a partial reduction against the exact entry and approve as a separate manager. Record the new outstanding amount by terminal. Count physical cash excluding the terminal. Submit and approve as a separate manager. Print the page.
 3. Count rice at 0.5 kg with a reason. At the 1 kg threshold check a suggestion of 1.5 kg. Draft, submit and approve at AED 2 per kg as owner. Record Ordered. Receive 0.6 kg and reject 0.1 kg damaged. Receive the remaining 0.9 kg. Stock is now 2 kg. Link a recorded invoice for 1.5 kg at AED 2.20 and verify the AED 0.20 unit variance and AED 3.30 manual balance.
 4. Check the Stock control report, Arabic navigation and Publishing. Verify revocation and concurrent cases with `node scripts/acceptance.js --check` on an unused port. Synthetic worker and payment tests never contact providers.
+
+## Batch 86 workforce rehearsal
+
+Keep the existing 3320 and -Alternate 3321 sessions running. A separate -Workforce selector targets 3322. Each session needs its own build directory. For an already running 3322 session open the private account file only.
+
+```powershell
+.\scripts\acceptance.ps1 -Workforce -Open
+```
+
+Use a separate browser profile for each identity and port because cookies ignore port numbers. Open http://127.0.0.1:3322/r/citrus/admin/login and then http://127.0.0.1:3322/r/citrus/admin/workforce. Find the restaurant owner (client), manager, hr, self, trainee, pay_prepare and pay_approve in the private file. Use generated codes where present. Never include their values in reports. The platform owner is a different identity. Refresh the private file before use. A fresh MFA sign-in is needed after ten minutes for sensitive payroll actions. Use new codes.
+
+### Synthetic example only
+
+1. HR creates E02 starting 16 March 2024, monthly, Floor department. The owner verifies and links the unassigned trainee account. Sign in again as trainee. Only E02 should appear. The separate self account is linked to E01.
+2. Manager creates an overnight template 22:00 to 06:00 with a 30-minute break. Select March 2024, E01 and 8 March. Assign one week, publish and inspect the calendar. Record manual work from 22:10 to 06:00 with a 30-minute break. In a separate current-month session as self, try clock-in, break, resume and exit.
+3. As self request a March correction to 22:00 through 06:00 with the same break. Manager approves. The owner approves a paid annual category effective 1 March with 480 minutes per day and partial leave. HR requests a +240 minute opening balance for E01 effective 1 March. Owner approves. Self requests 240 minutes on 12 March at 09:00. HR approves. Balance should reach zero.
+4. Manager finalizes March for E01 with 25200 regular and 1800 overtime seconds. Owner configures policy effective 1 March, calendar proration, half-up rounding, 160 monthly hours, 15000 overtime basis points, retain monthly pay and a synthetic retention review interval. The preparer records E01 hourly AED 10 effective 1 March and E02 monthly AED 3100 effective 16 March, both with zero allowance. Submit an AED 1 bonus for E01 and approve separately as pay_approve.
+5. Preparer starts March draft, calculates and submits. Resolve all employee errors before submission. Independent pay_approve approves and finalizes. Expected synthetic net totals are AED 118.50 and AED 1600.00. Self can print only E01. Check Arabic on mobile. Approver can record a synthetic external receipt reference. No money moves.
+6. In E01 as preparer copy the prior slip ID. Select April and request an AED 3.25 credit with that ID and reason. Approve separately. March stays unchanged. In Service and Drawer, file a discrepancy against a closed approved collection, review with a different manager and verify unchanged totals.
+
+### Restart only when intended
+
+- In an unused checkout with dependencies and Chromium available, `.\scripts\acceptance.ps1 -Workforce -Verify` builds and launches a fresh 3322 instance when free. Keep the interactive terminal open. `.\scripts\acceptance.ps1 -Check` uses 3323 and disposes of its own test cluster.
+- Use `.\scripts\acceptance.ps1 -Workforce -Stop` only to destroy that managed 3322 rehearsal. In foreground use `stop`. Unqualified -Open, -Stop and -Verify still select 3320. The -Alternate switch selects 3321. Never run a stop command against data you want to retain. Avoid building in any directory backing a running fixture.

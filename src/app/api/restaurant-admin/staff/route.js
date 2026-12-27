@@ -26,7 +26,7 @@ const createStaffSchema = z.object({
   name: z.string().trim().optional().nullable(),
   email: z.string().email(),
   password: z.string().refine(validNewPassword, PASSWORD_GUIDANCE),
-  permissions:z.array(z.enum(permissions)).max(6).optional(),
+  permissions:z.array(z.enum(permissions)).max(permissions.length).optional(),
   role: z.enum(RESTAURANT_STAFF_ROLE_VALUES),
 });
 

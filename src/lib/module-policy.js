@@ -1,6 +1,7 @@
 import { FEATURE_KEY_VALUES } from './features.js';
 
 export const operations = Object.freeze({
+  workforce: 'EMPLOYEE_MANAGEMENT',
   service: 'ACCOUNT',
   overview: 'ACCOUNT',
   menu: 'MENU',
@@ -80,7 +81,31 @@ export function usable(catalog, granted, configured) {
   return result;
 }
 
-export const permissions = ['WAITER', 'KITCHEN', 'CASHIER', 'INVENTORY', 'PROCUREMENT', 'RESERVATIONS'];
+export const permissions = [
+  'WAITER',
+  'KITCHEN',
+  'CASHIER',
+  'INVENTORY',
+  'PROCUREMENT',
+  'RESERVATIONS',
+  'HR',
+  'SCHEDULING',
+  'TIMEKEEPING',
+  'PAY_PREPARE',
+  'PAY_APPROVE',
+  'SELF',
+];
+export function workforceAccess(modules, role, assigned = []) {
+  if (!modules.has('EMPLOYEE_MANAGEMENT') || !['OWNER', 'MANAGER', 'OPERATOR'].includes(role)) return [];
+  return ['HR', 'SCHEDULING', 'TIMEKEEPING', 'PAY_PREPARE', 'PAY_APPROVE', 'SELF'].filter(
+    (key) =>
+      (key !== 'TIMEKEEPING' || modules.has('ATTENDANCE')) &&
+      (!key.startsWith('PAY_') || modules.has('PAYROLL')) &&
+      (role === 'OWNER' ||
+        (role === 'MANAGER' && ['SCHEDULING', 'TIMEKEEPING'].includes(key)) ||
+        (role === 'OPERATOR' && assigned.includes(key)))
+  );
+}
 const sections = {
   TABLES: 'TABLE_QR_ORDERING',
   WAITER: 'WAITER_ASSISTED_ORDERING',
@@ -113,6 +138,7 @@ export function sectionsFor(modules, role, assigned = []) {
 }
 export function operationAllowed(operation, modules, role, write, assigned = []) {
   if (!['OWNER', 'MANAGER', 'SUPPORT', 'OPERATOR'].includes(role)) return false;
+  if (operation === 'workforce') return workforceAccess(modules, role, assigned).length > 0;
   if (operation === 'service') return sectionsFor(modules, role, assigned).length > 0;
   if (role === 'OPERATOR' && operation !== 'overview') {
     const capability = {
@@ -133,6 +159,7 @@ export function operationAllowed(operation, modules, role, write, assigned = [])
 
 // Explicit method and path allowlist. Dynamic IDs are scoped again in each query.
 const registered = {
+  workforce: 'GET POST',
   service: 'GET POST',
   'audit-logs': 'GET',
   'gallery/categories/[id]': 'PUT DELETE',

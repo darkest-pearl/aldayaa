@@ -103,3 +103,9 @@ Run [local acceptance](LOCAL_ACCEPTANCE.md) against the ordered SQL and producti
 ## Batch 85
 
 Require the disposable [owner walkthrough](LOCAL_ACCEPTANCE.md), browser access to all three administrator areas, concurrent cash approvals and closing, partial receipt and return bounds, consent withdrawal and worker failure recovery. Compare generated inventory with the build. Reapply roles and verify denied access in a restored isolated target. Confirm no new deployment and unchanged production ref. Obtain separate approval for hosted PostgreSQL with trusted ingress, TLS and pooling, external backup restore, Stripe sandbox, communications provider and destination proof, retention, merchant and business terms. Local results do not waive these gates.
+
+## Batch 86 workforce and outstanding gates
+
+Require the [owner rehearsal](LOCAL_ACCEPTANCE.md) and the full integration workflow on a clean checkout. Record the candidate SHA. Confirm fresh and Batch 85 upgrade paths, restored evidence, non-owner worker denial, scope revocation, independent time and leave decisions, current MFA, duplicate finalization denial, private exports and mobile RTL. Check closed-shift discrepancies against unchanged NetCollection and snapshots. No posting is authorized.
+
+Distinguish local application verification, synthetic Stripe contracts and real provider proof. Keep hosted staging, trusted ingress, independent recovery, sandbox merchant and settlement, destination verification, external delivery, accounting controls, load testing, owner pilot, accessibility and [employment policy approval](WORKFORCE_POLICY.md) open. Commercial launch and production migration require separate approval. Prior batch evidence below its original headings remains historical.

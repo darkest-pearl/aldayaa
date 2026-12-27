@@ -8,6 +8,7 @@ import { isRestaurantStaffWriteRole } from '../../../../lib/restaurant-staff-acc
 
 export default function TenantAdminNav({ restaurantSlug, active = 'overview', staff }) {
   const links = [
+    { key:'workforce',label:'Workforce',href:`/r/${restaurantSlug}/admin/workforce` },
     { key:'service',label:'Service',href:`/r/${restaurantSlug}/admin/service` },
     { key: 'overview', label: 'Overview', href: `/r/${restaurantSlug}/admin` },
     { key: 'menu', label: 'Menu', href: `/r/${restaurantSlug}/admin/menu` },

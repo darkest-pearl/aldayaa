@@ -64,7 +64,7 @@ async function start() {
     if (!(Number(version.match(/PostgreSQL\) (\d+)/)?.[1]) >= 15)) throw Error();
   }
   if (!existsSync('.next/BUILD_ID')) throw Error();
-  const probe = createServer().listen(check || process.argv.includes('--alternate') ? 3321 : 3320, '127.0.0.1');
+  const probe = createServer().listen(check ? 3323 : process.argv.includes('--workforce') ? 3322 : process.argv.includes('--alternate') ? 3321 : 3320, '127.0.0.1');
   await once(probe, 'listening');
   probe.close();
   await once(probe, 'close');
@@ -73,6 +73,7 @@ async function start() {
     accounts,
     db,
     origin,
+    restore,
     provider: f,
     dir,
     inbox,
@@ -136,6 +137,7 @@ async function start() {
         phase = p;
       },
     });
+    phase='workforce restoration';await restore();
     refresh();
     console.log('Local acceptance setup, MFA, delivery, dashboard and worker passed.');
     return;
@@ -191,7 +193,7 @@ try {
   console.error(
     e.name,
     e.code,
-    e.stack?.match(/operations.js:\d+/)?.[0],
+    e.stack?.match(/(?:operations|workforce)\.js:\d+/)?.[0],
     Number.isInteger(e.actual) ? e.actual : ''
   );
   console.error('Acceptance failed during ' + phase + '. Check the local prerequisites.');

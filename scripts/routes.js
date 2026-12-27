@@ -33,7 +33,7 @@ function page(path, source) {
       const restricted = ['audit-logs', 'payment-provider-events'].includes(path.split('/').at(-1));
       access = restricted ? 'OWNER, MANAGER' : tenant;
       if(/\/(admin|reservations|inventory|suppliers|purchase-requests)$/.test(path))access+=', scoped OPERATOR';
-      if(path.endsWith('/service'))access='Active OWNER, MANAGER, scoped OPERATOR';
+      if(path.endsWith('/service')||path.endsWith('/workforce'))access='Active OWNER, MANAGER, scoped OPERATOR';
     }
   }
   if (path.startsWith('/admin')) {
@@ -67,7 +67,7 @@ function api(path, source) {
     let access;
     if (path.startsWith('/api/admin/users')) access = 'Ungrouped demo ADMIN';
     else if (path === '/api/platform/demo-profile/reset') access = 'Demo ADMIN, explicit DEMO for grouped operators';
-    else if(path==='/api/restaurant-admin/service'){
+    else if(path==='/api/restaurant-admin/service'||path==='/api/restaurant-admin/workforce'){
       assert.match(helpers,/requireRestaurantStaffAccess\(/);
       access='Active manager, owner or OPERATOR with section permission and effective modules';
     }
@@ -131,6 +131,7 @@ function capability(path, access) {
     if (['login', 'logout'].includes(name)) return 'Account';
     assert.ok(Object.hasOwn(operations, name), path);
     if (path.startsWith('/api/')) assert.equal(routeOperation(path, access.split(' ')[0]), name, path);
+    if(name==='workforce')return 'Workforce permission, employee scope and active modules (WORKFORCE.md)';
     if(name==='service')return 'Permission and effective modules per section (RESTAURANT_OPERATIONS.md)';
     return name === 'overview' ? 'Account, INSIGHTS for summaries' : operations[name];
   }

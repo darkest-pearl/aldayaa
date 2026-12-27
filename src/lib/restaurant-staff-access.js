@@ -92,7 +92,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
   }
 
   Object.defineProperties(currentSession, {
-    permissions:{value:currentStaff.permissions},sessionVersion: { value: staff.sessionVersion }, operation: { value: operation }, modules: { value: modules },
+    factorAt:{value:currentStaff.mfaCipher ? staff.factorAt : null},permissions:{value:currentStaff.permissions},sessionVersion: { value: staff.sessionVersion }, operation: { value: operation }, modules: { value: modules },
   });
   return currentSession;
 }

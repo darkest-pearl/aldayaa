@@ -56,7 +56,7 @@ export function createRestaurantStaffToken(staffUser) {
 
 export function verifyRestaurantStaffToken(token) {
   const payload = verifySession(token, STAFF_TYPE);
-  return payload ? createRestaurantStaffTokenPayload(payload) : null;
+  return payload ? Object.defineProperty(createRestaurantStaffTokenPayload(payload),'factorAt',{value:payload.mfa===true ? payload.iat*1000 : null}) : null;
 }
 
 export function setRestaurantStaffSessionCookie(response, staffUser) {
