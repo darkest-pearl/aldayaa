@@ -1,8 +1,15 @@
 -- Install after migrations and after bootstrap-roles.sql on a dedicated cluster.
 BEGIN;
-GRANT USAGE ON SCHEMA public TO ald_web,ald_billing,ald_delivery,ald_monitor,ald_notice,ald_backup;
+GRANT USAGE ON SCHEMA public TO ald_web,ald_billing,ald_delivery,ald_monitor,ald_notice,ald_agent,ald_backup;
 GRANT USAGE,CREATE ON SCHEMA public TO ald_schema;
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ald_web,ald_delivery,ald_billing,ald_monitor,ald_notice,ald_backup;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ald_web,ald_delivery,ald_billing,ald_monitor,ald_notice,ald_agent,ald_backup;
+GRANT SELECT ON "AgentDefinition","AgentTask","AgentAction","AgentControl","AgentAudit","AgentInstance" TO ald_web;
+GRANT INSERT ON "AgentControl","AgentInstance","AgentAudit" TO ald_web;
+GRANT UPDATE ON "AgentControl","AgentInstance" TO ald_web;
+GRANT UPDATE(state,finished,lease,expires,failure) ON "AgentTask" TO ald_web;
+GRANT UPDATE(state,reviewer,decided,note,closed) ON "AgentAction" TO ald_web;
+GRANT EXECUTE ON FUNCTION agent_allowed(text),agent_current("AgentTask"),agent_enqueue(text,text,text),agent_stock("AgentInstance") TO ald_web;
+GRANT EXECUTE ON FUNCTION agent_tick(),agent_claim(),agent_run(text,text) TO ald_agent;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO ald_backup;
 REVOKE ALL ON "TenantIntegrityCounts" FROM ald_backup;
 GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO ald_backup;

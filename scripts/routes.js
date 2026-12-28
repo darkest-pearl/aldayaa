@@ -33,6 +33,7 @@ function page(path, source) {
       const restricted = ['audit-logs', 'payment-provider-events'].includes(path.split('/').at(-1));
       access = restricted ? 'OWNER, MANAGER' : tenant;
       if(/\/(admin|reservations|inventory|suppliers|purchase-requests)$/.test(path))access+=', scoped OPERATOR';
+      if(path.endsWith('/agents'))access='Active OWNER';
       if(path.endsWith('/assistant'))access='Active OWNER, MANAGER or OPERATOR';
       if(path.endsWith('/finance'))access='Active OWNER or scoped financial OPERATOR';
       if(path.endsWith('/service')||path.endsWith('/workforce'))access='Active OWNER, MANAGER, scoped OPERATOR';
@@ -69,11 +70,15 @@ function api(path, source) {
     let access;
     if (path.startsWith('/api/admin/users')) access = 'Ungrouped demo ADMIN';
     else if (path === '/api/platform/demo-profile/reset') access = 'Demo ADMIN, explicit DEMO for grouped operators';
+    else if(path==='/api/restaurant-admin/agents'){
+      assert.match(helpers,/requireRestaurantStaffAccess\(/);
+      access='Active OWNER, licensed agents and required modules';
+    }
     else if(path==='/api/restaurant-admin/assistant'){
       assert.match(helpers,/requireRestaurantStaffAccess\(/);
       access='Active OWNER, MANAGER or OPERATOR, authorized reports only. OWNER settings';
     }
-    else if(path==='/api/platform/assistant'){
+    else if(path==='/api/platform/assistant'||path==='/api/platform/agents'){
       assert.match(helpers,/requireOperator\(request, 'control'/);
       access='MFA + OWNER';
     }

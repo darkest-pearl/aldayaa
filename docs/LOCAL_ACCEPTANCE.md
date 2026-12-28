@@ -122,3 +122,11 @@ Reuse the optional finance selector on an unused 3324 for the latest build. Keep
 2. On /r/citrus/order request two grills without salt. Compare prices and quantities, change the notes, cancel the first quote, then confirm. Repeat in Arabic. Use the existing operations and finance walkthrough to complete, collect and post.
 3. As manager ask about sales, preparation, inventory and reorder. Check missing forecasts on sparse data. Review a purchase draft and leave supplier submission untouched. Compare posted results with the finance owner. Pause AI and verify that manual ordering still works.
 4. Run -Check for automated revocation, budget, receipt, credit and restoration coverage. The [release matrix](BATCH_89_RELEASE_MATRIX.md) distinguishes local proof from hosted and provider acceptance.
+
+## Digital workforce rehearsal
+
+Keep existing owner sessions intact. Run `node scripts/acceptance.js --check` on free loopback 3323 after a disconnected build. This uses disposable PostgreSQL, synthetic accounts, Chromium and restoration. Leave ports 3320 through 3322 alone. For an interactive rehearsal on a free 3324 use `node scripts/acceptance.js --finance` in a private console. Use only the temporary local account sheet.
+
+1. As platform owner open Agent operations, expand Citrus Kitchen and explicitly allow an evaluation service with a positive quota. Set a level ceiling. Check that the owner must still activate it.
+2. As Citrus owner open Digital workforce, choose the agent, enter a time zone and save a mandate. Select Run now. Enter `agents` in the rehearsal console and refresh the page. Repeat in Arabic. Inspect evidence, proposals, usage and notices. An inventory count and a preferred supplier may be needed for a purchase draft.
+3. Activate the executive briefing after the source reports. Check omitted departments, then pause access while work is queued. Drain and verify expiry and manual service access. Stop with `stop` and verify port cleanup. Never copy local credentials, private links or underlying records into a review.

@@ -1826,3 +1826,90 @@ model AssistantAudit {
   createdAt DateTime @default(now())
   @@index([restaurantId,createdAt])
 }
+
+model AgentDefinition {
+ kind String
+ version Int
+ department String
+ requires String[]
+ capabilities String[]
+ @@id([kind,version])
+}
+
+model AgentControl {
+ scope String @id
+ paused Boolean
+ quota Int
+ revision Int
+}
+
+model AgentInstance {
+ id String @id @default(dbgenerated("gen_random_uuid()::text"))
+ restaurantId String
+ kind String
+ version Int
+ revision Int
+ licensed Boolean
+ active Boolean
+ ceiling Int
+ quota Int
+ policy Json
+ nextTick DateTime @db.Timestamptz(3)
+ @@unique([restaurantId,id])
+ @@unique([restaurantId,kind])
+ @@index([nextTick])
+}
+
+model AgentAudit {
+ id String @id @default(dbgenerated("gen_random_uuid()::text"))
+ scope String
+ actor String
+ operation String
+ principal String?
+ revision Int
+ snapshot Json
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([scope,createdAt])
+}
+
+model AgentTask {
+ id String @id @default(dbgenerated("gen_random_uuid()::text"))
+ restaurantId String
+ principal String
+ revision Int
+ globalRev Int
+ tenantRev Int
+ source String
+ triggerKey String
+ state String
+ attempts Int
+ lease String?
+ expires DateTime? @db.Timestamptz(3)
+ due DateTime @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ finished DateTime? @db.Timestamptz(3)
+ output Json?
+ latency Int?
+ failure String?
+ @@unique([restaurantId,id])
+ @@unique([principal,triggerKey])
+ @@index([state,due])
+ @@index([restaurantId,createdAt])
+ @@index([principal,createdAt])
+}
+
+model AgentAction {
+ id String @id @default(dbgenerated("gen_random_uuid()::text"))
+ restaurantId String
+ taskId String
+ type String
+ detail Json
+ state String
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ decided DateTime? @db.Timestamptz(3)
+ reviewer String?
+ note String?
+ closed DateTime? @db.Timestamptz(3)
+ @@index([restaurantId,state,createdAt])
+ @@index([taskId])
+}

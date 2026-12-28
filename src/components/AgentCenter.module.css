@@ -1,0 +1,222 @@
+.center {
+  --ink: #103d36;
+  --line: #d6e2dd;
+  --paper: #f4f7f5;
+  color: var(--ink);
+  background: var(--paper);
+  padding: clamp(0.75rem, 2vw, 2rem);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  max-width: 1160px;
+  margin: auto;
+  border-radius: 18px;
+}
+.center :is(fieldset, div, section, article, details, form, label) {
+  min-width: 0;
+}
+.center :is(h1, h2, h3) {
+  font-weight: 650;
+  line-height: 1.25;
+}
+.center h1 {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  margin-top: 0.3em;
+}
+.center h2 {
+  font-size: 1.45rem;
+}
+.center h3 {
+  font-size: 1.08rem;
+}
+.center small {
+  font-size: 0.84rem;
+}
+.center p {
+  margin-block: 0.6rem;
+  color: #46635c;
+}
+.center a {
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.center button,
+.center input,
+.center select,
+.center textarea {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #b0c9be;
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
+  min-height: 44px;
+  max-width: 100%;
+}
+.center :is(select, textarea, input:not([type='checkbox'])) {
+  display: block;
+  width: 100%;
+}
+.center input[type='checkbox'] {
+  min-height: auto;
+  width: 18px;
+  height: 18px;
+  accent-color: #16695b;
+  vertical-align: middle;
+}
+.center label {
+  display: block;
+  font-weight: 550;
+  margin: 0.6rem 0;
+}
+.center button {
+  font-weight: 600;
+  cursor: pointer;
+  margin-block: 0.25rem;
+  margin-inline-end: 0.35rem;
+}
+.center button:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.center button:is(:hover, [aria-pressed='true']),
+.center .primary {
+  background: var(--ink);
+  color: #fff;
+}
+.center :focus-visible {
+  outline: 3px solid #cd7911;
+  outline-offset: 3px;
+}
+.center details {
+  margin: 0.9rem 0;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 0.65rem;
+}
+.center summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 0.35rem;
+}
+.center pre {
+  white-space: pre-wrap;
+  font-size: 0.87rem;
+  direction: ltr;
+}
+.top,
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.top {
+  padding: clamp(1rem, 3vw, 2.25rem);
+  background: #103d36;
+  color: #fff;
+  border-radius: 16px;
+}
+.top small {
+  color: #c1efd9;
+}
+.message {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  color: #883912;
+  z-index: 2;
+  font-weight: 600;
+  min-height: 1.25rem;
+}
+.stats,
+.fields {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: end;
+}
+.stats {
+  grid-template-columns: repeat(5, 1fr);
+}
+.stats div {
+  background: #e1ede7;
+  padding: 0.8rem;
+  border-radius: 12px;
+}
+.stats div:nth-child(5) {
+  background: #f7ebcd;
+}
+.stats strong {
+  display: block;
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  gap: 1rem;
+  margin-block: 1.4rem 2rem;
+}
+.rail button {
+  width: 100%;
+  text-align: start;
+}
+.rail span {
+  display: inline-block;
+  background: #a2aca7;
+  height: 9px;
+  width: 9px;
+  border-radius: 100%;
+  margin-inline-end: 0.7rem;
+}
+.rail span[data-on='true'] {
+  background: #38bb80;
+}
+.center .surface {
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: clamp(0.9rem, 2vw, 1.4rem);
+  margin-block: 0.7rem;
+}
+.layout .surface {
+  margin: 0;
+}
+.decision,
+.report {
+  background: #f2f6f8;
+  padding: 1rem;
+  margin-block: 0.8rem;
+  border-radius: 12px;
+}
+.decision {
+  background: #fdf6e6;
+}
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .rail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .rail button {
+    width: auto;
+    font-size: 0.87rem;
+    margin: 0;
+  }
+  .stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .stats div {
+    font-size: 0.8rem;
+    padding: 0.5rem;
+  }
+  .stats strong {
+    font-size: 1.35rem;
+  }
+}

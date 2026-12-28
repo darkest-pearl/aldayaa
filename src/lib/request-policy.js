@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 
 const budgets = {
   recovery: 12, discovery: 4, commercialRequest: 40, commercialAccess: 12, commercialDecision: 15, platformLogin: 10, staffLogin: 10, leads: 5, estimates: 90, contact: 5,
-  assistant: 24, staffAssistant: 60, orders: 30, reservations: 15, tracking: 60, cancellation: 15,
+  assistant: 24, staffAssistant: 60, staffAgents: 180, orders: 30, reservations: 15, tracking: 60, cancellation: 15,
 };
 
 function reject(status, error) {

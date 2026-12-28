@@ -667,6 +667,7 @@ export async function operations({ platform, accounts, origin, db, code, phase }
   await (await import('./workforce.js')).workforce({origin,db,request,sessions,phase,first})
   await finishFinance();
   await ai.reports();
+  await (await import('./agents.js')).agents({origin,db,request,sessions,phase,first});
   phase('permission revocation');
   await request(admin + 'staff/waiter', 'client', { restaurantSlug: slug, permissions: ['KITCHEN'] }, 200, 'PUT');
   await get('waiter', 'WAITER', 403);
