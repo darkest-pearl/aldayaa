@@ -13,3 +13,7 @@ The linked project tracks production. Preview deployments are disabled at projec
 ## Batch 83 validation
 
 Use the [Windows owner rehearsal](LOCAL_ACCEPTANCE.md) for a private interactive instance. CI runs `node scripts/acceptance.js --check` after the PostgreSQL and browser suite. Reserve loopback 3323 for the automated check. Default, -Alternate and -Workforce owner rehearsals use 3320, 3321 and 3322 in separate directories. [Operational gates](READINESS_83.md) track the remaining external work. Keep fixtures isolated. A hosted trial requires a separate database, new credentials and approval.
+
+## Agent operations
+
+Review the [architecture decision](AGENT_OPERATIONS.md) with every policy or queue change. Run the [isolated rehearsal](LOCAL_ACCEPTANCE.md) including tests/agents.js and the [role checks](WORKER_PRIVILEGES.md) before integration. Release qualification remains independent.

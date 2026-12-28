@@ -24,6 +24,7 @@ export async function roles(db) {
   }
   for (const [role, read, deny] of [
     ['web', 'SELECT id FROM "Restaurant"', 'INSERT INTO "PaymentBarrier"(id) VALUES (NULL)'],
+    ['agent', 'SELECT * FROM agent_claim()', 'SELECT * FROM "AgentTask"'],
     ['monitor', 'SELECT * FROM "OperationalHealth"', 'SELECT email FROM "RestaurantUser"'],
     ['delivery', 'SELECT public.expire_operational_rows()', 'DELETE FROM "CommercialSession"'],
     ['notice','SELECT public.expire_notices()', 'SELECT * FROM "CommercialInvite"'],
@@ -32,9 +33,14 @@ export async function roles(db) {
   ]) {
     await db.query('SET ROLE ald_' + role);
     await db.query(read);
-    if(['billing','monitor','notice','delivery'].includes(role)){
+    if(['agent','billing','monitor','notice','delivery'].includes(role)){
       for(const table of ['AssistantSetting','AssistantAudit','AssistantUsage','BookJournal','BookLine','BookEvent','BankRow','TaxDocument','OffSettlement','Employee','WorkInterval','WorkforceRequest','PayLine','PayrollRun','Compensation'])
         await assert.rejects(db.query('SELECT * FROM "'+table+'"'),{code:'42501'});
+    }
+    if(role==='agent'){
+      for(const table of ['RestaurantUser','AgentControl','AgentInstance','AgentAction','Order','Reservation','SecurityTicket','PaymentAttempt','ModuleGrant','Supplier','InventoryItem'])
+        await assert.rejects(db.query('SELECT * FROM "'+table+'"'),{code:'42501'});
+      await assert.rejects(db.query("SELECT agent_enqueue('x','MANUAL','test')"),{code:'42501'});
     }
     if(role==='notice'){
       await db.query('SELECT id FROM "OperationalNotice" FOR UPDATE SKIP LOCKED');

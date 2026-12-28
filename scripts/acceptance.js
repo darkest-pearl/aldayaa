@@ -154,13 +154,16 @@ async function start() {
     while (!existsSync(join(dir, 'stop'))) await new Promise((resolve) => setTimeout(resolve, 2000));
     return;
   }
-  console.log('Commands - refresh, settle, renew, decline, stop');
+  console.log('Commands - refresh, agents, settle, renew, decline, stop');
   const input = createInterface({ input: process.stdin, output: process.stdout });
   input.on('SIGINT', () => input.close());
   for await (const line of input) {
     const action = line.trim().toLowerCase();
     if (action === 'stop') break;
-    if (action === 'settle') {
+    if (action === 'agents') {
+      const {pass}=await import('../tests/agents.js')
+      console.log(await pass(db))
+    } else if (action === 'settle') {
       for (const session of f.sessions.values()) {
         if (session.status !== 'open') continue;
         const event =
@@ -181,7 +184,7 @@ async function start() {
         }
       } else console.log('No scheduled boundary.');
     } else if (action !== 'refresh') {
-      console.log('Use refresh, settle, renew, decline or stop.');
+      console.log('Use refresh, agents, settle, renew, decline or stop.');
       continue;
     }
     refresh();
@@ -194,7 +197,7 @@ try {
   console.error(
     e.name,
     e.code,
-    e.stack?.match(/(?:operations|workforce|finance|assistant)\.js:\d+/g),
+    e.stack?.match(/(?:operations|workforce|finance|assistant|agents)\.js:\d+/g),
     Number.isInteger(e.actual) ? e.actual : ''
   );
   console.error('Acceptance failed during ' + phase + '. Check the local prerequisites.');

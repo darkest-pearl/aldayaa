@@ -1,4 +1,5 @@
 const arabic = {
+  'Digital workforce':'القوى العاملة الرقمية',
   Finance:'المالية',
   Workforce:'شؤون الموظفين',
   'Service':'الخدمة',

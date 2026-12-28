@@ -57,3 +57,9 @@ The [route inventory](ROUTE_INVENTORY.md) gives exact verbs and paths. Public pa
 | 21 Migration and release, all | Source CI and suppression workflow | Separate explicit production authorization, maintenance window and rollback owner | Freeze a reviewed SHA, verify backups and restore, rehearse upgrade, sign go or hold, authorize migration and release separately, monitor and compare control totals |
 
 Keep any uncleared module disabled. A launch-wide gate holds the entire release. Do not revisit an unchanged hosting assessment without a decision or new evidence.
+
+## Separate agent workstream
+
+The [digital workforce](AGENT_OPERATIONS.md) adds no commercial module and closes none of the launch gates above. Keep every existing hosting, ingress, TLS, database, worker, credential retirement, historical reconciliation, accounting, tax, employment, legal, payment, communications, AI, load and recovery gate independently open pending its own evidence.
+
+Additional open gates include verified hosted schema ownership and isolation of ald_agent, scheduler capacity and alerting, failover fencing and backup recovery, data retention and deletion, supplier terms and budget interpretation, workforce policy review, localization and accessibility acceptance, trial terms and revocation, peak load and adversarial two-tenant verification on the actual infrastructure. Record each candidate SHA and responsible reviewer. Tests in tests/agents.js cover only disposable data. Separate approval is required before hosting, migration or provider activation.

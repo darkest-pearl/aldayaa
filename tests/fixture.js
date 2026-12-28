@@ -88,13 +88,18 @@ export async function fixture(t,interactive=false) {
         INSERT INTO "QuoteRevision" (id,"quotationId",number,recipient,business,contact,modules,"termsVersion","termsText",currency,"interval",pricing,"expiresAt","actorId")
         VALUES ('r79','q79',1,'past@example.invalid','History','Fixture',ARRAY['WEBSITE'],'old','Test history','AED','MONTHLY','{}',now()+interval '1 day','fixture')`);
     }
-    if(['20261228000000_workforce_payroll','20261229000000_restaurant_accounts','20261230000000_assistant_and_fiscal'].includes(migration)){
+    if(['20261228000000_workforce_payroll','20261229000000_restaurant_accounts','20261230000000_assistant_and_fiscal','20261231000000_agent_workforce'].includes(migration)){
       const accounts=migration.startsWith('20261229')
       if(accounts)await db.query(`INSERT INTO "Order"(id,name,phone,"deliveryType","totalPrice",reference,"restaurantId") VALUES ('legacy86','Historical','0000','PICKUP',3.3333,'OLD86','legacy75')`)
       const before=async()=> (await db.query(`SELECT (SELECT count(*) FROM "ModuleGrant") grants,(SELECT count(*) FROM "PackageVersion") packages,(SELECT count(*) FROM "QuoteRevision") quotes,(SELECT count(*) FROM "Agreement") agreements`)).rows
       const prior=await before()
       await db.query(sql)
       assert.deepEqual(await before(),prior)
+      if(migration.startsWith('20261231')){
+        assert.equal((await db.query('SELECT * FROM "AgentDefinition"')).rowCount,5)
+        assert.equal((await db.query('SELECT * FROM "AgentInstance"')).rowCount,0)
+        assert.equal((await db.query(`SELECT key FROM "CommercialModule" WHERE availability='AVAILABLE'`)).rowCount,21)
+      }
       if(migration.startsWith('20261230')){
         assert.equal((await db.query(`SELECT key FROM "CommercialModule" WHERE availability='AVAILABLE'`)).rowCount,21)
         assert.equal((await db.query(`SELECT id FROM "Order" WHERE id='legacy86' AND "taxSnapshot" IS NULL`)).rowCount,1)
@@ -138,7 +143,9 @@ export async function fixture(t,interactive=false) {
     await copy.connect();
     try {
       await assertCatalog(copy);
-      for (const table of ['AssistantSetting','AssistantAudit','AssistantUsage','OffSettlement', 'BookAccount', 'BookPeriod', 'BookRule', 'BookEvent', 'BookJournal', 'BookLine', 'StockValue', 'BankRow', 'BankMatch', 'TaxDocument', 'FinanceAudit','Employee', 'ShiftTemplate', 'WorkShift', 'WorkInterval', 'AttendanceEvent', 'LeavePolicy', 'WorkforceRequest', 'Compensation', 'PayrollPolicy', 'Timesheet', 'PayrollRun', 'PayLine', 'Disbursement', 'WorkforceEvent','CashShift','GoodsReceipt','NoticeConsent','ServiceEvent','TableSession','OperationalNotice','RestaurantMedia','TenantDomain','PaymentBarrier','Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
+      for(const sql of ['SELECT * FROM "AgentDefinition" ORDER BY kind','SELECT * FROM "AgentControl" ORDER BY scope'])
+        assert.deepEqual((await copy.query(sql)).rows,(await db.query(sql)).rows);
+      for (const table of ['AgentInstance','AgentAudit','AgentTask','AgentAction','AssistantSetting','AssistantAudit','AssistantUsage','OffSettlement', 'BookAccount', 'BookPeriod', 'BookRule', 'BookEvent', 'BookJournal', 'BookLine', 'StockValue', 'BankRow', 'BankMatch', 'TaxDocument', 'FinanceAudit','Employee', 'ShiftTemplate', 'WorkShift', 'WorkInterval', 'AttendanceEvent', 'LeavePolicy', 'WorkforceRequest', 'Compensation', 'PayrollPolicy', 'Timesheet', 'PayrollRun', 'PayLine', 'Disbursement', 'WorkforceEvent','CashShift','GoodsReceipt','NoticeConsent','ServiceEvent','TableSession','OperationalNotice','RestaurantMedia','TenantDomain','PaymentBarrier','Subscription','SubscriptionRevision','SubscriptionEvent','RenewalSetup','RenewalCollection','RenewalCapture','RenewalPeriod','BillingHold','SettlementObservation','CheckoutIntent','PaymentAttempt','VerifiedPayment','RefundRequest','RefundRecord','PaymentProviderEvent','ServicePeriod','PaidActivation','Agreement','Activation','PlatformVersion','ModuleGrant','QuoteRevision','Restaurant','CommercialAudit']) {
         const sql='SELECT * FROM "'+table+'" ORDER BY '+(table==='AssistantSetting'?'"restaurantId"':'id');
         assert.deepEqual((await copy.query(sql)).rows,(await db.query(sql)).rows);
       }

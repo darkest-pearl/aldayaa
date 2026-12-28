@@ -1,0 +1,832 @@
+'use client';
+import { useLanguage } from './Language';
+import { useState, useEffect } from 'react';
+import { currencies, displayMinor } from '../lib/money';
+import s from './AgentCenter.module.css';
+
+const roles = {
+  EXECUTIVE: [
+    'Executive briefing',
+    'الموجز التنفيذي',
+    'Compare the last 24 hours of authorized reports and open decisions.',
+    'مقارنة تقارير آخر ٢٤ ساعة والقرارات المعلقة حسب الصلاحيات.',
+    '',
+  ],
+  INVENTORY: [
+    'Inventory manager',
+    'مدير المخزون',
+    'Review balances, consumption, waste and physical count exceptions.',
+    'مراجعة الأرصدة والاستهلاك والهدر وفروقات الجرد.',
+    'inventory',
+  ],
+  PROCUREMENT: [
+    'Procurement',
+    'المشتريات',
+    'Compare approved terms and prepare replenishment drafts.',
+    'مقارنة العروض المعتمدة وإعداد مسودات طلبات الشراء.',
+    'purchase-requests',
+  ],
+  OPERATIONS: [
+    'Service operations',
+    'إدارة التشغيل',
+    'Track delayed orders, kitchen activity and pending reservations.',
+    'متابعة تأخير الطلبات ونشاط المطبخ والحجوزات المعلقة.',
+    'service',
+  ],
+  WORKFORCE: [
+    'Workforce planning',
+    'تخطيط القوى العاملة',
+    'Check published coverage at peak time for the next seven days.',
+    'مراجعة التغطية المنشورة وقت الذروة للأيام السبعة المقبلة.',
+    'workforce',
+  ],
+};
+const words = {
+  VERIFY: ['Verify the physical count', 'تحقق من الجرد الفعلي'],
+  DRAFT: ['Review replenishment', 'راجع طلب التوريد'],
+  FOLLOW: ['Follow up internally', 'تابع داخلياً'],
+  COVER: ['Review availability and coverage', 'راجع التوفر والتغطية'],
+  BRIEF: ['Review department conflicts and decisions', 'راجع التعارضات والقرارات'],
+  NOTICE: ['Internal notice', 'تنبيه داخلي'],
+  DONE: ['Completed', 'مكتمل'],
+  STALE: ['Expired or access changed', 'انتهت الصلاحية أو تغير الوصول'],
+  FAILED: ['Failed', 'فشل'],
+  QUEUED: ['Queued', 'في الانتظار'],
+  RUNNING: ['Running', 'قيد التنفيذ'],
+  CANCELLED: ['Cancelled', 'ملغى'],
+  ACCEPTED: ['Accepted', 'مقبول'],
+  MODIFIED: ['Modified', 'معدل'],
+  REJECTED: ['Rejected', 'مرفوض'],
+  OPEN: ['For approval', 'للموافقة'],
+  MANUAL: ['Manual', 'يدوي'],
+  DAILY: ['Daily', 'يومي'],
+  EVENT: ['Event', 'حدث'],
+  1: ['Observe', 'مراقبة'],
+  2: ['Advise', 'توصية'],
+  3: ['Propose for approval', 'اقتراح للموافقة'],
+  4: ['Also publish internal notices', 'نشر تنبيهات داخلية أيضاً'],
+};
+function Stats({ metrics: m = {}, t }) {
+  return (
+    <div className={s.stats}>
+      {[
+        [m.used, t('Tasks', 'المهام')],
+        [m.done, t('Completed', 'مكتملة')],
+        [m.waiting, t('In queue', 'بالانتظار')],
+        [m.failed, t('Failed', 'فشلت')],
+        [m.pending, t('Open decisions', 'قرارات معلقة')],
+      ].map(([n, key]) => (
+        <div key={key}>
+          <strong>{n || 0}</strong>
+          {key}
+        </div>
+      ))}
+    </div>
+  );
+}
+function Usage({ m = {}, t }) {
+  return (
+    <details>
+      <summary>{t('Measured outcomes · UTC month', 'النتائج المقاسة · الشهر بالتوقيت العالمي')}</summary>
+      <Stats metrics={m} t={t} />
+      <p>
+        {t('Interventions · Accepted / modified / rejected', 'تدخلات · مقبولة / معدلة / مرفوضة')}{' '}
+        {m.interventions || 0} · {m.accepted || 0} / {m.modified || 0} / {m.rejected || 0}
+      </p>
+      <p>
+        {t('Retries · Additional runs with issues', 'إعادة المحاولة · تشغيلات إضافية بمشكلات')} {m.retries || 0} ·{' '}
+        {m.recurrences || 0}
+      </p>
+      <p>
+        {t('Mean runtime (ms) · Decision time (s)', 'متوسط التنفيذ بالمللي ثانية · وقت القرار بالثواني')}{' '}
+        {m.latency ?? '—'} · {m.turnaround ?? '—'}
+      </p>
+      <p>{t('Deterministic · No model requests or spend', 'قواعد ثابتة · بلا طلبات نماذج أو إنفاق')}</p>
+    </details>
+  );
+}
+function Authority({ t, label, max = 4, value }) {
+  return (
+    <label>
+      {t('Authority', 'الصلاحية')}
+      <select name="level" defaultValue={value}>
+        {[1, 2, 3, 4].slice(0, max).map((n) => (
+          <option key={n} value={n}>
+            {n} · {label(n)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+function Terms({ data, t, offers, set }) {
+  function change(i, key, v) {
+    set(
+      offers.map((o, j) =>
+        i === j
+          ? { ...o, [key]: v, ...(key === 'item' ? { unit: data.items.find((x) => x.id === v)?.unit } : {}) }
+          : o
+      )
+    );
+  }
+  return (
+    <details>
+      <summary>
+        {t('Owner-approved quotes', 'عروض معتمدة من المالك')} ({offers.length})
+      </summary>
+      {offers.map((o, i) => (
+        <div key={i} className={s.fields}>
+          {['item', 'supplier'].map((key) => (
+            <label key={key}>
+              {key === 'item' ? t('Item', 'صنف') : t('Supplier', 'المورد')}
+              <select required value={o[key]} onChange={(e) => change(i, key, e.target.value)}>
+                <option value="">—</option>
+                {data[key + 's'].map((x) => (
+                  <option value={x.id} key={x.id}>
+                    {x.name} {x.unit}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <label>
+            {t('Currency', 'العملة')}
+            <select value={o.currency} onChange={(e) => change(i, 'currency', e.target.value)}>
+              {currencies.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          {Object.entries({
+            priceMinor: t('Unit price in minor units', 'سعر الوحدة بالفلس أو أصغر وحدة نقدية'),
+            minimum: t('Minimum quantity', 'أقل كمية'),
+            days: t('Lead days', 'أيام التوريد'),
+            until: t('Valid through', 'صالح حتى'),
+          }).map(([k, title]) => (
+            <label key={k}>
+              {title}
+              <input
+                required
+                type={k === 'until' ? 'date' : 'text'}
+                value={o[k]}
+                onChange={(e) => change(i, k, k === 'days' ? Number(e.target.value) : e.target.value)}
+              />
+            </label>
+          ))}
+          <button type="button" onClick={() => set(offers.filter((_, j) => i !== j))}>
+            {t('Remove', 'حذف')}
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        disabled={offers.length >= 10}
+        onClick={() =>
+          set([
+            ...offers,
+            { item: '', supplier: '', unit: '', currency: 'AED', minimum: '1', priceMinor: '', days: 1, until: '' },
+          ])
+        }
+      >
+        {t('Add quote', 'إضافة عرض')}
+      </button>
+    </details>
+  );
+}
+function Settings({ a, data, send, t, label }) {
+  const [offers, set] = useState(a.policy.offers || []),
+    p = a.policy;
+  return (
+    <details>
+      <summary>
+        {t('Mandate & schedule', 'المهام والجدول')} · v{a.revision}
+      </summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = Object.fromEntries(new FormData(e.currentTarget));
+          send({
+            op: 'POLICY',
+            id: a.id,
+            revision: a.revision,
+            policy: {
+              level: +f.level,
+              zone: f.zone,
+              daily: f.daily || null,
+              events: !!f.events,
+              instructions: f.instructions,
+              delay: +(f.delay || 15),
+              target: +(f.target || 0),
+              peak: f.peak || '12:00',
+              offers,
+            },
+          });
+        }}
+      >
+        <div className={s.fields}>
+          <Authority t={t} label={label} max={a.ceiling} value={p.level || 1} />
+          <label>
+            {t('Time zone (IANA)', 'المنطقة الزمنية')}
+            <input name="zone" required dir="ltr" defaultValue={p.zone || 'Asia/Dubai'} />
+          </label>
+          <label>
+            {t('Daily run · optional', 'تشغيل يومي اختياري')}
+            <input type="time" name="daily" defaultValue={p.daily || ''} />
+          </label>
+          {a.kind === 'OPERATIONS' && (
+            <label>
+              {t('Delay in minutes', 'دقائق التأخير')}
+              <input required type="number" min="1" max="240" name="delay" defaultValue={p.delay || 15} />
+            </label>
+          )}
+          {a.kind === 'WORKFORCE' && (
+            <>
+              <label>
+                {t('Peak time', 'وقت الذروة')}
+                <input required type="time" name="peak" defaultValue={p.peak || '12:00'} />
+              </label>
+              <label>
+                {t('Required staff · 0 unknown', 'العدد المطلوب · صفر لغير المحدد')}
+                <input name="target" type="number" min="0" max="100" defaultValue={p.target ?? 0} />
+              </label>
+            </>
+          )}
+        </div>
+        <label>
+          <input type="checkbox" name="events" defaultChecked={p.events} />{' '}
+          {t('Run on new source events', 'التشغيل عند أحداث جديدة')}
+        </label>
+        <label>
+          {t('Reviewer instructions · human reference only', 'تعليمات للمراجع البشري فقط')}
+          <textarea maxLength={360} name="instructions" defaultValue={p.instructions} />
+        </label>
+        {a.kind === 'PROCUREMENT' && <Terms {...{ t, data, offers, set }} />}
+        <p>
+          {t(
+            'A revision retires previous results and queued work. No payments, orders or staffing changes.',
+            'التعديل ينهي صلاحية النتائج والمهام السابقة. لا دفع أو شراء أو تعديل للمناوبات.'
+          )}
+        </p>
+        <button className={s.primary}>{t('Save and activate', 'حفظ وتفعيل')}</button>
+      </form>
+      {data.audit
+        .filter((x) => x.principal === a.id && x.revision < a.revision)
+        .map((x) => (
+          <details key={x.id}>
+            <summary>
+              v{x.revision} · {x.createdAt.slice(0, 10)}
+            </summary>
+            <pre>{JSON.stringify(x.snapshot, null, 2)}</pre>
+            <button onClick={() => send({ op: 'POLICY', id: a.id, revision: a.revision, policy: x.snapshot })}>
+              {t('Restore and activate', 'استعادة وتفعيل')}
+            </button>
+          </details>
+        ))}
+    </details>
+  );
+}
+
+function Report({ r, t, label, slug }) {
+  const link = (k) => '/r/' + slug + '/admin/' + roles[k][4];
+  return (
+    <div className={s.report}>
+      <p>
+        <strong>
+          {r.issues} {t('issues', 'ملاحظات')}
+        </strong>{' '}
+        · {label(r.level)} · {r.zone}
+      </p>
+      {r.recommendation && (
+        <p>
+          {t('Recommendation', 'التوصية')} · {label(r.recommendation)}
+        </p>
+      )}
+      {r.source === 'EXECUTIVE' ? (
+        <>
+          <p>
+            {r.decisions} {t('pending decisions', 'قرارات معلقة')} · {r.missing}{' '}
+            {t('departments without current evidence', 'أقسام بلا أدلة حديثة')}
+          </p>
+          {r.supplyConflict && (
+            <p>
+              {t(
+                'Shortage alongside inbound stock. Verify delivery before ordering.',
+                'نقص مع وجود توريد معلق. راجع التسليم قبل الطلب.'
+              )}
+            </p>
+          )}
+          {r.coverageConflict && (
+            <p>
+              {t(
+                'Service delays and future staffing gaps coincide in these reports. Check both.',
+                'تأخير في الخدمة وفجوات تغطية مستقبلية. راجع الأمرين.'
+              )}
+            </p>
+          )}
+          {r.rows.map((x) => (
+            <p key={x.id}>
+              <a href={link(x.kind)}>{label(x.kind)}</a> · {x.completed} {t('completed', 'مكتمل')} · {x.issues}{' '}
+              {t('latest issues', 'آخر الملاحظات')} · {x.decisions} {t('pending', 'معلق')} · #{x.id.slice(0, 8)}
+            </p>
+          ))}
+        </>
+      ) : r.source === 'OPERATIONS' ? (
+        <>
+          <p>
+            {t('Open / in kitchen / delayed / completed in 24h', 'مفتوحة / في المطبخ / متأخرة / مكتملة خلال يوم')} ·{' '}
+            {r.open} / {r.kitchen} / {r.late} / {r.completed}
+          </p>
+          <p>
+            {t('Pending reservations through tomorrow', 'حجوزات معلقة خلال يوم')} · {r.bookings}{' '}
+            {r.reservations.join(' · ')}
+          </p>
+          {r.rows.map((x) => (
+            <p key={x.id}>
+              {x.reference} · {x.status} · {x.opened} UTC
+            </p>
+          ))}
+        </>
+      ) : r.source === 'WORKFORCE' ? (
+        <>
+          <p>
+            {t('Peak target', 'احتياج الذروة')} {r.peak} · {r.target || t('Missing policy', 'سياسة غير محددة')}
+          </p>
+          <p>
+            {t('Projected weekly orders from 28 days', 'الطلبات الأسبوعية المتوقعة من ٢٨ يوماً')} ({r.orders}) ·{' '}
+            {r.forecast ?? t('Insufficient history', 'سجل غير كاف')}
+          </p>
+          {r.rows.map((x) => (
+            <p key={x.day}>
+              {x.day} · {x.scheduled} {t('scheduled', 'مجدول')} · {x.gap ?? '—'} {t('uncovered', 'نقص')}
+            </p>
+          ))}
+          <p>
+            {t(
+              'Confirm availability, rest and hour limits in scheduling before assigning anyone.',
+              'راجع التوفر والراحة وحدود الساعات قبل التكليف.'
+            )}
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            {t('Priority order · recorded balances only', 'حسب الأولوية · أرصدة مسجلة فقط')} · {r.rows.length} /{' '}
+            {r.total}
+          </p>
+          {r.rows.map((x) => (
+            <details key={x.id} open={x.priority === 1}>
+              <summary>
+                {x.name} · {x.stock} {x.unit} · {t('Reorder gap', 'نقص التوريد')} {x.gap}
+              </summary>
+              <p>
+                {x.id} · {t('Threshold / pending / received / late', 'الحد / المعلق / المستلم / المتأخر')}{' '}
+                {x.threshold ?? '—'} / {x.pending} / {x.received ?? '—'} / {x.late}
+              </p>
+              {x.review && <b>{t('Reconciliation needed', 'تحتاج إلى مطابقة')}</b>}{' '}
+              {x.duplicate && <b>{t('Possible duplicate', 'احتمال تكرار')}</b>}
+              {x.terms ? (
+                <>
+                  <p>
+                    {t('Preferred supplier', 'المورد المفضل')} · {x.supplier || '—'}
+                  </p>
+                  {!x.terms.length && t('No current quotes', 'لا عروض سارية')}
+                  {x.terms.map((o) => (
+                    <p key={o.supplier}>
+                      {o.name} · {displayMinor(o.priceMinor, o.currency)} {o.currency} · {o.days}{' '}
+                      {t('days', 'أيام')} · {t('Minimum', 'الحد الأدنى')} {o.minimum} {o.meetsMinimum ? '✓' : '×'} ·{' '}
+                      {t('Approval limit', 'حد الموافقة')} {o.withinLimit == null ? '—' : o.withinLimit ? '✓' : '×'}
+                    </p>
+                  ))}
+                  <p>
+                    {t('Recent recorded unit prices', 'آخر أسعار الوحدة المسجلة')} ·{' '}
+                    {x.history
+                      .map((h) => [h.day?.slice(0, 10), h.supplier, h.cost, h.currency, h.id].join(' '))
+                      .join(' · ') || '—'}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    {t('Waste / count differences / consumption days', 'الهدر / فروقات الجرد / أيام الاستهلاك')} ·{' '}
+                    {x.waste ?? '—'} / {x.discrepancies ?? '—'} / {x.days ?? 0}
+                  </p>
+                  <p>
+                    {t('Weekly projection · 28-day average', 'التوقع الأسبوعي · متوسط ٢٨ يوماً')} ·{' '}
+                    {x.forecast ?? t('Insufficient history', 'سجل غير كاف')}{' '}
+                    {x.spike && t('Consumption spike', 'ارتفاع الاستهلاك')}{' '}
+                    {x.shortage && t('Potential shortage', 'نقص محتمل')}
+                  </p>
+                </>
+              )}
+            </details>
+          ))}
+        </>
+      )}
+      <a href={link(r.source)}>{t('Open source records', 'فتح السجلات الأصلية')}</a>
+    </div>
+  );
+}
+function Decision({ x, t, label, send }) {
+  return (
+    <div className={s.decision}>
+      <strong>
+        {label(x.type)} · {label(x.state)}
+      </strong>{' '}
+      {x.detail?.name} {x.detail?.gap} {x.detail?.unit} {x.detail?.supplier} {x.note}
+      {x.state === 'OPEN' ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send({
+              op: 'DECIDE',
+              id: x.id,
+              note: e.target.elements.note.value,
+              decision: e.nativeEvent.submitter.value,
+            });
+          }}
+        >
+          <input
+            name="note"
+            maxLength={240}
+            aria-label={t('Decision note', 'ملاحظة القرار')}
+            placeholder={t('Note required for changes', 'التعديل يتطلب ملاحظة')}
+          />
+          {x.detail && (
+            <>
+              <button value="ACCEPTED">
+                {x.type === 'DRAFT'
+                  ? t('Create purchase draft', 'إنشاء مسودة شراء')
+                  : t('Accept follow-up', 'قبول المتابعة')}
+              </button>
+              <button value="MODIFIED">{t('Record revised plan only', 'تسجيل خطة معدلة فقط')}</button>
+            </>
+          )}
+          <button value="REJECTED">{t('Reject', 'رفض')}</button>
+        </form>
+      ) : (
+        ['ACCEPTED', 'MODIFIED'].includes(x.state) &&
+        (x.closed ? (
+          t('Closed', 'مغلق')
+        ) : (
+          <button onClick={() => send({ op: 'CLOSE', id: x.id })}>{t('Close follow-up', 'إغلاق المتابعة')}</button>
+        ))
+      )}
+    </div>
+  );
+}
+function Owner({ data, t, label, send, slug, view, setView }) {
+  const [selected, select] = useState('EXECUTIVE');
+  const a = data.instances.find((x) => x.kind === selected);
+  const lang = t(0, 1),
+    role = roles[selected];
+  const m = data.metrics.find((x) => x.principal === a?.id);
+  const total = Object.fromEntries(
+    ['used', 'pending', 'done', 'failed', 'waiting'].map((k) => [
+      k,
+      data.metrics.reduce((n, x) => n + (x[k] || 0), 0),
+    ])
+  );
+  const quota = data.controls.find((x) => x.scope !== '*')?.quota;
+  return (
+    <>
+      <Stats metrics={total} t={t} />
+      <p>
+        {t('Monthly tasks', 'مهام الشهر')} {total.used} / {quota ?? '—'} ·{' '}
+        {t(
+          'Worker required for queued jobs. Refresh for results.',
+          'يتطلب التنفيذ تشغيل العامل. حدّث لعرض النتائج.'
+        )}
+      </p>
+      <div className={s.layout}>
+        <div className={s.rail}>
+          {data.definitions.map((d) => {
+            const i = data.instances.find((x) => x.kind === d.kind);
+            return (
+              <button key={d.kind} aria-pressed={selected === d.kind} onClick={() => select(d.kind)}>
+                <span data-on={!!i?.allowed} />
+                {label(d.kind)}
+              </button>
+            );
+          })}
+        </div>
+        <section className={s.surface}>
+          <h2>{role[lang]}</h2>
+          <p>{role[lang + 2]}</p>
+          <a href={'/r/' + slug + '/admin/' + role[4]}>{t('Open manual workflow', 'فتح المسار اليدوي')}</a>
+          {!a?.licensed ? (
+            <p>{t('Requires separate service access.', 'يتطلب تفعيل الخدمة بشكل مستقل.')}</p>
+          ) : (
+            <>
+              <p>
+                {a.allowed
+                  ? t('Active', 'نشط')
+                  : a.entitled
+                    ? t('Paused or blocked', 'متوقف أو محظور')
+                    : t('Missing required modules', 'وحدات مطلوبة غير متاحة')}{' '}
+                · {m?.used || 0} / {a.quota} · {t('Up to level', 'حتى المستوى')} {a.ceiling}
+              </p>
+              {a.policy.level && (
+                <p>
+                  {label(a.policy.level)} · {a.policy.daily || label('MANUAL')} {a.policy.zone}{' '}
+                  {a.policy.events && label('EVENT')} · {a.policy.instructions}
+                </p>
+              )}
+              {a.allowed && (
+                <button
+                  className={s.primary}
+                  onClick={() => send({ op: 'RUN', id: a.id, revision: a.revision, key: crypto.randomUUID() })}
+                >
+                  {t('Run now', 'تشغيل الآن')}
+                </button>
+              )}
+              {a.active && (
+                <button onClick={() => send({ op: 'PAUSE', id: a.id, revision: a.revision })}>
+                  {t('Pause', 'إيقاف مؤقت')}
+                </button>
+              )}
+              {a.entitled && <Settings key={a.id + a.revision} {...{ a, data, send, label, t }} />}
+              <Usage m={m} t={t} />
+            </>
+          )}
+        </section>
+      </div>
+      <div className={s.row}>
+        <h2>{t('Activity', 'النشاط')}</h2>
+        <button aria-pressed={view === 'open'} onClick={() => setView(view === 'open' ? 'history' : 'open')}>
+          {view === 'open' ? t('All tasks', 'كل المهام') : t('Pending approvals', 'الموافقات المعلقة')}
+        </button>
+      </div>
+      {!data.jobs.length && <p>{t('No tasks in this view.', 'لا توجد مهام في هذا العرض.')}</p>}
+      {data.jobs.map((j) => (
+        <article className={s.surface} key={j.id}>
+          <div className={s.row}>
+            <h3>
+              {label(data.instances.find((i) => i.id === j.principal)?.kind)} · {label(j.state)}
+            </h3>
+            <small>
+              {label(j.source)} · {new Date(j.createdAt).toLocaleString(t('en', 'ar'))} · #{j.id.slice(0, 8)}
+            </small>
+          </div>
+          {['QUEUED', 'RUNNING'].includes(j.state) && (
+            <button onClick={() => send({ op: 'CANCEL', id: j.id })}>{t('Cancel', 'إلغاء')}</button>
+          )}
+          {j.state === 'DONE' &&
+            !j.output &&
+            t(
+              'Evidence unavailable after access or policy changes.',
+              'الأدلة غير متاحة بعد تغير السياسة أو الصلاحيات.'
+            )}
+          {j.output && <Report r={j.output} {...{ t, label, slug }} />}
+          {data.actions
+            .filter((x) => x.taskId === j.id)
+            .map((x) => (
+              <Decision key={x.id} {...{ x, send, t, label }} />
+            ))}
+        </article>
+      ))}
+    </>
+  );
+}
+
+function Platform({ data, t, label, send }) {
+  const g = data.controls.find((x) => x.scope === '*');
+  return (
+    <>
+      <button onClick={() => send({ op: 'GLOBAL', paused: !g.paused, revision: g.revision })}>
+        {g.paused ? t('Resume globally', 'استئناف الجميع') : t('Pause globally', 'إيقاف الجميع')}
+      </button>
+      <p>
+        {t(
+          'Evaluation access only. License changes require owner reactivation. Changing limits or pausing invalidates queued work.',
+          'وصول للتقييم فقط. يلزم تفعيل المالك بعد تغيير الترخيص. تغيير الحدود أو الإيقاف يلغي المهام المنتظرة.'
+        )}
+      </p>
+      {data.tenants.map((r) => {
+        const c = data.controls.find((x) => x.scope === r.id);
+        const agents = data.instances.filter((x) => x.restaurantId === r.id);
+        const used = data.metrics
+          .filter((x) => agents.some((a) => a.id === x.principal))
+          .reduce((v, m) => v + m.used, 0);
+        return (
+          <details key={r.id} className={s.surface}>
+            <summary>
+              {r.name} · {r.slug} · {r.status} · {used} / {c?.quota ?? '—'}
+            </summary>
+            <form
+              className={s.fields}
+              key={c?.revision}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = e.target.elements;
+                send({
+                  op: 'TENANT',
+                  restaurantId: r.id,
+                  revision: c?.revision || 0,
+                  quota: +f.quota.value,
+                  paused: f.paused.checked,
+                });
+              }}
+            >
+              <label>
+                {t('Tenant tasks / month', 'مهام المطعم شهرياً')}
+                <input name="quota" type="number" min="0" max="50000" required defaultValue={c?.quota ?? 250} />
+              </label>
+              <label>
+                <input name="paused" type="checkbox" defaultChecked={c?.paused} /> {t('Paused', 'متوقف')}
+              </label>
+              <button>{t('Update restaurant', 'تحديث المطعم')}</button>
+            </form>
+            {data.definitions.map((d) => {
+              const a = agents.find((x) => x.kind === d.kind);
+              return (
+                <details key={d.kind}>
+                  <summary>
+                    {label(d.kind)} · v{d.version} ·{' '}
+                    {a?.active
+                      ? t('Active', 'نشط')
+                      : a?.licensed
+                        ? t('Paused', 'متوقف')
+                        : t('Unassigned', 'غير معين')}
+                  </summary>
+                  <p>
+                    {d.department} · {d.capabilities.join(' / ')} · {t('Policy', 'السياسة')} {a?.revision ?? '—'}
+                  </p>
+                  <p>{d.requires.join(' + ')}</p>
+                  <form
+                    className={s.fields}
+                    key={a?.revision}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = e.target.elements;
+                      send({
+                        op: 'LICENSE',
+                        restaurantId: r.id,
+                        kind: d.kind,
+                        licensed: f.licensed.checked,
+                        revision: a?.revision || 0,
+                        quota: +f.quota.value,
+                        ceiling: +f.level.value,
+                      });
+                    }}
+                  >
+                    <label>
+                      <input type="checkbox" name="licensed" defaultChecked={a?.licensed} />{' '}
+                      {t('Evaluation access', 'وصول للتقييم')}
+                    </label>
+                    <label>
+                      {t('Tasks / month', 'المهام شهرياً')}
+                      <input
+                        name="quota"
+                        type="number"
+                        min="0"
+                        max="10000"
+                        required
+                        defaultValue={a?.quota ?? 50}
+                      />
+                    </label>
+                    <Authority {...{ label, t }} value={a?.ceiling || 1} />
+                    <button>{t('Save access', 'حفظ الوصول')}</button>
+                  </form>
+                  <Usage t={t} m={data.metrics.find((x) => x.principal === a?.id)} />
+                  {data.failures
+                    .filter((x) => x.principal === a?.id)
+                    .map((x, i) => (
+                      <p key={i}>
+                        {label(x.state)} · {x.finished} · {x.failure} × {x.attempts}
+                      </p>
+                    ))}
+                </details>
+              );
+            })}
+          </details>
+        );
+      })}
+      <details>
+        <summary>{t('Recent access audit', 'سجل الوصول الأخير')}</summary>
+        {data.audit.map((x) => (
+          <p key={x.id}>
+            {x.createdAt} · {x.scope} · {x.operation} v{x.revision} · {x.actor}
+          </p>
+        ))}
+      </details>
+    </>
+  );
+}
+
+export default function AgentCenter({ slug }) {
+  const lang = useLanguage(),
+    ar = lang === 'ar',
+    t = (en, arabic) => (ar ? arabic : en),
+    label = (k) => (words[k] || roles[k])?.[ar ? 1 : 0] || k;
+  const [page, setPage] = useState(0),
+    [view, switchView] = useState('history'),
+    [refresh, update] = useState(0);
+  const [data, save] = useState(null),
+    [busy, wait] = useState(true),
+    [notice, tell] = useState('');
+  const url =
+    (slug
+      ? '/api/restaurant-admin/agents?restaurantSlug=' + encodeURIComponent(slug) + '&'
+      : '/api/platform/agents?') +
+    'page=' +
+    page +
+    '&view=' +
+    view;
+  useEffect(() => {
+    let current = true;
+    fetch(url, { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) throw Error();
+        const body = await res.json();
+        if (current) save(body.data);
+      })
+      .catch(() => {
+        if (current) {
+          save(null);
+          tell('error');
+        }
+      })
+      .finally(() => {
+        if (current) wait(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [url, refresh]);
+  function reload(n = page) {
+    wait(true);
+    tell('');
+    setPage(n);
+    update((v) => v + 1);
+  }
+  async function send(body) {
+    wait(true);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      tell(res.ok ? 'saved' : 'error');
+    } catch {
+      tell('error');
+    }
+    update((v) => v + 1);
+  }
+  return (
+    <div className={s.center} dir={ar ? 'rtl' : 'ltr'} lang={lang} data-agents="">
+      <div className={s.top}>
+        <div>
+          <small>
+            {slug || 'aldayaa'} / {t('Operations', 'العمليات')}
+          </small>
+          <h1>{slug ? t('Digital workforce', 'القوى العاملة الرقمية') : t('Agent operations', 'إدارة الوكلاء')}</h1>
+        </div>
+        <button disabled={busy} onClick={() => reload()}>
+          {t('Refresh', 'تحديث')}
+        </button>
+      </div>
+      <div role="status" className={s.message}>
+        {busy
+          ? t('Updating…', 'جارٍ التحديث…')
+          : notice === 'saved'
+            ? t('Saved', 'تم الحفظ')
+            : notice
+              ? t(
+                  'Unavailable. Check input, permissions, limits or changed records.',
+                  'تعذر التنفيذ. راجع المدخلات والصلاحيات والحدود وتحديثات السجل.'
+                )
+              : ''}
+        {data?.controls.some((c) => c.paused) && slug && t(' Service paused', ' الخدمة متوقفة')}
+      </div>
+      <fieldset disabled={busy}>
+        {data &&
+          (slug ? (
+            <Owner
+              {...{ data, slug, t, label, send, view }}
+              setView={(v) => {
+                switchView(v);
+                reload(0);
+              }}
+            />
+          ) : (
+            <Platform {...{ data, t, label, send }} />
+          ))}
+        {data && (
+          <div className={s.row}>
+            <button disabled={!page} onClick={() => reload(page - 1)}>
+              {t('Previous', 'السابق')}
+            </button>
+            {page + 1}
+            <button
+              disabled={(view === 'open' ? data.actions : data.jobs || data.tenants).length < (slug ? 20 : 10)}
+              onClick={() => reload(page + 1)}
+            >
+              {t('Next', 'التالي')}
+            </button>
+          </div>
+        )}
+      </fieldset>
+    </div>
+  );
+}

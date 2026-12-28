@@ -103,3 +103,7 @@ Apply the reviewed workforce migration after the integrated Batch 85 baseline on
 ## Batch 87 accounting and tax
 
 TAX_REPORTS is AVAILABLE with WEBSITE as prerequisite. Active grants, configured preferences and staff permissions still apply. No automatic package enrollment, price or agreement changes. Core restaurant books use WEBSITE plus financial permissions. Underlying source entitlements remain mandatory. INSIGHTS keeps its full dependency graph. Detailed labor analysis also requires payroll authority. The [permission matrix](ACCOUNTING.md) and [tax approval checklist](TAX_REPORTING.md) apply. Commercial proposals for additional accounting pricing or a lighter INSIGHTS bundle require separate review. No such pricing or dependency change ships here.
+
+## Separate agent services
+
+The [agent center](AGENT_OPERATIONS.md) uses explicit evaluation licenses outside the 21-module catalog. A platform owner assigns one restaurant and service at a time. The restaurant owner activates its own revision. Effective SaaS prerequisites and lifecycle remain mandatory on each execution. Manual, trial and applicable demo grants are supported. Payment-dependent entitlements await an independently authorized worker projection. No new prices, agreements, subscription transitions, enrollment, overage billing or model spend are implied. Future packages and external installation contracts are described in the [roadmap](AGENT_ROADMAP.md).
