@@ -229,10 +229,13 @@ BEGIN
      coalesce("startedAt","acceptedAt","createdAt")<=stamp-make_interval(mins=>(a.policy->>'delay')::int) delayed
     FROM "Order" WHERE "restaurantId"=r AND "createdAt">=lo AND "createdAt"<hi AND status IN ('NEW','PENDING','ACCEPTED','IN_PROGRESS','READY')
   ), candidates AS (
-   SELECT *,to_jsonb(o)||jsonb_build_object('action',category,'reason',CASE WHEN delayed THEN 'DELAY' ELSE 'COLLECT' END) detail
+   -- A change from ready to delayed is still the same handoff until the order version changes.
+   SELECT *,to_jsonb(o)||jsonb_build_object('reason',CASE WHEN delayed THEN 'DELAY' ELSE 'COLLECT' END)
+    ||CASE WHEN EXISTS(SELECT FROM "GuestWork" w WHERE w."restaurantId"=r
+      AND w.dedup='handoff:'||o.id||':'||o.version) THEN '{}'::jsonb ELSE jsonb_build_object('action',category) END detail
    FROM open o WHERE delayed OR status='READY'
   ), queue AS (
-   SELECT *,row_number() OVER(ORDER BY (id=focus) DESC,(covered->id) IS NOT DISTINCT FROM detail,delayed DESC,id)n FROM candidates
+   SELECT *,row_number() OVER(ORDER BY (id=focus) DESC,(detail ? 'action') DESC,(covered->id) IS NOT DISTINCT FROM detail,delayed DESC,id)n FROM candidates
   )
   SELECT count(*),jsonb_agg(detail ORDER BY n)
    FILTER(WHERE n<=30),jsonb_build_object('open',(SELECT count(*) FROM open),'delayed',count(*) FILTER(WHERE delayed),

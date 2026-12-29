@@ -92,8 +92,9 @@ export async function guest({ db, request, sessions, origin, phase, first }) {
     restaurantSlug: 'citrus',
   };
   await request('assistant', null, waiter, 403);
-  await db.query(`INSERT INTO "Order"(id,name,phone,"deliveryType","totalPrice",reference,"restaurantId","createdAt")
-    VALUES ('!delayed','Local','0000000','PICKUP',5,'WAITER-HANDOFF','citrus',now()-interval '3 minutes')`);
+  await db.query(`INSERT INTO "Order"(id,name,phone,"deliveryType","totalPrice",reference,"restaurantId","createdAt",status)
+    VALUES ('!delayed','Local','0000000','PICKUP',5,'WAITER-HANDOFF','citrus',now()-interval '30 minutes','NEW'),
+           ('!collect','Local','0000000','PICKUP',5,'WAITER-COLLECT','citrus',now(),'READY')`);
   phase('guest licenses');
   await platform({ op: 'GLOBAL', revision: 6, paused: false });
   const defs = (await platform()).definitions;
@@ -120,7 +121,7 @@ export async function guest({ db, request, sessions, origin, phase, first }) {
     const policy = {
       zone,
       level: 3,
-      delay: 1,
+      delay: kind === 'DIGITAL_WAITER' ? 15 : 1,
       peak: '12:00',
       target: 1,
       offers: [],
@@ -171,6 +172,26 @@ export async function guest({ db, request, sessions, origin, phase, first }) {
   const delayed = (await actions('DIGITAL_WAITER')).find((x) => x.detail.id === '!delayed');
   await decide('waiter', delayed);
   assert.ok((await get('waiter')).records.some((w) => w.kind === 'HANDOFF' && w.orderId === '!delayed'));
+  phase('waiter single handoff per order version');
+  const collect = (await actions('DIGITAL_WAITER')).find((x) => x.detail.id === '!collect');
+  assert.equal(collect.detail.reason, 'COLLECT');
+  await decide('waiter', collect);
+  await db.query(`UPDATE "Order" SET "startedAt"=now()-interval '20 minutes' WHERE id='!collect'`);
+  jobs.DIGITAL_WAITER = await run(instances.DIGITAL_WAITER);
+  await pass(db);
+  const late = (await report('DIGITAL_WAITER')).rows.find((x) => x.id === '!collect');
+  assert.equal(late.reason, 'DELAY');
+  assert.equal(late.action, undefined);
+  assert.ok(!(await actions('DIGITAL_WAITER')).some((x) => x.detail.id === '!collect'));
+  await db.query(`UPDATE "Order" SET version=version+1 WHERE id='!collect'`);
+  jobs.DIGITAL_WAITER = await run(instances.DIGITAL_WAITER);
+  await pass(db);
+  const next = (await actions('DIGITAL_WAITER')).find((x) => x.detail.id === '!collect');
+  assert.equal(next.detail.reason, 'DELAY');
+  await decide('waiter', next);
+  assert.equal((await get('waiter')).records.filter((w) => w.orderId === '!collect').length, 2);
+  console.log('Guest revenue ready-to-delay handoff deduplicated and new version reviewed');
+  phase('guest decisions');
   const slots = await actions('RECEPTION');
   await decide(
     'reservations',
@@ -312,10 +333,12 @@ async function browserTest({ origin, sessions, phase }) {
       assert.equal(await panel.getAttribute('dir'), ar ? 'rtl' : 'ltr');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await panel.getByRole('button', { name: ar ? 'مراجعات الإيرادات' : 'Revenue reviews' }).click();
-      await panel
-        .getByText(ar ? 'مدير التسويق' : 'Marketing manager', { exact: false })
-        .first()
-        .waitFor();
+      await panel.locator('article h3').first().waitFor();
+      const marketing = panel.getByText(ar ? 'مدير التسويق' : 'Marketing manager', { exact: false }).first();
+      if (!(await marketing.count())) {
+        await panel.getByRole('button', { name: ar ? 'التالي' : 'Next', exact: true }).click();
+      }
+      await marketing.waitFor();
       await page.goto(origin + '/r/citrus/admin/agents');
       await page.getByRole('button', { name: ar ? 'الاستقبال والحجوزات' : 'Reception & reservations' }).click();
       await page.locator('[data-agents] summary').first().click();
