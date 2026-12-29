@@ -69,7 +69,19 @@ export async function people({ db, request, sessions, phase, first, origin, acco
   assert.equal((await read('hr')).candidates[0].id, id);
   await request(api.replace('citrus', 'demo-restaurant') + '&view=PEOPLE', 'hr', undefined, 403);
   await db.query(`UPDATE "RestaurantUser" SET "isActive"=true WHERE id='self' AND "restaurantId"='citrus'`);
-  const sheet = { action: 'SHEET', employeeId, month, revision: 0, payable: 0, overtime: 0, reason };
+  // Eight hours recorded against a 7.5-hour plan. The reviewer authorizes
+  // seven regular hours and no overtime. Only this decision drives the draft.
+  await post('manager', { action: 'ASSIGN', employeeId, templateId, day: '2024-05-04', weeks: 1, publish: true });
+  await post('manager', {
+    action: 'MANUAL',
+    employeeId,
+    day: '2024-05-04',
+    start: '22:00',
+    end: '06:00',
+    minutes: 0,
+    reason,
+  });
+  const sheet = { action: 'SHEET', employeeId, month, revision: 0, payable: 25200, overtime: 0, reason };
   await post('manager', sheet);
   phase('workforce mandates');
   await platform({ op: 'GLOBAL', revision: 4, paused: false });
@@ -138,11 +150,15 @@ export async function people({ db, request, sessions, phase, first, origin, acco
   const draft = await action('SCHEDULER');
   await decide('hr', draft, 403);
   await first([1, 2].map(() => decide('manager', draft, null)));
-  assert.equal((await row('SELECT state FROM "WorkShift" WHERE "templateId"=$1', [templateId])).state, 'DRAFT');
+  assert.equal(
+    (await row('SELECT state FROM "WorkShift" WHERE "templateId"=$1 AND day=$2', [templateId, week])).state,
+    'DRAFT'
+  );
   await decide('manager', draft, 409);
   phase('payroll stale input and isolated preparer');
   const pay = await action('PAYROLL_PREP');
   assert.ok(pay);
+  assert.equal((await get('PAYROLL_PREP')).facts.allocations, 1);
   await decide('manager', pay, 403);
   await post('manager', { ...sheet, revision: 1 });
   await decide('pay_prepare', pay, 409);
@@ -153,6 +169,10 @@ export async function people({ db, request, sessions, phase, first, origin, acco
     (await row(`SELECT state FROM "PayrollRun" WHERE "restaurantId"='citrus' AND month=$1`, [month])).state,
     'CALCULATED'
   );
+  const { snapshot } = await row(`SELECT snapshot FROM "PayrollRun" WHERE "restaurantId"='citrus' AND month=$1`, [
+    month,
+  ]);
+  assert.equal(snapshot.lines[0].amounts.net, '14000');
   phase('learner isolation');
   const assigned = await decide('hr', await action('TRAINING'));
   const assignment = assigned.resource;
@@ -255,6 +275,11 @@ export async function people({ db, request, sessions, phase, first, origin, acco
     decide('manager', offer, null),
     post('manager', { action: 'ASSIGN', employeeId, day: raceDay, templateId, weeks: 1, publish: false }, null),
   ]);
+  jobs.PAYROLL_PREP = await run(agents.PAYROLL_PREP);
+  await pass(db);
+  const stale = await get('PAYROLL_PREP');
+  assert.equal(stale.facts.discrepancies, 1);
+  assert.equal(stale.facts.ready, false);
   const brief = await run(all.find((x) => x.kind === 'EXECUTIVE'));
   await pass(db);
   const executive = (await row('SELECT output FROM "AgentTask" WHERE id=$1', [brief.id])).output;

@@ -340,12 +340,15 @@ BEGIN
    LEFT JOIN LATERAL (SELECT * FROM "Timesheet" WHERE "restaurantId"=r AND "employeeId"=e.id AND month=m ORDER BY revision DESC LIMIT 1)t ON true
    WHERE e."restaurantId"=r AND e."startDate"<hi AND (e."endDate" IS NULL OR e."endDate">=lo)
   ), entries AS (
-   SELECT q.id,q.state,q.kind,q.payload->>'paid' paid,(q.payload ? 'currency' AND q.payload->>'currency' IS DISTINCT FROM e.currency) mismatch,
+   SELECT q.id,q."employeeId",q.state,q.kind,q.payload->>'paid' paid,(q.payload ? 'currency' AND q.payload->>'currency' IS DISTINCT FROM e.currency) mismatch,
      (q."reviewerId" IS NULL OR q."reviewerId"=q."actorId") unverified
    FROM "WorkforceRequest" q JOIN roster e ON e.id=q."employeeId"
    WHERE q."restaurantId"=r AND q.day>=lo AND q.day<hi AND q.kind NOT IN ('OFF_CREDIT','OFF_DEBIT','OFF_COMPENSATION') AND q.state IN ('PENDING','APPROVED')
   ), records AS (
    SELECT id,"employeeId",version,"endAt" FROM "WorkInterval" WHERE "restaurantId"=r AND day>=lo AND day<hi
+  ), planned AS (
+   SELECT s.id,s."employeeId" FROM "WorkShift" s JOIN "ShiftTemplate" t ON t."restaurantId"=r AND t.id=s."templateId" AND NOT t.rest
+   WHERE s."restaurantId"=r AND s.day>=lo AND s.day<hi AND s.state='PUBLISHED'
   ), policy AS (
    SELECT id FROM "PayrollPolicy" WHERE "restaurantId"=r AND effective<=lo ORDER BY effective DESC LIMIT 1
   ), inputs AS (
@@ -357,8 +360,18 @@ BEGIN
   )
   SELECT jsonb_build_object('employees',count(*),'missingTerms',count(*) FILTER(WHERE terms IS NULL OR effective>greatest(lo,(SELECT "startDate" FROM "Employee" WHERE id=e.id AND "restaurantId"=r))),
     'missingSheets',count(*) FILTER(WHERE sheet IS NULL AND (basis='HOURLY' OR EXISTS(SELECT FROM records i WHERE i."employeeId"=e.id))),
-    'discrepancies',count(*) FILTER(WHERE sheet IS NOT NULL AND ((payable+overtime)<>(snapshot#>>'{totals,recorded}')::int OR overtime<>(snapshot#>>'{totals,potential}')::int
-       OR EXISTS(SELECT FROM records i WHERE i."employeeId"=e.id AND NOT (snapshot->'records' @> jsonb_build_array(jsonb_build_object('id',i.id,'version',i.version)))))),
+    -- An independently reviewed allocation may differ from recorded time.
+    -- Treat that difference as informational. Block only invalid or stale evidence.
+    'allocations',count(*) FILTER(WHERE sheet IS NOT NULL AND
+      (payable+overtime<>(snapshot#>>'{totals,recorded}')::int OR overtime<>(snapshot#>>'{totals,potential}')::int)),
+    'discrepancies',count(*) FILTER(WHERE sheet IS NOT NULL AND (
+       payable<0 OR overtime<0 OR payable+overtime>(snapshot#>>'{totals,recorded}')::int
+       OR jsonb_array_length(snapshot->'records') IS DISTINCT FROM (SELECT count(*) FROM records i WHERE i."employeeId"=e.id)
+       OR EXISTS(SELECT FROM records i WHERE i."employeeId"=e.id AND NOT (snapshot->'records' @> jsonb_build_array(jsonb_build_object('id',i.id,'version',i.version))))
+       OR ARRAY(SELECT x->>'id' FROM jsonb_array_elements(snapshot->'planned') x ORDER BY 1)
+          <>ARRAY(SELECT s.id FROM planned s WHERE s."employeeId"=e.id ORDER BY 1)
+       OR ARRAY(SELECT x FROM jsonb_array_elements_text(snapshot->'requests') x ORDER BY 1)
+          <>ARRAY(SELECT w.id FROM entries w WHERE w."employeeId"=e.id AND w.kind IN ('ABSENCE','LEAVE') AND w.state='APPROVED' ORDER BY 1))),
     'openClocks',(SELECT count(*) FROM records WHERE "endAt" IS NULL),
     'policy',EXISTS(SELECT FROM policy),'pending',(SELECT count(*) FROM entries WHERE state='PENDING' OR unverified),
     'currencyErrors',(SELECT count(*) FROM entries WHERE mismatch),'adjustments',(SELECT count(*) FROM entries WHERE state='APPROVED' AND kind IN ('CREDIT','DEBIT','BONUS','DEDUCTION')),

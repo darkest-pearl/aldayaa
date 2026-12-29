@@ -156,6 +156,7 @@ const labels = {
   ready: 'Ready|جاهز',
   employees: 'Employees|الموظفون',
   missingTerms: 'Missing terms|شروط ناقصة',
+  allocations: 'Reviewed allocations differing from clock totals|توزيعات معتمدة تختلف عن إجمالي الحضور',
   discrepancies: 'Hours to verify|ساعات للمراجعة',
   openClocks: 'Open clocks|سجلات مفتوحة',
   currencyErrors: 'Currency conflicts|تعارض العملات',
