@@ -217,6 +217,59 @@ export default function Assistant({ slug, staff = false, currency, onAdd }) {
         </button>
       </form>
       <div role="status">{notice}</div>
+      {!staff && (
+        <details>
+          <summary>{t('Digital waiter · optional suggestions', 'النادل الرقمي · اقتراحات اختيارية')}</summary>
+          <p>
+            {t(
+              'Requires an active waiter service. You choose which items to add.',
+              'يتطلب تفعيل خدمة النادل. اختر ما تريد إضافته.'
+            )}
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = Object.fromEntries(new FormData(e.currentTarget));
+              setResult(null);
+              run(async (signal) =>
+                setResult(
+                  await api(
+                    url,
+                    {
+                      restaurantSlug: slug,
+                      op: 'WAITER',
+                      quantity: +f.quantity,
+                      preference: f.preference,
+                      budget: f.limit || undefined,
+                      language: lang,
+                      currency,
+                    },
+                    signal
+                  )
+                )
+              );
+            }}
+          >
+            <label>
+              {t('Selection', 'الاختيار')}
+              <select name="preference">
+                <option value="FEATURED">{t('Featured', 'مختارات')}</option>
+                <option value="PRICE">{t('Lowest price', 'الأقل سعرا')}</option>
+                <option value="DIETARY">{t('Dietary or allergy question', 'سؤال عن الغذاء أو الحساسية')}</option>
+              </select>
+            </label>
+            <label>
+              {t('Quantity per item', 'كمية كل صنف')}
+              <input name="quantity" required type="number" min="1" max="12" defaultValue="1" />
+            </label>
+            <label>
+              {t('Suggestion budget', 'ميزانية المقترحات')} {currency}
+              <input name="limit" inputMode="decimal" />
+            </label>
+            <button disabled={busy}>{t('Suggest items', 'اقترح أصنافا')}</button>
+          </form>
+        </details>
+      )}
       {result && (
         <article aria-live="polite">
           {result.synthetic && <small>{t('Synthetic test · no model call', 'اختبار محلي بلا نموذج')}</small>}

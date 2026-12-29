@@ -30,7 +30,7 @@ function reject(message) {
   throw Object.assign(Error(message), { status: 409 });
 }
 const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-export async function reserve(tx, restaurantId, input, reference) {
+export async function checkSlot(tx, restaurantId, input) {
   await tx.$queryRaw`SELECT id FROM "RestaurantSettings" WHERE "restaurantId"=${restaurantId} FOR UPDATE`;
   const s = await tx.restaurantSettings.findUniqueOrThrow({ where: { restaurantId } });
   const day = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][
@@ -58,6 +58,10 @@ export async function reserve(tx, restaurantId, input, reference) {
  running AS (SELECT sum(delta) OVER (ORDER BY t) AS seats FROM changes)
  SELECT coalesce(max(seats),0)::int AS peak FROM running`;
   if (capacity.peak + input.guests > s.bookingCapacity) reject('Booking capacity reached');
+  return { date, duration, s };
+}
+export async function reserve(tx, restaurantId, input, reference) {
+  const { date, duration, s } = await checkSlot(tx, restaurantId, input);
   const { name, phone, guests, specialRequests, email, time, consent, locale } = input;
   const reservation = await tx.reservation.create({
     data: {

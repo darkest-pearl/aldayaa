@@ -30,3 +30,15 @@ export const prisma =
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
 }
+
+// Local evaluation is limited to an isolated loopback database with no
+// connection-string override options. Do not expose connection material.
+export function localEvaluationDatabase() {
+  try {
+    const db = new URL(process.env.DATABASE_URL);
+    return ['postgresql:', 'postgres:'].includes(db.protocol) && db.hostname === '127.0.0.1' &&
+      !!db.port && !db.search && !db.hash && db.pathname === '/postgres';
+  } catch {
+    return false;
+  }
+}

@@ -1,3 +1,5 @@
+import { guestBoard } from '../../../../lib/guest-service';
+import { guestDesk } from '../../../../lib/agent-people';
 import { z } from 'zod';
 import { prisma } from '../../../../lib/prisma';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
@@ -23,7 +25,8 @@ const id = z.string().trim().min(1).max(100),
   version = z.number().int().nonnegative();
 const mutation = z.discriminatedUnion('action', [
   z.strictObject({
-    action: z.literal('PLACE'),acceptedTax:z.string().max(100).optional(),
+    action: z.literal('PLACE'),
+    acceptedTax: z.string().max(100).optional(),
     source: z.enum(['WAITER', 'CASHIER']),
     tableId: id.optional(),
     submissionKey,
@@ -169,6 +172,24 @@ async function handle(request, write) {
     const params = new URL(request.url).searchParams;
     const raw = write ? await readBody(request) : null;
     if (raw instanceof Response) return raw;
+    const guest = write ? ['GUEST', 'GUEST_REVIEW'].includes(raw?.action) : params.get('section') === 'GUEST';
+    if (guest) {
+      const reviews = write ? raw.action === 'GUEST_REVIEW' : params.get('view') === 'AGENTS';
+      const data = await prisma.$transaction(
+        async (tx) =>
+          reviews
+            ? guestDesk(tx, staff, write ? raw : { view: 'AGENTS', page: params.get('page') || 0 }, write)
+            : guestBoard(
+                tx,
+                staff,
+                await lockTenantWrite(tx, staff),
+                write ? raw : { page: params.get('page') },
+                write
+              ),
+        { timeout: 20000, ...(!write && { isolationLevel: 'RepeatableRead' }) }
+      );
+      return success(data, { headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } });
+    }
     const body = write ? mutation.parse(raw) : null;
     const result = await prisma.$transaction(async (tx) => {
       const modules = await lockTenantWrite(tx, staff);
@@ -178,7 +199,7 @@ async function handle(request, write) {
     if (result.shortage) return failure('Stock shortage', 409);
     return success(result, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
-    if(e?.quote)return failure('Confirm order',409,{quote:e.quote});
+    if (e?.quote) return failure('Confirm order', 409, { quote: e.quote });
     return e instanceof z.ZodError ? failure('Check inputs', 400) : handleApiError(e);
   }
 }

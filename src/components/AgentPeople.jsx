@@ -331,15 +331,23 @@ export function PeopleReport({ r, t }) {
     </section>
   );
 }
-export function PeopleDecision({ x, t, send, label }) {
+export function PeopleDecision({
+  x,
+  t,
+  send,
+  label,
+  words = peopleWords,
+  action = 'PEOPLE_REVIEW',
+  Evidence = Facts,
+}) {
   const open = x.state === 'OPEN';
   const correction = x.type === 'TIME_REVIEW';
   return (
     <article className={s.decision}>
       <strong>
-        {t(...peopleWords[x.type])} · {label(x.state)}
+        {t(...words[x.type])} · {label(x.state)}
       </strong>
-      <Facts row={x.detail} t={t} />
+      <Evidence row={x.detail} t={t} />
       {x.reviewer && (
         <p>
           {x.reviewer} · {x.decided}
@@ -354,7 +362,7 @@ export function PeopleDecision({ x, t, send, label }) {
               decision = e.nativeEvent.submitter.value;
             const { note, ...input } = f;
             send({
-              action: 'PEOPLE_REVIEW',
+              action,
               op: 'DECIDE',
               id: x.id,
               note,
@@ -383,7 +391,7 @@ export function PeopleDecision({ x, t, send, label }) {
           <button value="ACCEPTED" className={s.primary}>
             {['HR_CHECK', 'LEAVE_COVER', 'INTAKE_CHECK'].includes(x.type)
               ? t('Accept follow-up only', 'قبول المتابعة فقط')
-              : t(...peopleWords[x.type])}
+              : t(...words[x.type])}
           </button>
           <button formNoValidate value="MODIFIED">
             {t('Record revised plan only', 'تسجيل خطة معدلة فقط')}
@@ -399,7 +407,7 @@ export function PeopleDecision({ x, t, send, label }) {
         !x.closed &&
         !x.readOnly &&
         ['ACCEPTED', 'MODIFIED'].includes(x.state) && (
-          <button onClick={() => send({ action: 'PEOPLE_REVIEW', op: 'CLOSE', id: x.id })}>
+          <button onClick={() => send({ action, op: 'CLOSE', id: x.id })}>
             {t('Close follow-up', 'إغلاق المتابعة')}
           </button>
         )

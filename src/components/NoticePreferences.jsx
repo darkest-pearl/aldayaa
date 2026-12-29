@@ -1,4 +1,5 @@
 'use client';
+import GuestRequests from './GuestRequests';
 import { useState } from 'react';
 import { useLanguage } from './Language';
 export default function NoticePreferences({ slug }) {
@@ -72,6 +73,7 @@ export default function NoticePreferences({ slug }) {
         <button className="bg-emerald-900 text-white">{l('Save', 'حفظ')}</button>
       </form>
       <p role="status">{result}</p>
+      <GuestRequests slug={slug} t={l}/>
     </details>
   );
 }

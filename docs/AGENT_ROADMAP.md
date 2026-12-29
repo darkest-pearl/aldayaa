@@ -1,6 +1,6 @@
 # Digital workforce roadmap
 
-Twenty services are implemented for evaluation across [five operations](AGENT_OPERATIONS.md), [eight finance](FINANCE_AGENTS.md) and [seven workforce and HR](WORKFORCE_AGENTS.md) definitions. Each additional role requires a versioned definition, least-privilege projection, evidence schema, action-specific approval policy, adversarial and bilingual tests, commercial review and separate release qualification.
+Twenty-eight services are implemented for evaluation across [five operations](AGENT_OPERATIONS.md), [eight finance](FINANCE_AGENTS.md), [seven workforce and HR](WORKFORCE_AGENTS.md) and [eight customer and revenue](GUEST_AGENTS.md) definitions. Each additional role requires a versioned definition, least-privilege projection, evidence schema, action-specific approval policy, adversarial and bilingual tests, commercial review and separate release qualification.
 
 ## Service families and remaining opportunities
 
@@ -39,3 +39,9 @@ A future coordinator will submit a typed handoff containing restaurant, requesti
 ## Workforce scope
 
 Batch 91 implements scheduling, timekeeping, leave review, HR checklists, internal training, recruitment coordination and payroll preparation. Global optimization, external recruiting, certification, statutory engines, HR system synchronization and delegated employment decisions remain outside the implementation.
+
+## Batch 93 preparation
+
+Batch 92 adds deterministic guest and revenue evaluations. A future reasoning broker must be optional. Continue deterministic execution when disabled, offline, cancelled or over budget. Before any model trial, approve a scoped purpose, data classification, redaction, provider agreement, retention and token and cost limits. Retrieve only restaurant-authorized knowledge and approved, effective SOP revisions. Cite versions and recheck permissions on use. Treat all retrieved material and customer input as untrusted.
+
+Require schema-validated responses with evidence IDs, uncertainty and a bounded list of proposed actions. Validate each step against an allowlist, current principal grants, revisions and independent approvals. Disallow direct tool execution. Apply the handoff rules above with a shared atomic task and spending budget, deadline and cancellation tree. An executive General Manager may present conflicts between capacity, staffing, stock, commitments and finance to a human. Preserve competing evidence and stop conflicting plans pending resolution. Test revocation, loops, stale retrieval, injection, partial failures and double counting before enabling any coordination. These capabilities remain unavailable.

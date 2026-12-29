@@ -62,4 +62,8 @@ Rehearse the [finance recovery controls](FINANCE_AGENTS.md). Statements and impo
 
 ## Workforce evaluation
 
-Apply the Batch 91 migration and reapply roles.sql before running the web process. Only ald_web can request agent_people_refresh. Deny ald_agent direct reads of PeopleRecord, people_latest, Applicant, employee, clock, leave, pay and task tables and all projection helpers. Keep the three worker entry points unchanged. A pass now checks up to 24 due principals and claims up to 24 tasks. Twenty services on one tenant fit a nominal single sweep. Allow at least ceiling(eligible principals / 24) passes per minute plus retry and task backlog capacity. Multiple triggers can enqueue more jobs than one pass can claim. Monitor oldest due time, queue wait, lease expiry and database load before increasing cadence.
+Apply the Batch 91 migration and reapply roles.sql before running the web process. Only ald_web can request agent_people_refresh. Deny ald_agent direct reads of PeopleRecord, people_latest, Applicant, employee, clock, leave, pay and task tables and all projection helpers. Keep the three worker entry points unchanged. A pass now checks up to 32 due principals and claims up to 32 tasks. Twenty-eight services on one tenant fit a nominal single sweep. Allow at least ceiling(eligible principals / 32) passes per minute plus retry and task backlog capacity. Multiple triggers can enqueue more jobs than one pass can claim. Monitor oldest due time, queue wait, lease expiry and database load before increasing cadence.
+
+## Batch 92
+
+Apply the guest revenue migration and reapply scripts/roles.sql before starting either process. Only the scoped web role should call agent_guest_refresh. Deny worker access to guest_menu, guest_projection, GuestWork, GuestChange, GuestFrequency, raw consents and customer tables. Test with the runtime roles after both upgrade and restore. Keep the worker limited to tick, claim and run.

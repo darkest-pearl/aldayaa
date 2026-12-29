@@ -115,3 +115,7 @@ Each of the [eight finance evaluations](FINANCE_AGENTS.md) is licensed and activ
 ## Workforce services
 
 The seven [workforce services](WORKFORCE_AGENTS.md) require explicit, separate evaluation licenses and owner mandates. No package, pricing, agreement, paid grant or automatic enrollment changes. Measure demand coverage, blocked assignments, human decisions, outstanding evidence and turnaround before considering an offer. No savings or regulatory claims.
+
+## Customer and revenue evaluation
+
+Eight [v4 definitions](GUEST_AGENTS.md) extend the evaluation registry to 28. There are still 21 commercial modules. Keep existing prices, agreements, grants and subscriptions. No assignment, enrollment or paid allowance is automatic. An approved marketing budget is a planning limit only. A restaurant catering estimate has no SaaS quote, billing or settlement authority. Require separate commercial review before sale.

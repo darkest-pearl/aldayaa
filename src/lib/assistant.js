@@ -156,6 +156,7 @@ async function proposal(tx, id, q, policy, plan, original) {
   };
 }
 export async function assist(request, staff, raw) {
+  if (!staff && raw?.op === 'WAITER') return waiter(raw);
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(12000)]);
   const { restaurantSlug, ...data } = raw;
   const q = question.parse(data);
@@ -341,4 +342,42 @@ async function answer(tx, staff, modules, tool, q) {
               }
         );
   return { ...base, rows: rows.slice(0, 25) };
+}
+
+// A fixed menu choice reuses the assistant's catalog and tax projection. There
+// is no free-form interpretation, provider call, staff tool or checkout here.
+async function waiter(raw) {
+  const b = z
+    .strictObject({
+      op: z.literal('WAITER'),
+      restaurantSlug: z.string().min(1).max(160),
+      language: z.enum(['en', 'ar']),
+      budget: z.string().max(18).optional(),
+      currency: z.enum(currencies),
+      quantity: z.int().min(1).max(12),
+      preference: z.enum(['FEATURED', 'PRICE', 'DIETARY']),
+    })
+    .parse(raw);
+  const { id } = await prisma.restaurant.findUniqueOrThrow({
+    where: { slug: b.restaurantSlug },
+    select: { id: true },
+  });
+  return prisma.$transaction(async (tx) => {
+    await access(tx, id, null);
+    const [a] =
+      await tx.$queryRaw`SELECT i.id FROM "AgentInstance" i WHERE i."restaurantId"=${id} AND i.kind='DIGITAL_WAITER' AND i.version=4 AND (i.policy->>'level')::int>=3 AND agent_allowed(i.id)`;
+    const setting = await tx.assistantSetting.findUnique({ where: { restaurantId: id } });
+    if (!a || !setting?.policy.languages.includes(b.language)) throw blocked();
+    if (b.preference === 'DIETARY') return { tool: 'STAFF', items: [] };
+    const q = { message: '', currency: b.currency, budget: b.budget },
+      policy = { ...setting.policy, priority: b.preference };
+    const { choices } = await menu(tx, id, q, policy);
+    const plan = {
+      tool: 'CART',
+      items: choices.slice(0, 3).map((d) => ({ id: d.id, quantity: b.quantity, note: 'NONE' })),
+    };
+    const result = await proposal(tx, id, q, policy, plan, choices);
+    if (!(await tx.$queryRaw`SELECT agent_allowed(${a.id}) ok`)[0].ok) throw blocked();
+    return result;
+  });
 }
