@@ -4,7 +4,12 @@ import { useState, useEffect } from 'react';
 import { currencies, displayMinor } from '../lib/money';
 import s from './AgentCenter.module.css';
 
+import { Mandate, FinanceReport, FinanceQueue, financeRoles, financeWords } from './AgentFinance';
+export function Department({ slug }) {
+  return <FinanceQueue slug={slug} Decision={Decision} />;
+}
 const roles = {
+  ...financeRoles,
   EXECUTIVE: [
     'Executive briefing',
     'الموجز التنفيذي',
@@ -42,6 +47,7 @@ const roles = {
   ],
 };
 const words = {
+  ...financeWords,
   VERIFY: ['Verify the physical count', 'تحقق من الجرد الفعلي'],
   DRAFT: ['Review replenishment', 'راجع طلب التوريد'],
   FOLLOW: ['Follow up internally', 'تابع داخلياً'],
@@ -89,6 +95,13 @@ function Usage({ m = {}, t }) {
     <details>
       <summary>{t('Measured outcomes · UTC month', 'النتائج المقاسة · الشهر بالتوقيت العالمي')}</summary>
       <Stats metrics={m} t={t} />
+      <p>
+        {t(
+          'Findings · duplicates prevented · mean queue ms',
+          'الملاحظات · منع التكرار · متوسط الانتظار بالمللي ثانية'
+        )}{' '}
+        {m.findings ?? '—'} · {m.suppressed ?? '—'} · {m.waitMs ?? '—'}
+      </p>
       <p>
         {t('Interventions · Accepted / modified / rejected', 'تدخلات · مقبولة / معدلة / مرفوضة')}{' '}
         {m.interventions || 0} · {m.accepted || 0} / {m.modified || 0} / {m.rejected || 0}
@@ -218,6 +231,19 @@ function Settings({ a, data, send, t, label }) {
               delay: +(f.delay || 15),
               target: +(f.target || 0),
               peak: f.peak || '12:00',
+              ...(a.version === 2
+                ? {
+                    finance: {
+                      scope: f.scope,
+                      currency: f.currency,
+                      periodId: f.periodId,
+                      targetMinor: f.targetMinor || null,
+                      deadline: f.deadline || null,
+                      staff: !!f.staff,
+                      brief: !!f.brief,
+                    },
+                  }
+                : {}),
               offers,
             },
           });
@@ -260,6 +286,7 @@ function Settings({ a, data, send, t, label }) {
           {t('Reviewer instructions · human reference only', 'تعليمات للمراجع البشري فقط')}
           <textarea maxLength={360} name="instructions" defaultValue={p.instructions} />
         </label>
+        {a.version === 2 && <Mandate {...{ a, t, data }} />}
         {a.kind === 'PROCUREMENT' && <Terms {...{ t, data, offers, set }} />}
         <p>
           {t(
@@ -287,6 +314,7 @@ function Settings({ a, data, send, t, label }) {
 }
 
 function Report({ r, t, label, slug }) {
+  if (r.definition === 2) return <FinanceReport {...{ r, t, slug }} />;
   const link = (k) => '/r/' + slug + '/admin/' + roles[k][4];
   return (
     <div className={s.report}>
@@ -307,6 +335,18 @@ function Report({ r, t, label, slug }) {
             {r.decisions} {t('pending decisions', 'قرارات معلقة')} · {r.missing}{' '}
             {t('departments without current evidence', 'أقسام بلا أدلة حديثة')}
           </p>
+          {!!r.finance?.length && (
+            <section>
+              <h3>{t('Finance department', 'قسم المالية')}</h3>
+              {r.finance.map((x) => (
+                <p key={x.id}>
+                  <a href={link(x.kind)}>{label(x.kind)}</a> · {x.currency} {x.from} – {x.to} · {label(x.severity)}{' '}
+                  · {x.issues} {t('findings', 'ملاحظات')} · {x.unposted} {t('unposted', 'غير مرحل')} · {x.decisions}{' '}
+                  {t('pending', 'معلق')} · v{x.revision} · {x.finished} · #{x.id.slice(0, 8)}
+                </p>
+              ))}
+            </section>
+          )}
           {r.supplyConflict && (
             <p>
               {t(
@@ -433,7 +473,17 @@ function Decision({ x, t, label, send }) {
         {label(x.type)} · {label(x.state)}
       </strong>{' '}
       {x.detail?.name} {x.detail?.gap} {x.detail?.unit} {x.detail?.supplier} {x.note}
-      {x.state === 'OPEN' ? (
+      {x.detail?.action && (
+        <p>
+          {label(x.detail.reason)} · <bdi>{x.detail.id}</bdi> {x.detail.amount} {x.detail.candidate}
+        </p>
+      )}
+      {x.reviewer && (
+        <p>
+          {t('Reviewed by', 'المراجع')} <bdi>{x.reviewer}</bdi> · {x.decided}
+        </p>
+      )}
+      {x.readOnly ? null : x.state === 'OPEN' ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -454,13 +504,16 @@ function Decision({ x, t, label, send }) {
           {x.detail && (
             <>
               <button value="ACCEPTED">
-                {x.type === 'DRAFT'
-                  ? t('Create purchase draft', 'إنشاء مسودة شراء')
-                  : t('Accept follow-up', 'قبول المتابعة')}
+                {['MATCH', 'JOURNAL'].includes(x.type)
+                  ? label(x.type)
+                  : x.type === 'DRAFT'
+                    ? t('Create purchase draft', 'إنشاء مسودة شراء')
+                    : t('Accept follow-up', 'قبول المتابعة')}
               </button>
               <button value="MODIFIED">{t('Record revised plan only', 'تسجيل خطة معدلة فقط')}</button>
             </>
           )}
+          {x.detail?.action && <button value="OBSOLETE">{t('Mark obsolete', 'تسجيل كغير صالح')}</button>}
           <button value="REJECTED">{t('Reject', 'رفض')}</button>
         </form>
       ) : (
@@ -499,15 +552,21 @@ function Owner({ data, t, label, send, slug, view, setView }) {
       </p>
       <div className={s.layout}>
         <div className={s.rail}>
-          {data.definitions.map((d) => {
-            const i = data.instances.find((x) => x.kind === d.kind);
-            return (
-              <button key={d.kind} aria-pressed={selected === d.kind} onClick={() => select(d.kind)}>
-                <span data-on={!!i?.allowed} />
-                {label(d.kind)}
-              </button>
-            );
-          })}
+          {data.definitions
+            .slice()
+            .sort((x, y) => x.version - y.version)
+            .map((d, index) => {
+              const i = data.instances.find((x) => x.kind === d.kind);
+              return (
+                <div key={d.kind}>
+                  {index === 5 && <h3>{t('Finance department', 'قسم المالية')}</h3>}
+                  <button aria-pressed={selected === d.kind} onClick={() => select(d.kind)}>
+                    <span data-on={!!i?.allowed} />
+                    {label(d.kind)}
+                  </button>
+                </div>
+              );
+            })}
         </div>
         <section className={s.surface}>
           <h2>{role[lang]}</h2>

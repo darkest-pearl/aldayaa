@@ -1,3 +1,4 @@
+import { versionFor, mandate, canReadFinance, canResolve, resolveFinance } from './agent-finance';
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import { currencies } from './money';
@@ -32,6 +33,7 @@ const offer = z.strictObject({
 });
 const policy = z.strictObject({
   level,
+  finance: mandate.optional(),
   zone,
   daily: clock.nullable(),
   events: z.boolean(),
@@ -49,7 +51,7 @@ const owner = z.discriminatedUnion('op', [
   z.strictObject({
     op: z.literal('DECIDE'),
     id,
-    decision: z.enum(['ACCEPTED', 'MODIFIED', 'REJECTED']),
+    decision: z.enum(['ACCEPTED', 'MODIFIED', 'REJECTED', 'OBSOLETE']),
     note: z.string().trim().max(240),
   }),
   z.strictObject({ op: z.literal('CLOSE'), id }),
@@ -99,7 +101,9 @@ export async function configure(tx, actor, body) {
       conflict();
     return audit(tx, scope, actor, b.op, b.revision + 1, change);
   }
-  await tx.agentDefinition.findUniqueOrThrow({ where: { kind_version: { kind: b.kind, version: 1 } } });
+  await tx.agentDefinition.findUniqueOrThrow({
+    where: { kind_version: { kind: b.kind, version: versionFor(b.kind) } },
+  });
   const data = {
     licensed: b.licensed,
     quota: b.quota,
@@ -113,7 +117,14 @@ export async function configure(tx, actor, body) {
         data,
       })
     : await tx.agentInstance.create({
-        data: { ...data, restaurantId: scope, kind: b.kind, version: 1, policy: {}, nextTick: new Date() },
+        data: {
+          ...data,
+          restaurantId: scope,
+          kind: b.kind,
+          version: versionFor(b.kind),
+          policy: {},
+          nextTick: new Date(),
+        },
       });
   return audit(tx, scope, actor, b.op, row.revision, data, row.id);
 }
@@ -122,6 +133,19 @@ async function permitted(tx, p) {
   return (await tx.$queryRaw`SELECT agent_allowed(${p}) ok`)[0].ok;
 }
 async function validateTerms(tx, r, a, p) {
+  if (a.version !== versionFor(a.kind)) throw blocked();
+  if (a.version === 2) {
+    if (
+      p.finance?.scope !== a.kind ||
+      (p.finance.deadline && a.kind !== 'TAX_ASSISTANT') ||
+      (p.finance.targetMinor && a.kind !== 'CONTROLLER')
+    )
+      throw blocked();
+    await tx.bookPeriod.findFirstOrThrow({
+      where: { restaurantId: r, id: p.finance.periodId },
+      select: { id: true },
+    });
+  } else if (p.finance) throw blocked();
   if (p.level > a.ceiling || !a.licensed || (p.offers.length && a.kind !== 'PROCUREMENT')) throw blocked();
   if (!(await tx.$queryRaw`SELECT 1 FROM pg_timezone_names WHERE name=${p.zone}`).length) conflict();
   const seen = new Set();
@@ -142,7 +166,7 @@ async function validateTerms(tx, r, a, p) {
 async function visible(tx, t, allowed) {
   if (!allowed.has(t.principal)) return false;
   if (t.output?.source === 'EXECUTIVE') {
-    for (const ref of t.output.rows) {
+    for (const ref of [...t.output.rows, ...(t.output.finance || [])]) {
       const [source] =
         await tx.$queryRaw`SELECT principal FROM "AgentTask" q WHERE q.id=${ref.id} AND "restaurantId"=${t.restaurantId} AND agent_current(q)`;
       if (!allowed.has(source?.principal)) return false;
@@ -152,6 +176,16 @@ async function visible(tx, t, allowed) {
 }
 async function decide(tx, staff, modules, b, allowed) {
   const { restaurantId: r } = staff;
+  const proposal = await tx.agentAction.findFirst({ where: { id: b.id, restaurantId: r, state: 'OPEN' } });
+  if (!proposal) conflict();
+  const source = await tx.agentTask.findFirstOrThrow({ where: { id: proposal.taskId, restaurantId: r } });
+  const principal = await tx.agentInstance.findFirstOrThrow({ where: { id: source.principal, restaurantId: r } });
+  const finance = principal.version === 2;
+  if (finance) {
+    if (!allowed.has(principal.id) || !canResolve(staff, modules, principal, proposal.type)) throw blocked();
+    await tx.$queryRaw`SELECT 1 AS held FROM pg_advisory_xact_lock(hashtextextended(${'book:' + r},0))`;
+  } else if (staff.role !== 'OWNER' || !['DRAFT', 'FOLLOW', 'VERIFY', 'BRIEF', 'COVER'].includes(proposal.type))
+    throw blocked();
   // Win the decision with a guarded Prisma write. Losing transactions return
   // a conflict. Any stale evidence or failed draft rolls the decision back.
   const result = await tx.agentAction.updateMany({
@@ -160,11 +194,20 @@ async function decide(tx, staff, modules, b, allowed) {
   });
   if (!result.count) conflict();
   const action = await tx.agentAction.findUniqueOrThrow({ where: { id: b.id, restaurantId: r } });
-  if (b.decision !== 'REJECTED') {
+  if (b.decision === 'MODIFIED' && !b.note) conflict();
+  if (finance) {
+    if (!['REJECTED', 'OBSOLETE'].includes(b.decision) || staff.role !== 'OWNER') {
+      const [live] =
+        await tx.$queryRaw`SELECT id FROM "AgentTask" q WHERE id=${action.taskId} AND "restaurantId"=${r} AND agent_current(q) AND finished>now()-interval '24 hours'`;
+      if (!live) conflict();
+    }
+    return resolveFinance(tx, staff, modules, b, action, source, principal, conflict);
+  }
+  if (!['REJECTED', 'OBSOLETE'].includes(b.decision)) {
     const [task] =
       await tx.$queryRaw`SELECT "restaurantId",principal,output FROM "AgentTask" q WHERE id=${action.taskId} AND "restaurantId"=${r} AND agent_current(q) AND finished>now()-interval '24 hours'`;
     if (!task || !(await visible(tx, task, allowed)) || !(await permitted(tx, task.principal))) conflict();
-    if (b.decision === 'MODIFIED' && !b.note) conflict();
+
     if (action.type === 'DRAFT' && b.decision === 'ACCEPTED') {
       const d = action.detail;
       if (!d.preferred) conflict();
@@ -206,6 +249,11 @@ export async function workforce(tx, staff, body, page, filter) {
   const r = staff.restaurantId,
     b = body === null ? null : owner.parse(body);
   if (b?.op === 'CANCEL' || b?.op === 'CLOSE') {
+    if (b.op === 'CLOSE') {
+      const [row] =
+        await tx.$queryRaw`SELECT j.principal,agent_current(j) AS valid FROM "AgentAction" z JOIN "AgentTask" j ON j."restaurantId"=z."restaurantId" AND j.id=z."taskId" WHERE z.id=${b.id} AND z."restaurantId"=${r}`;
+      if (!row?.valid || !(await permitted(tx, row.principal))) conflict();
+    }
     const result =
       b.op === 'CANCEL'
         ? await tx.agentTask.updateMany({
@@ -219,9 +267,13 @@ export async function workforce(tx, staff, body, page, filter) {
     if (!result.count) conflict();
     return audit(tx, r, staff.id, b.op, 0, { id: b.id });
   }
-  const definitions = await tx.agentDefinition.findMany({ where: { version: 1 }, orderBy: { kind: 'asc' } });
+  const definitions = await tx.agentDefinition.findMany({
+    where: { version: { in: [1, 2] } },
+    orderBy: { kind: 'asc' },
+  });
   const instances = await tx.agentInstance.findMany({ where: { restaurantId: r } });
-  const entitled = (x) => definitions.find((d) => d.kind === x.kind)?.requires.every((k) => modules.has(k));
+  const entitled = (x) =>
+    definitions.find((d) => d.kind === x.kind && d.version === x.version)?.requires.every((k) => modules.has(k));
   if (b && b.op !== 'DECIDE') {
     const a = instances.find((i) => i.id === b.id && i.revision === b.revision);
     if (!a) conflict();
@@ -253,7 +305,7 @@ export async function workforce(tx, staff, body, page, filter) {
 async function metrics(tx, ids) {
   if (!ids.length) return [];
   return tx.$queryRaw`WITH jobs AS (
- SELECT id,principal,state,attempts,latency,coalesce((output->>'issues')::int,0) issues FROM "AgentTask"
+ SELECT id,principal,state,attempts,latency,(output->>'queueMs')::numeric wait_ms,(output->>'suppressed')::int suppressed,coalesce((output->>'issues')::int,0) issues FROM "AgentTask"
  WHERE "restaurantId"=ANY(${ids}::text[]) AND "createdAt">=date_trunc('month',now(),'UTC')
  ), reviews AS (
  SELECT principal,count(distinct j.id)::int interventions,count(*) FILTER(WHERE a.state='OPEN')::int pending,
@@ -261,7 +313,7 @@ async function metrics(tx, ids) {
  count(*) FILTER(WHERE a.state='REJECTED')::int rejected,round(avg(extract(epoch FROM decided-a."createdAt")))::int turnaround
  FROM jobs j JOIN "AgentAction" a ON a."taskId"=j.id WHERE a.type<>'NOTICE' GROUP BY principal
  )
- SELECT * FROM (SELECT principal,count(*)::int used,count(*) FILTER(WHERE state='DONE')::int done,
+ SELECT * FROM (SELECT principal,count(*)::int used,round(avg(wait_ms))::text AS "waitMs",sum(suppressed)::int suppressed,sum(issues)::int findings,count(*) FILTER(WHERE state='DONE')::int done,
  count(*) FILTER(WHERE state='FAILED')::int failed,count(*) FILTER(WHERE state IN ('QUEUED','RUNNING'))::int waiting,
  sum(greatest(0,attempts-1))::int retries,round(avg(latency))::int latency,
  greatest(0,count(*) FILTER(WHERE issues>0)-1)::int recurrences FROM jobs GROUP BY principal) totals LEFT JOIN reviews USING(principal)`;
@@ -280,7 +332,7 @@ export async function monitor(tx, page) {
     definitions: await tx.agentDefinition.findMany({ orderBy: { kind: 'asc' } }),
     controls: await tx.agentControl.findMany({ where: { scope: { in: ['*', ...ids] } } }),
     instances: await tx.agentInstance.findMany({ where: { restaurantId: { in: ids } }, omit: { policy: true } }),
-    metrics: await metrics(tx, ids),
+    metrics: (await metrics(tx, ids)).map((m) => ({ ...m, findings: undefined, recurrences: undefined })),
     audit: await tx.agentAudit.findMany({
       where: { scope: { in: ['*', ...ids] } },
       select: { ...auditFields, scope: true, actor: true },
@@ -307,8 +359,8 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
   });
   const actions = await tx.agentAction.findMany({
     where: filter === 'open' ? { ...where, state: 'OPEN' } : { ...where, taskId: { in: history.map((t) => t.id) } },
-    omit: { reviewer: true },
-    take: filter === 'open' ? 20 : 120,
+
+    take: filter === 'open' ? 20 : 220,
     skip: filter === 'open' ? page * 20 : 0,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
@@ -331,9 +383,19 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
     if (!current.has(x.taskId)) {
       x.detail = null;
       x.note = null;
+      x.reviewer = null;
+      x.readOnly = true;
     }
   const visibleIds = instances.filter((x) => x.licensed && entitled(x)).map((x) => x.id);
   return {
+    periods: instances.some((x) => x.version === 2 && x.licensed && entitled(x))
+      ? await tx.bookPeriod.findMany({
+          where,
+          select: { id: true, fromDay: true, thruDay: true, state: true, adjustment: true },
+          orderBy: { thruDay: 'desc' },
+          take: 100,
+        })
+      : [],
     definitions,
     instances: instances.map((x) => ({
       ...x,
@@ -344,7 +406,9 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
     jobs: filter === 'open' ? jobs.filter((j) => actions.some((x) => x.taskId === j.id)) : jobs,
     actions,
     controls: await tx.agentControl.findMany({ where: { scope: { in: ['*', r] } } }),
-    metrics: await metrics(tx, [r]),
+    metrics: (await metrics(tx, [r])).map((m) =>
+      allowed.has(m.principal) ? m : { ...m, findings: undefined, recurrences: undefined }
+    ),
     audit: await tx.agentAudit.findMany({
       where: { scope: r, operation: 'POLICY', principal: { in: visibleIds } },
       select: { ...auditFields, snapshot: true },
@@ -368,4 +432,63 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
         })
       : [],
   };
+}
+
+// Finance staff see only current, explicitly shared financial evidence.
+// No mandate text, key material or operational history crosses this boundary.
+export async function financeDesk(tx, staff, raw, write) {
+  const modules = await lockTenantWrite(tx, staff),
+    r = staff.restaurantId;
+  const principals = await tx.agentInstance.findMany({
+    where: { restaurantId: r, version: 2, active: true, licensed: true },
+  });
+  const allowed = new Set();
+  for (const a of principals) {
+    if (canReadFinance(staff, modules, a) && (await permitted(tx, a.id))) allowed.add(a.id);
+  }
+  if (write) {
+    const { action, ...body } = raw;
+    if (action !== 'AGENT_REVIEW' || !['DECIDE', 'CLOSE'].includes(body.op)) throw blocked();
+    const input = owner.parse(body);
+    const [target] = await tx.$queryRaw`SELECT j.principal,z.type FROM "AgentAction" z
+      JOIN "AgentTask" j ON j.id=z."taskId" AND j."restaurantId"=z."restaurantId"
+      WHERE z.id=${input.id} AND z."restaurantId"=${r} AND j.state='DONE' AND agent_current(j)`;
+    const principal = principals.find((i) => i.id === target?.principal);
+    if (!target || !allowed.has(target.principal) || !canResolve(staff, modules, principal, target.type))
+      throw blocked();
+    if (input.op === 'CLOSE') {
+      const updated = await tx.agentAction.updateMany({
+        where: { id: input.id, restaurantId: r, state: { in: ['ACCEPTED', 'MODIFIED'] }, closed: null },
+        data: { closed: new Date() },
+      });
+      if (!updated.count) conflict();
+      return audit(tx, r, staff.id, 'CLOSE', principal.revision, { id: input.id }, principal.id);
+    }
+    return decide(tx, staff, modules, input, allowed);
+  }
+  const { page } = z
+    .strictObject({ view: z.literal('AGENTS'), page: z.coerce.number().int().min(0).max(5000).default(0) })
+    .parse(raw);
+  if (!allowed.size) return { jobs: [], actions: [] };
+  const jobs = await tx.$queryRaw`SELECT j.id,j.principal,j.finished,j.output,j.revision FROM "AgentTask" j
+ WHERE j."restaurantId"=${r} AND j.principal=ANY(${[...allowed]}::text[]) AND j.state='DONE' AND agent_current(j)
+ ORDER BY j.finished DESC,j.id DESC LIMIT 20 OFFSET ${page * 20}`;
+  const actions = await tx.agentAction.findMany({
+    where: { restaurantId: r, taskId: { in: jobs.map((x) => x.id) }, type: { not: 'NOTICE' } },
+    select: {
+      id: true,
+      taskId: true,
+      type: true,
+      state: true,
+      reviewer: true,
+      decided: true,
+      closed: true,
+      detail: true,
+    },
+  });
+  for (const x of actions) {
+    const a = principals.find((y) => y.id === jobs.find((j) => j.id === x.taskId).principal);
+    x.readOnly = !canResolve(staff, modules, a, x.type);
+  }
+  return { jobs, actions };
 }
