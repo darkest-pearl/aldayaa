@@ -116,7 +116,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/r/[restaurantSlug]/admin/staff` | OWNER, MANAGER, SUPPORT | WEBSITE | - |
 | `/r/[restaurantSlug]/admin/suppliers` | OWNER, MANAGER, SUPPORT, scoped OPERATOR | SUPPLIER_REQUESTS | - |
 | `/r/[restaurantSlug]/admin/tables` | OWNER, MANAGER, SUPPORT | TABLE_QR_ORDERING | - |
-| `/r/[restaurantSlug]/admin/workforce` | Active OWNER, MANAGER, scoped OPERATOR | Workforce permission, employee scope and active modules (WORKFORCE.md) | - |
+| `/r/[restaurantSlug]/admin/workforce` | Active OWNER, MANAGER, scoped OPERATOR | Workforce permission, employee scope, active modules and explicit sharing for staff agent reviews (WORKFORCE.md, WORKFORCE_AGENTS.md) | - |
 
 ## API (173)
 
@@ -291,7 +291,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/restaurant-admin/tables/[id]` | DELETE · OWNER, MANAGER | TABLE_QR_ORDERING | - |
 | `/api/restaurant-admin/tables` | GET · OWNER, MANAGER, SUPPORT | TABLE_QR_ORDERING | - |
 | `/api/restaurant-admin/tables` | POST · OWNER, MANAGER | TABLE_QR_ORDERING | - |
-| `/api/restaurant-admin/workforce` | POST · Active manager, owner or OPERATOR with section permission and effective modules | Workforce permission, employee scope and active modules (WORKFORCE.md) | - |
-| `/api/restaurant-admin/workforce` | GET · Active manager, owner or OPERATOR with section permission and effective modules | Workforce permission, employee scope and active modules (WORKFORCE.md) | - |
+| `/api/restaurant-admin/workforce` | POST · Active manager, owner or OPERATOR with section permission and effective modules | Workforce permission, employee scope, active modules and explicit sharing for staff agent reviews (WORKFORCE.md, WORKFORCE_AGENTS.md) | - |
+| `/api/restaurant-admin/workforce` | GET · Active manager, owner or OPERATOR with section permission and effective modules | Workforce permission, employee scope, active modules and explicit sharing for staff agent reviews (WORKFORCE.md, WORKFORCE_AGENTS.md) | - |
 | `/api/security` | POST · Public request or scoped recovery credential plus existing MFA where enrolled | Recovery and enrollment | Limit recovery |
 | `/api/settings` | GET · Public | WEBSITE | - |

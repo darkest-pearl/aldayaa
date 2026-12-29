@@ -1,10 +1,10 @@
 # Digital workforce roadmap
 
-The five original scoped workflows in [Agent operations](AGENT_OPERATIONS.md) are implemented. Each additional role requires a versioned definition, least-privilege projection, evidence schema, action-specific approval policy, adversarial and bilingual tests, commercial review and separate release qualification.
+Twenty services are implemented for evaluation across [five operations](AGENT_OPERATIONS.md), [eight finance](FINANCE_AGENTS.md) and [seven workforce and HR](WORKFORCE_AGENTS.md) definitions. Each additional role requires a versioned definition, least-privilege projection, evidence schema, action-specific approval policy, adversarial and bilingual tests, commercial review and separate release qualification.
 
-## Candidate departments
+## Service families and remaining opportunities
 
-| Service family | Proposed responsibility and evidence | Boundary for first evaluation |
+| Service family | Responsibility and evidence | Boundary for first evaluation |
 | --- | --- | --- |
 | General manager and business intelligence | Resolve conflicts across signed department summaries and explain trends against reconciled periods | Preserve source IDs, currency and time windows. Never add overlapping estimates |
 | Accounting, bookkeeping and financial control | Classify source events and flag missing balanced entries or closed periods | Independent reviewer posts or reverses entries |
@@ -35,3 +35,7 @@ A future coordinator will submit a typed handoff containing restaurant, requesti
 ## Finance department progress
 
 [Batch 90](FINANCE_AGENTS.md) implements scoped monitoring, proposal preparation and bounded human conversion for the finance families above. The remaining roadmap includes independent bank integrations, generic credit terms and invoicing, department budget approval, programmable cutover policies and specialist-reviewed jurisdiction packs. Broader delegated execution remains disabled.
+
+## Workforce scope
+
+Batch 91 implements scheduling, timekeeping, leave review, HR checklists, internal training, recruitment coordination and payroll preparation. Global optimization, external recruiting, certification, statutory engines, HR system synchronization and delegated employment decisions remain outside the implementation.

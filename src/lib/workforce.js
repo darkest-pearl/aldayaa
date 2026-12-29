@@ -1,3 +1,4 @@
+import { peopleWrite, peopleRead } from './people-records';
 import { z } from 'zod';
 import { blocked, workforceAccess } from './module-policy';
 import { lockTenantWrite } from './tenant-write';
@@ -152,6 +153,11 @@ export async function workforce(tx, staff, raw, write) {
   const audit = (kind, subject, details = {}) =>
     tx.workforceEvent.create({ data: { ...base, kind, subject, details: JSON.parse(JSON.stringify(details)) } });
   const ctx = { tx, restaurantId, actorId, base, modules, now, today, zone, has, only, fresh, audit, owner };
+  if (write && raw?.action === 'PEOPLE') {
+    const { action, ...args } = raw;
+    return peopleWrite(ctx, args);
+  }
+  if (!write && raw?.view === 'PEOPLE') return peopleRead(ctx, raw);
   if (!write) {
     const q = query.parse(raw);
     q.month ??= today.slice(0, 7);

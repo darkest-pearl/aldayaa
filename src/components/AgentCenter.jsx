@@ -4,11 +4,13 @@ import { useState, useEffect } from 'react';
 import { currencies, displayMinor } from '../lib/money';
 import s from './AgentCenter.module.css';
 
+import { peopleRoles, peopleWords, PeopleMandate, PeopleReport, PeopleDecision, terms } from './AgentPeople';
 import { Mandate, FinanceReport, FinanceQueue, financeRoles, financeWords } from './AgentFinance';
 export function Department({ slug }) {
   return <FinanceQueue slug={slug} Decision={Decision} />;
 }
 const roles = {
+  ...peopleRoles,
   ...financeRoles,
   EXECUTIVE: [
     'Executive briefing',
@@ -47,6 +49,7 @@ const roles = {
   ],
 };
 const words = {
+  ...peopleWords,
   ...financeWords,
   VERIFY: ['Verify the physical count', 'تحقق من الجرد الفعلي'],
   DRAFT: ['Review replenishment', 'راجع طلب التوريد'],
@@ -231,6 +234,7 @@ function Settings({ a, data, send, t, label }) {
               delay: +(f.delay || 15),
               target: +(f.target || 0),
               peak: f.peak || '12:00',
+              ...(a.version === 3 ? { people: terms(f, a) } : {}),
               ...(a.version === 2
                 ? {
                     finance: {
@@ -286,6 +290,7 @@ function Settings({ a, data, send, t, label }) {
           {t('Reviewer instructions · human reference only', 'تعليمات للمراجع البشري فقط')}
           <textarea maxLength={360} name="instructions" defaultValue={p.instructions} />
         </label>
+        {a.version === 3 && <PeopleMandate {...{ a, t }} />}
         {a.version === 2 && <Mandate {...{ a, t, data }} />}
         {a.kind === 'PROCUREMENT' && <Terms {...{ t, data, offers, set }} />}
         <p>
@@ -314,6 +319,7 @@ function Settings({ a, data, send, t, label }) {
 }
 
 function Report({ r, t, label, slug }) {
+  if (r.definition === 3) return <PeopleReport {...{ r, t }} />;
   if (r.definition === 2) return <FinanceReport {...{ r, t, slug }} />;
   const link = (k) => '/r/' + slug + '/admin/' + roles[k][4];
   return (
@@ -335,6 +341,13 @@ function Report({ r, t, label, slug }) {
             {r.decisions} {t('pending decisions', 'قرارات معلقة')} · {r.missing}{' '}
             {t('departments without current evidence', 'أقسام بلا أدلة حديثة')}
           </p>
+          {r.people?.map((x) => (
+            <p key={x.id}>
+              {label(x.kind)} · {x.kind === 'SCHEDULER' ? x.week : x.month} · {t('Findings', 'ملاحظات')} {x.issues}{' '}
+              · {t('Reviews', 'مراجعات')} {x.decisions} {x.gaps != null && t('Uncovered ', 'بلا تغطية ') + x.gaps}{' '}
+              {x.ready != null && (x.ready ? t('Ready', 'جاهز') : t('Check readiness', 'راجع الجاهزية'))}
+            </p>
+          ))}
           {!!r.finance?.length && (
             <section>
               <h3>{t('Finance department', 'قسم المالية')}</h3>
@@ -467,6 +480,7 @@ function Report({ r, t, label, slug }) {
   );
 }
 function Decision({ x, t, label, send }) {
+  if (Object.hasOwn(peopleWords, x.type)) return <PeopleDecision {...{ x, t, label, send }} />;
   return (
     <div className={s.decision}>
       <strong>
@@ -555,11 +569,16 @@ function Owner({ data, t, label, send, slug, view, setView }) {
           {data.definitions
             .slice()
             .sort((x, y) => x.version - y.version)
-            .map((d, index) => {
+            .map((d, index, list) => {
               const i = data.instances.find((x) => x.kind === d.kind);
               return (
                 <div key={d.kind}>
-                  {index === 5 && <h3>{t('Finance department', 'قسم المالية')}</h3>}
+                  {d.version === 3 && list[index - 1]?.version !== 3 && (
+                    <h3>{t('Workforce department', 'قسم القوى العاملة')}</h3>
+                  )}
+                  {d.version === 2 && list[index - 1]?.version !== 2 && (
+                    <h3>{t('Finance department', 'قسم المالية')}</h3>
+                  )}
                   <button aria-pressed={selected === d.kind} onClick={() => select(d.kind)}>
                     <span data-on={!!i?.allowed} />
                     {label(d.kind)}

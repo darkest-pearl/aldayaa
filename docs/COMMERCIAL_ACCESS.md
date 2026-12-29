@@ -111,3 +111,7 @@ The [agent center](AGENT_OPERATIONS.md) uses explicit evaluation licenses outsid
 ## Batch 90 financial services
 
 Each of the [eight finance evaluations](FINANCE_AGENTS.md) is licensed and activated separately. The existing grants, package prices and agreements remain authoritative. No platform permission authorizes report access, staff assignment or financial decisions. No evaluation changes billing or starts a subscription.
+
+## Workforce services
+
+The seven [workforce services](WORKFORCE_AGENTS.md) require explicit, separate evaluation licenses and owner mandates. No package, pricing, agreement, paid grant or automatic enrollment changes. Measure demand coverage, blocked assignments, human decisions, outstanding evidence and turnaround before considering an offer. No savings or regulatory claims.

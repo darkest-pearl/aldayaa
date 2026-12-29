@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireRestaurantStaffAccess } from '../../../../../lib/restaurant-staff-access';
 import { workforceAccess } from '../../../../../lib/module-policy';
 import TenantAdminNav from '../TenantAdminNav';
+import PeopleDesk from '../../../../../components/AgentPeople';
 import Board from './Board';
 export default async function Workforce({ params }) {
   const { restaurantSlug } = await params;
@@ -18,6 +19,7 @@ export default async function Workforce({ params }) {
       <div className="print:hidden">
         <TenantAdminNav staff={staff} restaurantSlug={restaurantSlug} active="workforce" />
       </div>
+      <div className="print:hidden"><PeopleDesk slug={restaurantSlug}/></div>
       <Board
         slug={restaurantSlug}
         sections={sections}
