@@ -1,4 +1,6 @@
 'use client';
+import Management, { Control } from './Management';
+import GuideLibrary from './GuideLibrary';
 import { useLanguage } from './Language';
 import { useState, useEffect } from 'react';
 import { currencies, displayMinor } from '../lib/money';
@@ -18,6 +20,13 @@ export function Department({ slug }) {
   return <FinanceQueue slug={slug} Decision={Decision} />;
 }
 const roles = {
+  GENERAL_MANAGER: [
+    'General Manager',
+    'المدير العام',
+    'Coordinate read-only departmental reviews and resolve conflicting evidence.',
+    'نسق مراجعات الأقسام للقراءة فقط وراجع تعارض الأدلة.',
+    'agents',
+  ],
   ...guestRoles,
   ...peopleRoles,
   ...financeRoles,
@@ -58,6 +67,7 @@ const roles = {
   ],
 };
 const words = {
+  5: ['Coordinate', 'تنسيق'],
   ...guestWords,
   ...peopleWords,
   ...financeWords,
@@ -630,7 +640,10 @@ function Owner({ data, t, label, send, slug, view, setView }) {
         <section className={s.surface}>
           <h2>{role[lang]}</h2>
           <p>{role[lang + 2]}</p>
-          <a href={'/r/' + slug + '/admin/' + role[4]}>{t('Open manual workflow', 'فتح المسار اليدوي')}</a>
+          {selected !== 'GENERAL_MANAGER' && (
+            <a href={'/r/' + slug + '/admin/' + role[4]}>{t('Open manual workflow', 'فتح المسار اليدوي')}</a>
+          )}
+          {selected === 'GENERAL_MANAGER' && <GuideLibrary {...{ slug, label }} />}
           {!a?.licensed ? (
             <p>{t('Requires separate service access.', 'يتطلب تفعيل الخدمة بشكل مستقل.')}</p>
           ) : (
@@ -649,7 +662,7 @@ function Owner({ data, t, label, send, slug, view, setView }) {
                   {a.policy.events && label('EVENT')} · {a.policy.instructions}
                 </p>
               )}
-              {a.allowed && (
+              {a.allowed && a.version !== 5 && (
                 <button
                   className={s.primary}
                   onClick={() => send({ op: 'RUN', id: a.id, revision: a.revision, key: crypto.randomUUID() })}
@@ -662,7 +675,12 @@ function Owner({ data, t, label, send, slug, view, setView }) {
                   {t('Pause', 'إيقاف مؤقت')}
                 </button>
               )}
-              {a.entitled && <Settings key={a.id + a.revision} {...{ a, data, send, label, t }} />}
+              {a.version === 5 && a.entitled && (
+                <Management key={a.id} {...{ a, data, t, label, send, roles, slug }} />
+              )}
+              {a.entitled && a.version !== 5 && (
+                <Settings key={a.id + a.revision} {...{ a, data, send, label, t }} />
+              )}
               <Usage m={m} t={t} />
             </>
           )}
@@ -710,6 +728,7 @@ function Platform({ data, t, label, send }) {
   const g = data.controls.find((x) => x.scope === '*');
   return (
     <>
+      <Control scope="*" data={data.management} {...{ send, t }} />
       <button onClick={() => send({ op: 'GLOBAL', paused: !g.paused, revision: g.revision })}>
         {g.paused ? t('Resume globally', 'استئناف الجميع') : t('Pause globally', 'إيقاف الجميع')}
       </button>
@@ -754,6 +773,7 @@ function Platform({ data, t, label, send }) {
               </label>
               <button>{t('Update restaurant', 'تحديث المطعم')}</button>
             </form>
+            <Control scope={r.id} data={data.management} {...{ send, t }} />
             {data.definitions.map((d) => {
               const a = agents.find((x) => x.kind === d.kind);
               return (
@@ -802,7 +822,14 @@ function Platform({ data, t, label, send }) {
                         defaultValue={a?.quota ?? 50}
                       />
                     </label>
-                    <Authority {...{ label, t }} value={a?.ceiling || 1} />
+                    {d.version === 5 ? (
+                      <label>
+                        {label(5)}
+                        <input name="level" readOnly value="5" />
+                      </label>
+                    ) : (
+                      <Authority {...{ label, t }} value={a?.ceiling || 1} />
+                    )}
                     <button>{t('Save access', 'حفظ الوصول')}</button>
                   </form>
                   <Usage t={t} m={data.metrics.find((x) => x.principal === a?.id)} />

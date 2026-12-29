@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireRestaurantStaffAccess } from '../../../../../lib/restaurant-staff-access';
 import { sectionsFor } from '../../../../../lib/module-policy';
 import TenantAdminNav from '../TenantAdminNav';
+import GuideLibrary from '../../../../../components/GuideLibrary';
 import GuestDesk from '../../../../../components/AgentGuest';
 import Board from './Board';
 export default async function Service({ params }) {
@@ -18,6 +19,7 @@ export default async function Service({ params }) {
     <main className="min-h-screen bg-stone-100 text-emerald-950">
       <TenantAdminNav staff={staff} restaurantSlug={restaurantSlug} active="service" />
       {(['OWNER','MANAGER'].includes(staff.role)||sections.some(k=>['RESERVATIONS','WAITER'].includes(k)))&&<div className="print:hidden"><GuestDesk slug={restaurantSlug}/></div>}
+      {['MANAGER','OWNER'].includes(staff.role)&&<GuideLibrary manager slug={restaurantSlug}/>}
       <Board slug={restaurantSlug} sections={sections} />
     </main>
   );

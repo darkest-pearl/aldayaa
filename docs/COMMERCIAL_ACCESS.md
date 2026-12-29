@@ -119,3 +119,17 @@ The seven [workforce services](WORKFORCE_AGENTS.md) require explicit, separate e
 ## Customer and revenue evaluation
 
 Eight [v4 definitions](GUEST_AGENTS.md) extend the evaluation registry to 28. There are still 21 commercial modules. Keep existing prices, agreements, grants and subscriptions. No assignment, enrollment or paid allowance is automatic. An approved marketing budget is a planning limit only. A restaurant catering estimate has no SaaS quote, billing or settlement authority. Require separate commercial review before sale.
+
+## Batch 93 and proposed Batch 94 dependencies
+
+The [General Manager](MANAGEMENT.md) is the 29th evaluation definition. No change to the 21 modules, offers, terms, prices, agreements, subscriptions, customer grants or payments. No default enrollment.
+
+| Future offering | Prerequisites before sale |
+| --- | --- |
+| Individual specialist | Versioned license, live underlying modules, assigned task allowance, authority ceiling and owner mandate |
+| Department bundle | Explicit member list and version, overlapping entitlements and quotas reconciled once, downgrade and expiry behavior, revocation and dispute process |
+| General Manager | Separate coordination grant, WEBSITE, both switches, active targets and their module grants, root and child metering with disclosed limits |
+| Interpretation allowance | Separate consent and model eligibility, shared assistant ceilings, provider and privacy approval, reconciliation, explicit overage terms and a no-charge fallback |
+| Marketplace listing | Signed definition, publisher verification, permission diff, localization, upgrade and rollback approval, tax, support, cancellation and refund terms |
+
+These are dependencies for commercial review only. No price or contract is implied.
