@@ -151,7 +151,7 @@ function capability(path, access) {
     assert.ok(Object.hasOwn(operations, name), path);
     if (path.startsWith('/api/')) assert.equal(routeOperation(path, access.split(' ')[0]), name, path);
     if(name==='finance')return 'Finance permission and source-specific effective grants (ACCOUNTING.md)';
-    if(name==='workforce')return 'Workforce permission, employee scope and active modules (WORKFORCE.md)';
+    if(name==='workforce')return 'Workforce permission, employee scope, active modules and explicit sharing for staff agent reviews (WORKFORCE.md, WORKFORCE_AGENTS.md)';
     if(name==='service')return 'Permission and effective modules per section (RESTAURANT_OPERATIONS.md)';
     return name === 'overview' ? 'Account, INSIGHTS for summaries' : operations[name];
   }

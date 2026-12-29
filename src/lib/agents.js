@@ -1,3 +1,4 @@
+import { peopleMandate, currentAdvisor } from './agent-people';
 import { versionFor, mandate, canReadFinance, canResolve, resolveFinance } from './agent-finance';
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
@@ -34,6 +35,7 @@ const offer = z.strictObject({
 const policy = z.strictObject({
   level,
   finance: mandate.optional(),
+  people: peopleMandate.optional(),
   zone,
   daily: clock.nullable(),
   events: z.boolean(),
@@ -133,7 +135,8 @@ async function permitted(tx, p) {
   return (await tx.$queryRaw`SELECT agent_allowed(${p}) ok`)[0].ok;
 }
 async function validateTerms(tx, r, a, p) {
-  if (a.version !== versionFor(a.kind)) throw blocked();
+  if ((a.version === 3 ? p.people?.scope !== a.kind : !!p.people) || a.version !== versionFor(a.kind))
+    throw blocked();
   if (a.version === 2) {
     if (
       p.finance?.scope !== a.kind ||
@@ -164,12 +167,13 @@ async function validateTerms(tx, r, a, p) {
   }
 }
 async function visible(tx, t, allowed) {
-  if (!allowed.has(t.principal)) return false;
+  if (!allowed.has(t.principal) || !(await currentAdvisor(tx, t.restaurantId, t.output))) return false;
   if (t.output?.source === 'EXECUTIVE') {
-    for (const ref of [...t.output.rows, ...(t.output.finance || [])]) {
+    for (const ref of [...t.output.rows, ...(t.output.finance || []), ...(t.output.people || [])]) {
       const [source] =
-        await tx.$queryRaw`SELECT principal FROM "AgentTask" q WHERE q.id=${ref.id} AND "restaurantId"=${t.restaurantId} AND agent_current(q)`;
-      if (!allowed.has(source?.principal)) return false;
+        await tx.$queryRaw`SELECT principal,output FROM "AgentTask" q WHERE q.id=${ref.id} AND "restaurantId"=${t.restaurantId} AND agent_current(q)`;
+      if (!allowed.has(source?.principal) || !(await currentAdvisor(tx, t.restaurantId, source.output)))
+        return false;
     }
   }
   return true;
@@ -268,7 +272,7 @@ export async function workforce(tx, staff, body, page, filter) {
     return audit(tx, r, staff.id, b.op, 0, { id: b.id });
   }
   const definitions = await tx.agentDefinition.findMany({
-    where: { version: { in: [1, 2] } },
+    where: { version: { in: [1, 2, 3] } },
     orderBy: { kind: 'asc' },
   });
   const instances = await tx.agentInstance.findMany({ where: { restaurantId: r } });
@@ -360,7 +364,7 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
   const actions = await tx.agentAction.findMany({
     where: filter === 'open' ? { ...where, state: 'OPEN' } : { ...where, taskId: { in: history.map((t) => t.id) } },
 
-    take: filter === 'open' ? 20 : 220,
+    take: filter === 'open' ? 20 : 2020,
     skip: filter === 'open' ? page * 20 : 0,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });

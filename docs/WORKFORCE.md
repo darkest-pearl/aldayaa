@@ -29,3 +29,7 @@ Finish open intervals, cancel future assignments and resolve future leave before
 Set the policy retention review interval explicitly. Record local retention, legal hold, export custody, restoration access and purge decisions separately. Nothing automatically deletes employee or payroll evidence. Restore a protected snapshot in isolation, compare table contents and tenant references, reapply least privilege and verify immutable rows and account revocation before opening access. Never restore credentials to a shared rehearsal. Large batches should undergo load tests for the 20-second transaction timeout and tenant serialization.
 
 See [scheduling and attendance](WORKFORCE_OPERATIONS.md), [payroll](PAYROLL.md), [policy checklist](WORKFORCE_POLICY.md) and [owner rehearsal](LOCAL_ACCEPTANCE.md).
+
+## Optional workforce department
+
+Use People & training for versioned records, learning and internal recruitment. Shared reviews shows current authorized proposals. See [Workforce agents](WORKFORCE_AGENTS.md) for scope, retention, limits and human responsibilities. These panels reuse the workforce API. The ordinary manual workflows remain available independently.

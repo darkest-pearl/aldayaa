@@ -1,3 +1,4 @@
+import { peopleDesk } from '../../../../lib/agent-people';
 import { prisma } from '../../../../lib/prisma';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 import { failure, success, handleApiError } from '../../../../lib/api-response';
@@ -13,10 +14,16 @@ async function run(request, write) {
     q.delete('restaurantSlug');
     const raw = write ? await readBody(request) : Object.fromEntries(q);
     if (raw instanceof Response) return raw;
-    const data = await prisma.$transaction((tx) => workforce(tx, staff, raw, write), {
-      timeout: 30000,
-      ...(!write && { isolationLevel: 'RepeatableRead' }),
-    });
+    const data = await prisma.$transaction(
+      (tx) =>
+        (write ? raw?.action === 'PEOPLE_REVIEW' : raw?.view === 'AGENTS')
+          ? peopleDesk(tx, staff, raw, write)
+          : workforce(tx, staff, raw, write),
+      {
+        timeout: 30000,
+        ...(!write && { isolationLevel: 'RepeatableRead' }),
+      }
+    );
     return success(data, { headers: { 'Cache-Control': 'private, no-store, max-age=0', Vary: 'Cookie' } });
   } catch (e) {
     if (e?.name === 'ZodError') return failure('Check fields', 400);
