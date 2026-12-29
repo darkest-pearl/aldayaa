@@ -32,9 +32,10 @@ export async function agents({ origin, db, request, sessions, phase, first }) {
   const read = async (q, p) => (await db.query(q, p)).rows[0];
   await request(api, 'manager', undefined, 403);
   await request(api.replace('citrus', 'demo-restaurant'), 'client', undefined, 403);
-  assert.equal((await owner()).instances.length, 0);
+  assert.equal((await owner()).instances.filter((x) => x.version === 1).length, 0);
   await owner({ op: 'DELEGATE', to: 'EXECUTIVE', sql: 'SELECT 1' }, 400);
-  const { definitions } = await platform();
+  const { definitions: catalog } = await platform();
+  const definitions = catalog.filter((x) => x.version === 1);
   assert.equal(definitions.length, 5);
   const license = (kind, restaurantId = 'citrus') =>
     platform({ op: 'LICENSE', restaurantId, kind, revision: 0, quota: 45, ceiling: 4, licensed: true });
@@ -115,14 +116,17 @@ export async function agents({ origin, db, request, sessions, phase, first }) {
       assert.equal(output.source, kind);
       assert.doesNotMatch(JSON.stringify(output), /PAYROLL|script>|example.invalid|0000000/);
       if (kind === 'INVENTORY') assert.ok(output.rows.find((x) => x.id === 'grain').forecast >= 3);
-      if (kind === 'EXECUTIVE') assert.equal(output.rows.length, 4);
+      if (kind === 'EXECUTIVE') {
+        assert.equal(output.rows.length, 4);
+        assert.equal(output.finance.length, 1);
+      }
       if (kind === 'OPERATIONS') assert.equal(output.recommendation, null);
       if (kind === 'WORKFORCE') assert.equal(output.recommendation, 'COVER');
     }
     const board = await owner();
     assert.equal(board.actions.filter((x) => x.type === 'NOTICE').length, 1);
     assert.ok(!JSON.stringify(board.jobs).includes('"lease"'));
-    assert.ok(!JSON.stringify(await platform()).includes('PAYROLL'));
+    assert.ok(!JSON.stringify(await platform()).includes('execute PAYROLL'));
     const proposal = board.actions.find((x) => x.type === 'DRAFT' && x.detail.id === 'grain');
     assert.equal(proposal.detail.terms[0].withinLimit, true);
     const decide = (x, status, decision = 'ACCEPTED') =>

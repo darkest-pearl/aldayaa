@@ -40,6 +40,8 @@ export async function roles(db) {
     if(role==='agent'){
       for(const table of ['RestaurantUser','AgentControl','AgentInstance','AgentAction','Order','Reservation','SecurityTicket','PaymentAttempt','ModuleGrant','Supplier','InventoryItem'])
         await assert.rejects(db.query('SELECT * FROM "'+table+'"'),{code:'42501'});
+      await assert.rejects(db.query("SELECT agent_finance_refresh('x')"),{code:'42501'})
+      await assert.rejects(db.query('SELECT finance_projection(NULL::"AgentInstance")'),{code:'42501'})
       await assert.rejects(db.query("SELECT agent_enqueue('x','MANUAL','test')"),{code:'42501'});
     }
     if(role==='notice'){

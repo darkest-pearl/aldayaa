@@ -91,3 +91,7 @@ See [tax checklist](TAX_REPORTING.md), [metrics](FINANCIAL_METRICS.md) and [loca
 ## Batch 88 credits
 
 Use SUPPLIER_CREDIT with the original invoice journal ID, separate reference, gross credit, credited input tax and variance explanation. Debit 200 and reverse the applicable variance and input tax. Verify open periods, recoverability, remaining net and tax, recorded payments, other credits and independent approval. A financial credit keeps stock quantities unchanged. Escalate physical returns separately. Reconcile the operational supply balance and posted aging after approval.
+
+## Assisted preparation
+
+See [financial agent proposals](FINANCE_AGENTS.md) for source scope, reviewer roles, exact amounts and evidence requirements. The agent review queue uses GET finance with view AGENTS and POST finance with action AGENT_REVIEW. A resulting DRAFT or pending bank match needs ordinary independent review. Treat stale dispositions as reasons to refresh authoritative evidence.

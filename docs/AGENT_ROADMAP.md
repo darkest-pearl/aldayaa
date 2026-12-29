@@ -1,6 +1,6 @@
 # Digital workforce roadmap
 
-Only the five scoped workflows in [Agent operations](AGENT_OPERATIONS.md) are implemented. Each additional role requires a versioned definition, least-privilege projection, evidence schema, action-specific approval policy, adversarial and bilingual tests, commercial review and separate release qualification.
+The five original scoped workflows in [Agent operations](AGENT_OPERATIONS.md) are implemented. Each additional role requires a versioned definition, least-privilege projection, evidence schema, action-specific approval policy, adversarial and bilingual tests, commercial review and separate release qualification.
 
 ## Candidate departments
 
@@ -31,3 +31,7 @@ A future coordinator will submit a typed handoff containing restaurant, requesti
 - Extend the existing assistant adapter for approved language tasks only. Bound schema, model, context, token caps, tenant spend and provider retention. Test refusal, injection, malformed results, timeouts and usage settlement before connecting any provider. Approved procedures may later be retrieved only from tenant-scoped, attributed and expiring versions. Suggestions become preferences only through an owner revision. No shared training corpus.
 - Start third-party POS, reservation, workforce and inventory adapters read-only. Require per-tenant installation, narrowly scoped credentials held outside the worker, explicit endpoint allowlists, encrypted transport and deletion contracts. Normalize external IDs, units, currency precision, time zone, revision, observed time, completeness and source of truth. Authenticate events, deduplicate, reconcile cursors and reject stale/conflicting updates. A future outbound command needs separate approval, version preconditions, an idempotency key, signed acknowledgments, uncertain-result reconciliation and an emergency stop. No connector is provisioned here.
 - Evaluate against independently labeled outcomes, overrides, latency, exception recurrence, privacy incidents and cost. Publish confidence and sample limits. Expansion requires measured safety and owner sign-off. Hosted controls remain in the [release matrix](BATCH_89_RELEASE_MATRIX.md).
+
+## Finance department progress
+
+[Batch 90](FINANCE_AGENTS.md) implements scoped monitoring, proposal preparation and bounded human conversion for the finance families above. The remaining roadmap includes independent bank integrations, generic credit terms and invoicing, department budget approval, programmable cutover policies and specialist-reviewed jurisdiction packs. Broader delegated execution remains disabled.

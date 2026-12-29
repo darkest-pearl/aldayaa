@@ -197,7 +197,7 @@ try {
   console.error(
     e.name,
     e.code,
-    e.stack?.match(/(?:operations|workforce|finance|assistant|agents)\.js:\d+/g),
+    e.stack?.match(/(?:operations|workforce|finance|assistant|agents|agent-finance)\.js:\d+/g),
     Number.isInteger(e.actual) ? e.actual : ''
   );
   console.error('Acceptance failed during ' + phase + '. Check the local prerequisites.');

@@ -1,3 +1,4 @@
+import { Department } from '../../../../../components/AgentCenter';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { requireRestaurantStaffAccess } from '../../../../../lib/restaurant-staff-access';
@@ -18,6 +19,7 @@ export default async function Finance({ params }) {
       <div className="print:hidden">
         <TenantAdminNav staff={staff} restaurantSlug={restaurantSlug} active="finance" />
       </div>
+      <Department slug={restaurantSlug}/>
       <Board slug={restaurantSlug} sections={sections} />
     </main>
   );

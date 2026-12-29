@@ -107,3 +107,7 @@ TAX_REPORTS is AVAILABLE with WEBSITE as prerequisite. Active grants, configured
 ## Separate agent services
 
 The [agent center](AGENT_OPERATIONS.md) uses explicit evaluation licenses outside the 21-module catalog. A platform owner assigns one restaurant and service at a time. The restaurant owner activates its own revision. Effective SaaS prerequisites and lifecycle remain mandatory on each execution. Manual, trial and applicable demo grants are supported. Payment-dependent entitlements await an independently authorized worker projection. No new prices, agreements, subscription transitions, enrollment, overage billing or model spend are implied. Future packages and external installation contracts are described in the [roadmap](AGENT_ROADMAP.md).
+
+## Batch 90 financial services
+
+Each of the [eight finance evaluations](FINANCE_AGENTS.md) is licensed and activated separately. The existing grants, package prices and agreements remain authoritative. No platform permission authorizes report access, staff assignment or financial decisions. No evaluation changes billing or starts a subscription.

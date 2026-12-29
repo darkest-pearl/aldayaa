@@ -88,13 +88,28 @@ export async function fixture(t,interactive=false) {
         INSERT INTO "QuoteRevision" (id,"quotationId",number,recipient,business,contact,modules,"termsVersion","termsText",currency,"interval",pricing,"expiresAt","actorId")
         VALUES ('r79','q79',1,'past@example.invalid','History','Fixture',ARRAY['WEBSITE'],'old','Test history','AED','MONTHLY','{}',now()+interval '1 day','fixture')`);
     }
-    if(['20261228000000_workforce_payroll','20261229000000_restaurant_accounts','20261230000000_assistant_and_fiscal','20261231000000_agent_workforce'].includes(migration)){
+    if(['20261228000000_workforce_payroll','20261229000000_restaurant_accounts','20261230000000_assistant_and_fiscal','20261231000000_agent_workforce','20270101000000_finance_department'].includes(migration)){
       const accounts=migration.startsWith('20261229')
       if(accounts)await db.query(`INSERT INTO "Order"(id,name,phone,"deliveryType","totalPrice",reference,"restaurantId") VALUES ('legacy86','Historical','0000','PICKUP',3.3333,'OLD86','legacy75')`)
       const before=async()=> (await db.query(`SELECT (SELECT count(*) FROM "ModuleGrant") grants,(SELECT count(*) FROM "PackageVersion") packages,(SELECT count(*) FROM "QuoteRevision") quotes,(SELECT count(*) FROM "Agreement") agreements`)).rows
+      const financeUpgrade=migration.startsWith('20270101')
+      const agentHistory=async()=> (await db.query(`SELECT i.*,j.id job,j.state,j.output,z.type,z.detail FROM "AgentInstance" i
+        JOIN "AgentTask" j ON j.principal=i.id LEFT JOIN "AgentAction" z ON z."taskId"=j.id ORDER BY j.id`)).rows
+      if(financeUpgrade)await db.query(`INSERT INTO "AgentControl" VALUES ('legacy75',true,15,4);
+        INSERT INTO "AgentInstance" VALUES ('retained','legacy75','EXECUTIVE',1,3,true,false,3,12,'{"level":3}',now());
+        INSERT INTO "AgentTask" (id,"restaurantId",principal,revision,"globalRev","tenantRev",source,"triggerKey",state,attempts,due,output)
+         VALUES ('queued','legacy75','retained',3,1,4,'MANUAL','key-a','QUEUED',0,now()+interval '1 year',null),
+         ('previous','legacy75','retained',3,1,4,'MANUAL','key-b','DONE',1,now(),'{"issues":1}');
+        INSERT INTO "AgentAction" ("restaurantId","taskId",type,detail,state) VALUES ('legacy75','previous','BRIEF','{"issues":1}','OPEN')`)
+      const history=financeUpgrade?await agentHistory():null
       const prior=await before()
       await db.query(sql)
       assert.deepEqual(await before(),prior)
+      if(migration.startsWith('20270101')){
+        assert.equal((await db.query('SELECT * FROM "AgentDefinition" WHERE version=2')).rowCount,8)
+        assert.deepEqual(await agentHistory(),history)
+        assert.equal((await db.query('SELECT * FROM "AgentInstance"')).rowCount,1)
+      }
       if(migration.startsWith('20261231')){
         assert.equal((await db.query('SELECT * FROM "AgentDefinition"')).rowCount,5)
         assert.equal((await db.query('SELECT * FROM "AgentInstance"')).rowCount,0)
