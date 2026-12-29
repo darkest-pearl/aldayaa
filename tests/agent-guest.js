@@ -184,6 +184,34 @@ export async function guest({ db, request, sessions, origin, phase, first }) {
   const reply = (await actions('GUEST_SUPPORT'))[0];
   await decide('waiter', reply, 403);
   await decide('manager', reply);
+  phase('guest action queue progression');
+  await db.query(`INSERT INTO "GuestWork"(id,"restaurantId",kind,state,data,"expiresAt","updatedAt")
+    SELECT 'batch-case-'||n,'citrus','CASE','OPEN','{"topic":"DELAY"}',now()+interval '1 day',now()
+    FROM generate_series(1,35)n`);
+  const seen = new Set();
+  let firstPage;
+  for (const expected of [10, 10, 10, 5, 0]) {
+    const job = await run(instances.GUEST_SUPPORT);
+    await pass(db);
+    const task = await row('SELECT state,output FROM "AgentTask" WHERE id=$1', [job.id]);
+    assert.equal(task.state, 'DONE');
+    assert.equal(task.output.rows.length, 30);
+    const { rows: batch } = await db.query(
+      `SELECT id,detail FROM "AgentAction" WHERE "taskId"=$1 AND state='OPEN'`,
+      [job.id]
+    );
+    assert.equal(batch.length, expected);
+    firstPage ??= batch[0];
+    for (const action of batch) {
+      assert.ok(action.detail.id.startsWith('batch-case-'));
+      assert.ok(!seen.has(action.detail.id));
+      seen.add(action.detail.id);
+    }
+  }
+  assert.equal(seen.size, 35);
+  await decide('manager', firstPage);
+  console.log('Guest queue 35 unique reviews in four passes, fifth pass empty');
+  phase('guest decisions');
   await command('ASSIGN', support, 'manager');
   const assigned = (await get('manager')).records.find((w) => w.id === support.id);
   assert.equal(assigned.state, 'ESCALATED');

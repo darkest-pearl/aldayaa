@@ -14,7 +14,7 @@ GRANT UPDATE(state,"actorId","interviewAt","hiredBy","hiredAt",revision,"updated
 GRANT SELECT, INSERT ON "GuestWork","GuestChange","GuestFrequency" TO ald_web;
 GRANT UPDATE(state,revision,"assignedId",data,"updatedAt"),DELETE ON "GuestWork" TO ald_web;
 GRANT UPDATE(until),DELETE ON "GuestFrequency" TO ald_web;
-GRANT EXECUTE ON FUNCTION agent_guest_refresh(text) TO ald_web;
+GRANT EXECUTE ON FUNCTION agent_guest_refresh(text,text) TO ald_web;
 GRANT EXECUTE ON FUNCTION agent_people_refresh(text) TO ald_web;
 GRANT EXECUTE ON FUNCTION agent_finance_refresh(text) TO ald_web;
 GRANT EXECUTE ON FUNCTION agent_allowed(text),agent_current("AgentTask"),agent_enqueue(text,text,text),agent_stock("AgentInstance") TO ald_web;

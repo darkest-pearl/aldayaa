@@ -196,7 +196,7 @@ async function departmentDesk(tx, staff, raw, write, guest) {
       if (guest && x.type === 'TABLE_HANDOFF')
         await tx.$queryRaw`SELECT id FROM "Order" WHERE id=${x.detail.id} AND "restaurantId"=${r} FOR UPDATE`;
       const [{ report }] = guest
-        ? await tx.$queryRaw`SELECT agent_guest_refresh(${a.id}) report`
+        ? await tx.$queryRaw`SELECT agent_guest_refresh(${a.id},${x.detail.id}) report`
         : await tx.$queryRaw`SELECT agent_people_refresh(${a.id}) report`;
       ensure(
         job.recent &&

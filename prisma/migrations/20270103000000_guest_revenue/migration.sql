@@ -106,7 +106,7 @@ END $$;
 
 -- One frozen recipe aggregate belongs to one order. Allocate only unambiguous
 -- single-line consumption. Do not reconstruct historical costs from today's menu.
-CREATE FUNCTION guest_menu(r text,lo timestamp,hi timestamp,cur text) RETURNS jsonb LANGUAGE sql STABLE SET jit=off SET enable_nestloop=off AS $$
+CREATE FUNCTION guest_menu(r text,lo timestamp,hi timestamp,cur text,covered jsonb DEFAULT '{}',focus text DEFAULT NULL) RETURNS jsonb LANGUAGE sql STABLE SET jit=off SET enable_nestloop=off AS $$
  WITH sold AS MATERIALIZED (
   SELECT o.id,o."finishedAt">=lo recent,i."menuItemId" dish,i.quantity,m."categoryId" category,
    CASE WHEN i."unitMinor" IS NOT NULL AND i."taxSnapshot"->>'currency'=cur
@@ -168,12 +168,16 @@ CREATE FUNCTION guest_menu(r text,lo timestamp,hi timestamp,cur text) RETURNS js
    WHEN volume>=typical AND (contribution<=0 OR contribution*units<combined*volume) THEN 'PORTION'
    WHEN contribution>0 AND (volume<previous OR volume<typical) THEN 'VISIBILITY'
    WHEN volume<previous THEN 'TREND' ELSE 'MONITOR' END reason FROM peers
- ), ranked AS (
-  SELECT *,row_number() OVER(ORDER BY reason='MONITOR',volume DESC,dish)n FROM classified
- )
- SELECT jsonb_build_object('rows',coalesce(jsonb_agg(jsonb_build_object('id',dish,'category',category,'categoryUnits',cat_qty,'priorCategoryUnits',cat_previous,'volume',volume,'previous',previous,
+ ), candidates AS (
+  SELECT *,jsonb_build_object('id',dish,'category',category,'categoryUnits',cat_qty,'priorCategoryUnits',cat_previous,'volume',volume,'previous',previous,
    'sales',sales::text,'cost',cost::text,'contribution',contribution::text,'missing',missing,'reason',reason)
-   ||CASE WHEN reason<>'MONITOR' AND dish IS NOT NULL THEN jsonb_build_object('action','MENU_NOTE') ELSE '{}' END ORDER BY n)
+   ||CASE WHEN reason<>'MONITOR' AND dish IS NOT NULL THEN jsonb_build_object('action','MENU_NOTE') ELSE '{}' END detail
+  FROM classified
+ ), ranked AS (
+  SELECT *,row_number() OVER(ORDER BY (dish=focus) DESC NULLS LAST,reason='MONITOR',
+    (covered->dish) IS NOT DISTINCT FROM detail,volume DESC,dish)n FROM candidates
+ )
+ SELECT jsonb_build_object('rows',coalesce(jsonb_agg(detail ORDER BY n)
    FILTER(WHERE n<=30),'[]'),'issues',count(*) FILTER(WHERE reason<>'MONITOR'),
    'facts',jsonb_build_object('supported',coalesce(sum(supported),0),'missing',coalesce(sum(missing),0),
    'categories',(SELECT count(DISTINCT category) FROM totals),
@@ -184,13 +188,26 @@ $$;
 
 -- No free-text input, address, customer identity, table credential or private
 -- correspondence is returned to the worker, a notice or an executive brief.
-CREATE FUNCTION guest_projection(a "AgentInstance") RETURNS jsonb LANGUAGE plpgsql STABLE SET jit=off AS $$
+CREATE FUNCTION guest_projection(a "AgentInstance",focus text DEFAULT NULL) RETURNS jsonb LANGUAGE plpgsql STABLE SET jit=off AS $$
 DECLARE r text:=a."restaurantId";g jsonb:=a.policy->'guest';z text:=a.policy->>'zone';cur text:=g->>'currency';
  lo timestamp:=( (g->>'from')::date::timestamp AT TIME ZONE z) AT TIME ZONE 'UTC';
  hi timestamp:=(((g->>'to')::date+1)::timestamp AT TIME ZONE z) AT TIME ZONE 'UTC';
  stamp timestamp:=now() AT TIME ZONE 'UTC';today date:=(now() AT TIME ZONE z)::date;
  items jsonb;facts jsonb:='{}';summary jsonb;category text;issues int:=0;typ text;cap int;
+ covered jsonb:='{}';
 BEGIN
+ -- Rank untouched revisions first, even beyond the 30-row evidence page.
+ -- During human revalidation pin the requested ID, preserving every eligibility filter.
+ IF focus IS NULL AND (a.policy->>'level')::int>=3 THEN
+  SELECT coalesce(jsonb_object_agg(k,detail),'{}') INTO covered FROM (
+   SELECT DISTINCT ON (z.detail->>'id') z.detail->>'id' k,z.detail
+   FROM "AgentTask" q JOIN "AgentAction" z ON z."restaurantId"=r AND z."taskId"=q.id
+   WHERE q."restaurantId"=r AND q.principal=a.id AND q.finished>now()-interval '24 hours'
+    AND q.output->>'day'=today::text AND agent_current(q)
+    AND z.state IN ('OPEN','ACCEPTED','MODIFIED','REJECTED') AND z.detail->>'id' IS NOT NULL
+   ORDER BY z.detail->>'id',q.finished DESC,q.id
+  ) prior;
+ END IF;
  CASE a.kind
  WHEN 'RECEPTION' THEN
   category:='SLOT_REVIEW';typ:='WAIT';
@@ -211,8 +228,13 @@ BEGIN
     SELECT id,status,version,"tableId" IS NOT NULL seated,
      coalesce("startedAt","acceptedAt","createdAt")<=stamp-make_interval(mins=>(a.policy->>'delay')::int) delayed
     FROM "Order" WHERE "restaurantId"=r AND "createdAt">=lo AND "createdAt"<hi AND status IN ('NEW','PENDING','ACCEPTED','IN_PROGRESS','READY')
-  ), queue AS (SELECT *,row_number() OVER(ORDER BY delayed DESC,id)n FROM open WHERE delayed OR status='READY')
-  SELECT count(*),jsonb_agg(to_jsonb(q)-'n'||jsonb_build_object('action',category,'reason',CASE WHEN delayed THEN 'DELAY' ELSE 'COLLECT' END) ORDER BY n)
+  ), candidates AS (
+   SELECT *,to_jsonb(o)||jsonb_build_object('action',category,'reason',CASE WHEN delayed THEN 'DELAY' ELSE 'COLLECT' END) detail
+   FROM open o WHERE delayed OR status='READY'
+  ), queue AS (
+   SELECT *,row_number() OVER(ORDER BY (id=focus) DESC,(covered->id) IS NOT DISTINCT FROM detail,delayed DESC,id)n FROM candidates
+  )
+  SELECT count(*),jsonb_agg(detail ORDER BY n)
    FILTER(WHERE n<=30),jsonb_build_object('open',(SELECT count(*) FROM open),'delayed',count(*) FILTER(WHERE delayed),
     'ready',count(*) FILTER(WHERE status='READY'),'preparing',(SELECT count(*) FROM open WHERE status='IN_PROGRESS'),
     'followUps',(SELECT count(*) FROM "GuestWork" WHERE "restaurantId"=r AND kind='HANDOFF' AND state='OPEN' AND "expiresAt">stamp))
@@ -266,14 +288,13 @@ BEGIN
    OR data->>'capacity'<>'CHECKED' OR data->>'equipment'<>'READY' OR data->>'logistics'<>'READY' OR data->>'extras'='UNPRICED'))
   INTO facts FROM "GuestWork" WHERE "restaurantId"=r AND kind='ESTIMATE' AND "expiresAt">stamp AND data->>'currency'=cur
    AND data->>'date' BETWEEN g->>'from' AND g->>'to';
- WHEN 'MENU_ANALYST' THEN category:='MENU_NOTE';summary:=guest_menu(r,lo,hi,cur);
+ WHEN 'MENU_ANALYST' THEN category:='MENU_NOTE';summary:=guest_menu(r,lo,hi,cur,covered,focus);
  ELSE RAISE EXCEPTION 'unsupported';
  END CASE;
 
  IF typ IS NOT NULL THEN
   WITH queue AS (
-   SELECT w.id,w.revision,w.state,w.data,w."orderId",w."reservationId",o.version ov,b.version bv,
-    row_number() OVER(ORDER BY w.state='ESCALATED' DESC,w."createdAt",w.id)n
+   SELECT w.id,w.revision,w.state,w.data,w."createdAt",o.version ov,b.version bv
    FROM "GuestWork" w LEFT JOIN "Order" o ON o."restaurantId"=r AND o.id=w."orderId"
     LEFT JOIN "Reservation" b ON b."restaurantId"=r AND b.id=w."reservationId"
    WHERE w."restaurantId"=r AND w.kind=typ AND w."expiresAt">stamp AND w.state IN ('OPEN','ASSIGNED','APPROVED','ESCALATED','LINKED')
@@ -281,27 +302,32 @@ BEGIN
     AND CASE WHEN typ IN ('WAIT','EVENT') THEN w.data->>'date' BETWEEN g->>'from' AND g->>'to'
       WHEN typ='PLAN' THEN w.data->>'currency'=cur AND w.data->>'to'>=today::text AND w.data->>'from'<=g->>'to' AND w.data->>'to'>=g->>'from'
       ELSE w."createdAt">=lo AND w."createdAt"<hi END
-  )
-  SELECT issues+count(*),jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+  ), candidates AS (
+   SELECT id,state,"createdAt",jsonb_strip_nulls(jsonb_build_object(
     'record',id,'id',id,'revision',revision,'state',state,'orderVersion',ov,'bookingVersion',bv,
     'topic',data->>'topic','synthetic',data->'synthetic','date',data->>'date','time',data->>'time','guests',data->'guests',
     'objective',data->>'objective','from',data->>'from','to',data->>'to','budget',data->>'budget',
     'template',CASE WHEN typ IN ('FEEDBACK','CASE') THEN CASE WHEN state='ESCALATED' THEN 'URGENT' ELSE 'THANKS' END
      WHEN typ='PLAN' THEN data->>'objective' END,
-    'action',category)) ORDER BY n) FILTER(WHERE n<=30),
-    facts||jsonb_build_object('queue',count(*)) INTO issues,items,facts FROM queue;
+    'action',category)) detail FROM queue
+  ), ranked AS (
+   SELECT detail,row_number() OVER(ORDER BY (id=focus) DESC,(covered->id) IS NOT DISTINCT FROM detail,
+     state='ESCALATED' DESC,"createdAt",id)n FROM candidates
+  )
+  SELECT issues+count(*),jsonb_agg(detail ORDER BY n) FILTER(WHERE n<=30),
+    facts||jsonb_build_object('queue',count(*)) INTO issues,items,facts FROM ranked;
  END IF;
  IF summary IS NOT NULL THEN facts:=summary->'facts';issues:=(summary->>'issues')::int;items:=summary->'rows';END IF;
  RETURN jsonb_build_object('definition',4,'category',category,'from',g->>'from','to',g->>'to','day',today,'currency',cur,
    'rows',coalesce(items,'[]'),'facts',facts,'issues',issues,'brief',facts-'weakest'-'hour');
 END $$;
 
-CREATE FUNCTION agent_guest_refresh(p text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
+CREATE FUNCTION agent_guest_refresh(p text,focus text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
 BEGIN
- IF agent_allowed(p) THEN RETURN (SELECT guest_projection(i) FROM "AgentInstance" i WHERE i.id=p AND i.version=4); END IF;
+ IF agent_allowed(p) THEN RETURN (SELECT guest_projection(i,focus) FROM "AgentInstance" i WHERE i.id=p AND i.version=4); END IF;
  RETURN NULL;
 END $$;
-REVOKE ALL ON FUNCTION guest_projection("AgentInstance"),guest_menu(text,timestamp,timestamp,text),agent_guest_refresh(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION guest_projection("AgentInstance",text),guest_menu(text,timestamp,timestamp,text,jsonb,text),agent_guest_refresh(text,text) FROM PUBLIC;
 -- One tick examines one due principal. Coalesce bursts to the newest durable event.
 CREATE OR REPLACE FUNCTION agent_tick() RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
 DECLARE a "AgentInstance"; r text; localtime_at timestamp; signal text; eligible boolean;
@@ -403,7 +429,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION agent_run(job text,ticket text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
-DECLARE t "AgentTask"; a "AgentInstance"; report jsonb; item jsonb; level_no int; started timestamptz:=clock_timestamp(); category text; final_state text; suppressed int:=0;
+DECLARE t "AgentTask"; a "AgentInstance"; report jsonb; item jsonb; level_no int; started timestamptz:=clock_timestamp(); category text; final_state text; suppressed int:=0; prepared int:=0;
 BEGIN
  SELECT * INTO t FROM "AgentTask" WHERE id=job AND state='RUNNING' AND lease=ticket AND expires>started FOR UPDATE;
  IF NOT FOUND THEN RETURN 'IGNORED'; END IF;
@@ -432,14 +458,16 @@ BEGIN
     'modelRequests',0,'estimatedTokens',0,'reportedTokens',0,'recommendation',CASE WHEN level_no>=2 AND (report->>'issues')::int>0 THEN category END);
   IF level_no>=3 AND ((report->>'issues')::int>0 OR (a.kind='PAYROLL_PREP' AND report#>>'{facts,ready}'='true')) THEN
    IF a.version IN (2,3,4) THEN
-    FOR item IN SELECT value FROM jsonb_array_elements(report->'rows') WHERE value ? 'action' LIMIT (CASE WHEN a.version=3 THEN 100 ELSE 10 END) LOOP
+    FOR item IN SELECT value FROM jsonb_array_elements(report->'rows') WHERE value ? 'action' LIMIT (CASE a.version WHEN 3 THEN 100 WHEN 4 THEN 30 ELSE 10 END) LOOP
      IF EXISTS(SELECT FROM "AgentAction" z JOIN "AgentTask" q ON z."taskId"=q.id AND q."restaurantId"=z."restaurantId"
-      WHERE z."restaurantId"=a."restaurantId" AND z.type=item->>'action' AND z.state='OPEN' AND z.detail=item
+      WHERE z."restaurantId"=a."restaurantId" AND z.type=item->>'action' AND (z.state='OPEN' OR (a.version=4 AND z.state IN ('ACCEPTED','MODIFIED','REJECTED'))) AND z.detail=item
       AND q.principal=a.id AND q.finished>now()-interval '24 hours' AND agent_current(q)
       AND (a.version IN (3,4) OR z.type IN ('MATCH','JOURNAL') OR q.output->'facts'=report->'facts') AND q.output->>'periodState' IS NOT DISTINCT FROM report->>'periodState' AND q.output->>'day'=report->>'day') THEN
       suppressed:=suppressed+1;
      ELSE
       INSERT INTO "AgentAction" ("restaurantId","taskId",type,detail,state) VALUES(a."restaurantId",job,item->>'action',item,'OPEN');
+      prepared:=prepared+1;
+      EXIT WHEN a.version=4 AND prepared>=10;
      END IF;
     END LOOP;
    ELSIF category IN ('VERIFY','DRAFT') THEN

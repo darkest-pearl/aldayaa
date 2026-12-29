@@ -17,6 +17,8 @@ The Service page hosts the manual Guest desk and scoped Revenue reviews. The Dig
 | Catering | Orders, RESERVATIONS, EMPLOYEE_MANAGEMENT, INVENTORY, SUPPLIER_REQUESTS, RECIPE_CONSUMPTION, TAX_REPORTS | Owner | Recheck resources and save a preliminary event estimate. No customer-facing offer. |
 | Menu contribution | Orders, INVENTORY, SUPPLIER_REQUESTS, RECIPE_CONSUMPTION, TAX_REPORTS | Owner | Save an internal review recommendation. Manual menu, recipe, price and fiscal processes retain authority. |
 
+Each run returns up to 30 evidence rows and opens at most ten actions. Within the same local day and 24-hour review window, already proposed or reviewed revisions move behind uncovered records. New urgent cases take precedence over ordinary uncovered cases. Revalidation brings the selected record into view only if still eligible, then compares the full evidence before conversion.
+
 The worker can call only the existing three definer entry points. Projections exclude raw feedback, contact details, marketing tokens and private staff data. The web service checks staff identity and grants inside the transaction, serializes guest mutations by tenant and revalidates the open action, generation, age, date, source versions and current projection. Conversion, guarded decision and human audit commit together. Modified decisions record notes only. Never include private information in review notes. The executive digest includes only opted-in counts and period, age and task references. Recheck current sources before display. Operational delays, marketing quantities and menu volumes overlap. Never add their counts or monetary projections as independent revenue.
 
 ## Interpretation
