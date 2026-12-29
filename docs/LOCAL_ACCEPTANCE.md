@@ -140,3 +140,9 @@ For interactive evaluation use a fresh private 3324 rehearsal. Establish the acc
 ## Batch 91
 
 Run node scripts/acceptance.js --check after the disconnected build with disposable PostgreSQL, Chromium and port 3323 available. Keep existing owner sessions on 3320–3322 untouched. tests/agent-people.js exercises workforce mandates, shortfalls, approvals, revoked visibility, learner scope, hiring, role boundaries, a synthetic 300-person week and English and Arabic pages. Review draft actions in the owner center or under Shared reviews. Check that manual administration remains usable while paused. Restore verifies both new tables. Never use real personnel or applicant records.
+
+## Batch 92
+
+Run `node scripts/acceptance.js --check` on free loopback 3323 after the disconnected production build. Leave 3320 through 3322 untouched. The synthetic run exercises the eight new definitions, reference and phone checks, local membership replays, template intake, restricted and stale decisions, capacity conflicts, dietary referral, consent withdrawal, destination changes, cooldown, cancellation, expiry and executive revocation. The case and sale volume fixtures roll back. Confirm restored records and grants, English and Arabic reviews and manual operations.
+
+For interactive rehearsal on free 3324, use the finance selector above. Assign only synthetic evaluation principals and explicitly authorize their sources in Digital Workforce. Open Service, then Guests & revenue. Enter an internal wait or event, check the slot, run the matching principal and review the proposal. Check the urgent queue as manager. Compare access as reservations staff. Approve a plan and draft separately as owner. Verify that simulation sends nothing. Purge expired records and end the disposable session.

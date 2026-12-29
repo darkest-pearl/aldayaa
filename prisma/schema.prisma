@@ -1944,3 +1944,43 @@ model Applicant {
   createdAt DateTime @default(now())
   @@index([restaurantId,retainUntil])
 }
+
+model GuestWork {
+ id String @id @default(cuid())
+ restaurantId String
+ kind String
+ actorId String?
+ assignedId String?
+ orderId String?
+ reservationId String?
+ parentId String?
+ dedup String?
+ state String
+ revision Int @default(1)
+ data Json
+ expiresAt DateTime
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([restaurantId,id])
+ @@unique([restaurantId,dedup])
+ @@index([restaurantId,kind,updatedAt])
+ @@index([restaurantId,parentId])
+}
+
+model GuestChange {
+ id String @id @default(cuid())
+ restaurantId String
+ workId String
+ actorId String?
+ revision Int
+ state String
+ createdAt DateTime @default(now())
+ @@unique([restaurantId,workId,revision])
+}
+
+model GuestFrequency {
+ restaurantId String
+ token String
+ until DateTime
+ @@id([restaurantId,token])
+}

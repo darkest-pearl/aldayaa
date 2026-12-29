@@ -4,12 +4,21 @@ import { useState, useEffect } from 'react';
 import { currencies, displayMinor } from '../lib/money';
 import s from './AgentCenter.module.css';
 
+import {
+  guestRoles,
+  guestWords,
+  GuestReport,
+  GuestDecision,
+  GuestMandate,
+  Facts as GuestFacts,
+} from './AgentGuest';
 import { peopleRoles, peopleWords, PeopleMandate, PeopleReport, PeopleDecision, terms } from './AgentPeople';
 import { Mandate, FinanceReport, FinanceQueue, financeRoles, financeWords } from './AgentFinance';
 export function Department({ slug }) {
   return <FinanceQueue slug={slug} Decision={Decision} />;
 }
 const roles = {
+  ...guestRoles,
   ...peopleRoles,
   ...financeRoles,
   EXECUTIVE: [
@@ -49,6 +58,7 @@ const roles = {
   ],
 };
 const words = {
+  ...guestWords,
   ...peopleWords,
   ...financeWords,
   VERIFY: ['Verify the physical count', 'تحقق من الجرد الفعلي'],
@@ -234,6 +244,18 @@ function Settings({ a, data, send, t, label }) {
               delay: +(f.delay || 15),
               target: +(f.target || 0),
               peak: f.peak || '12:00',
+              ...(a.version === 4
+                ? {
+                    guest: {
+                      scope: a.kind,
+                      staff: !!f.staff,
+                      brief: !!f.brief,
+                      from: f.from,
+                      to: f.to,
+                      currency: f.currency,
+                    },
+                  }
+                : {}),
               ...(a.version === 3 ? { people: terms(f, a) } : {}),
               ...(a.version === 2
                 ? {
@@ -263,7 +285,7 @@ function Settings({ a, data, send, t, label }) {
             {t('Daily run · optional', 'تشغيل يومي اختياري')}
             <input type="time" name="daily" defaultValue={p.daily || ''} />
           </label>
-          {a.kind === 'OPERATIONS' && (
+          {['OPERATIONS', 'DIGITAL_WAITER'].includes(a.kind) && (
             <label>
               {t('Delay in minutes', 'دقائق التأخير')}
               <input required type="number" min="1" max="240" name="delay" defaultValue={p.delay || 15} />
@@ -290,6 +312,7 @@ function Settings({ a, data, send, t, label }) {
           {t('Reviewer instructions · human reference only', 'تعليمات للمراجع البشري فقط')}
           <textarea maxLength={360} name="instructions" defaultValue={p.instructions} />
         </label>
+        {a.version === 4 && <GuestMandate {...{ a, t }} />}
         {a.version === 3 && <PeopleMandate {...{ a, t }} />}
         {a.version === 2 && <Mandate {...{ a, t, data }} />}
         {a.kind === 'PROCUREMENT' && <Terms {...{ t, data, offers, set }} />}
@@ -319,6 +342,7 @@ function Settings({ a, data, send, t, label }) {
 }
 
 function Report({ r, t, label, slug }) {
+  if (r.definition === 4) return <GuestReport {...{ r, t }} />;
   if (r.definition === 3) return <PeopleReport {...{ r, t }} />;
   if (r.definition === 2) return <FinanceReport {...{ r, t, slug }} />;
   const link = (k) => '/r/' + slug + '/admin/' + roles[k][4];
@@ -341,6 +365,18 @@ function Report({ r, t, label, slug }) {
             {r.decisions} {t('pending decisions', 'قرارات معلقة')} · {r.missing}{' '}
             {t('departments without current evidence', 'أقسام بلا أدلة حديثة')}
           </p>
+          {r.guest?.map((x) => (
+            <div key={x.id}>
+              <strong>
+                {label(x.kind)} · {x.from} – {x.to} · {x.currency}
+              </strong>
+              <p>
+                {x.finished} · {t('Open reviews', 'مراجعات مفتوحة')} {x.decisions} · {t('Findings', 'ملاحظات')}{' '}
+                {x.issues}
+              </p>
+              <GuestFacts t={t} row={x.facts} />
+            </div>
+          ))}
           {r.people?.map((x) => (
             <p key={x.id}>
               {label(x.kind)} · {x.kind === 'SCHEDULER' ? x.week : x.month} · {t('Findings', 'ملاحظات')} {x.issues}{' '}
@@ -480,6 +516,7 @@ function Report({ r, t, label, slug }) {
   );
 }
 function Decision({ x, t, label, send }) {
+  if (Object.hasOwn(guestWords, x.type)) return <GuestDecision {...{ x, t, send, label }} />;
   if (Object.hasOwn(peopleWords, x.type)) return <PeopleDecision {...{ x, t, label, send }} />;
   return (
     <div className={s.decision}>
@@ -573,6 +610,9 @@ function Owner({ data, t, label, send, slug, view, setView }) {
               const i = data.instances.find((x) => x.kind === d.kind);
               return (
                 <div key={d.kind}>
+                  {d.version === 4 && list[index - 1]?.version !== 4 && (
+                    <h3>{t('Guests & revenue', 'الضيوف والإيرادات')}</h3>
+                  )}
                   {d.version === 3 && list[index - 1]?.version !== 3 && (
                     <h3>{t('Workforce department', 'قسم القوى العاملة')}</h3>
                   )}

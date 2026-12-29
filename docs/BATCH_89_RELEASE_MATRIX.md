@@ -67,3 +67,16 @@ Additional open gates include verified hosted schema ownership and isolation of 
 ## Batch 90 evidence boundary
 
 [Finance department](FINANCE_AGENTS.md) adds local contract checks only. Preserve every existing launch gate. Additionally require specialist approval of chart, recognition, supplier allocations, payroll aggregation and tax coverage, documented retention and restricted restoration, independent historical reconciliation, scoped role review, production-size statement and invoice performance, scheduler contention, tenant isolation and fault recovery in an approved isolated hosted environment. Verify actual bank and payment evidence separately. No live automation, jurisdictional certification, provider validation or deployment is implied.
+
+## Batch 92 independent gates
+
+All existing hosting, legal, privacy, workforce, finance, merchant, provider and production gates remain open. Local synthetic checks do not authorize launch.
+
+| Area | Evidence required before enabling |
+| --- | --- |
+| Guest and safety | Identity assurance, staffed escalation and emergency procedures, restricted access, tenant tests, deletion schedule, evidence and backup erasure, privacy notice and incident response |
+| Campaigns and reputation | Jurisdiction and consent review, proof of purpose, withdrawal and key rotation, suppression across providers, send-time validation, delivery reconciliation, human publication controls and approved copy |
+| Loyalty | Consumer terms, disputes, expiry, opt-out, liabilities, taxation, accounting, fraud and checkout review before any financial reward |
+| Reservation, waiter and events | Concurrency and load tests, accessibility, verified dietary guidance, coverage, costing, equipment, contract, insurance, deposits and merchant qualification |
+| Contribution | Independent reconciliation of taxes, waste, allocations, returns, units, yields, historical valuation and currency. Review insufficient evidence with a professional |
+| Operations | Isolated hosted restore, roles and migrations, queue load, alerting and rollback rehearsal, protection checks and explicit release authorization |

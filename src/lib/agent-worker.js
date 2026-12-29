@@ -1,5 +1,5 @@
 // One bounded pass. No web runtime, model, provider, or tenant credentials.
-export async function drain(client, limit = 24) {
+export async function drain(client, limit = 32) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 32) throw Error('Invalid batch size');
   const {
     rows: [role],

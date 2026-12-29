@@ -62,3 +62,7 @@ Public and QR orders, demo-assisted orders, waiter and counter orders retain the
 Service queries return pages of 40 tickets, dishes or tables, 20 inventory items, 10 purchase requests, 15 shifts or 25 notifications. More indicates additional results. Search by ticket reference, table label, item or dish. Waiter selection filters tickets before pagination. Kitchen lists oldest active tickets first with a stable ID tie breaker. Ticket views poll at 20-second intervals while visible. Waiters also refresh the visible table page, including open sessions and assignments. Use Refresh for catalog changes. Concurrent changes can move records between pages. Refresh page one regularly.
 
 Review 20261225000000_restaurant_automation with the previous migration. Rehearse backup, UTC sessions, role bootstrap and grants. Review the NetCollection view, immutable receipt and shift triggers, partial open-register indexes and definer cleanup routine. Suspend writes and preserve the ledger for recovery. Avoid rolling back to a binary that ignores compensations or accepts unapproved receipts.
+
+## Guests and revenue
+
+Use the [Guest desk](GUEST_AGENTS.md) under Service for internal waitlist, escalation, assignment, feedback and event intake. Monitor escalations directly. No emergency response service is provided. Check capacity afresh when booking. Confirm availability, pricing and staff independently before offering an event. Use Revenue reviews for authorized internal drafts. Manual operations remain available during agent pauses.

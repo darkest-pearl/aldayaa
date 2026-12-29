@@ -142,7 +142,7 @@ if (process.argv.includes('--build')) {
 }
 
 function capability(path, access) {
-  if(path==='/api/notification-preferences')return 'ONLINE_ORDERING or RESERVATIONS with reference and phone';
+  if(path==='/api/notification-preferences')return 'Purpose-specific preferences, verified guest requests and local loyalty with source module, reference and original phone';
   if(path.startsWith('/api/media/'))return 'WEBSITE, GALLERY for gallery uploads';
   const staff = path.match(/^\/(?:api\/restaurant-admin|r\/\[restaurantSlug\]\/admin)(?:\/([^/]+))?/);
   if (staff) {
@@ -151,8 +151,8 @@ function capability(path, access) {
     assert.ok(Object.hasOwn(operations, name), path);
     if (path.startsWith('/api/')) assert.equal(routeOperation(path, access.split(' ')[0]), name, path);
     if(name==='finance')return 'Finance permission and source-specific effective grants (ACCOUNTING.md)';
+    if(name==='service')return 'Section grants, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md)';
     if(name==='workforce')return 'Workforce permission, employee scope, active modules and explicit sharing for staff agent reviews (WORKFORCE.md, WORKFORCE_AGENTS.md)';
-    if(name==='service')return 'Permission and effective modules per section (RESTAURANT_OPERATIONS.md)';
     return name === 'overview' ? 'Account, INSIGHTS for summaries' : operations[name];
   }
   if (['/recovery','/api/security'].includes(path)) return 'Recovery and enrollment';

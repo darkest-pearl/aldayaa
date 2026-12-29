@@ -111,7 +111,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/r/[restaurantSlug]/admin/recipes` | OWNER, MANAGER, SUPPORT | RECIPE_CONSUMPTION | - |
 | `/r/[restaurantSlug]/admin/reports` | OWNER, MANAGER, SUPPORT | INSIGHTS | - |
 | `/r/[restaurantSlug]/admin/reservations` | OWNER, MANAGER, SUPPORT, scoped OPERATOR | RESERVATIONS | - |
-| `/r/[restaurantSlug]/admin/service` | Active OWNER, MANAGER, scoped OPERATOR | Permission and effective modules per section (RESTAURANT_OPERATIONS.md) | - |
+| `/r/[restaurantSlug]/admin/service` | Active OWNER, MANAGER, scoped OPERATOR | Section grants, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md) | - |
 | `/r/[restaurantSlug]/admin/settings` | OWNER, MANAGER, SUPPORT | WEBSITE | - |
 | `/r/[restaurantSlug]/admin/staff` | OWNER, MANAGER, SUPPORT | WEBSITE | - |
 | `/r/[restaurantSlug]/admin/suppliers` | OWNER, MANAGER, SUPPORT, scoped OPERATOR | SUPPLIER_REQUESTS | - |
@@ -180,7 +180,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/menu/items/[id]` | DELETE · ADMIN, MANAGER | MENU | - |
 | `/api/menu/items` | GET · ADMIN, MANAGER, SUPPORT | MENU | - |
 | `/api/menu/items` | POST · ADMIN, MANAGER | MENU | - |
-| `/api/notification-preferences` | POST · Public | ONLINE_ORDERING or RESERVATIONS with reference and phone | Limit tracking |
+| `/api/notification-preferences` | POST · Public | Purpose-specific preferences, verified guest requests and local loyalty with source module, reference and original phone | Limit tracking |
 | `/api/orders/cancel` | POST · Public | ONLINE_ORDERING | Limit cancellation |
 | `/api/orders` | GET · ADMIN, MANAGER, SUPPORT | ONLINE_ORDERING | - |
 | `/api/orders` | POST · Public | ONLINE_ORDERING | ONLINE_ORDERING, TABLE_QR_ORDERING · Limit orders |
@@ -276,8 +276,8 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/restaurant-admin/reports/summary` | GET · OWNER, MANAGER, SUPPORT | INSIGHTS | - |
 | `/api/restaurant-admin/reservations/[id]` | PUT · OWNER, MANAGER, scoped OPERATOR | RESERVATIONS | - |
 | `/api/restaurant-admin/reservations` | GET · OWNER, MANAGER, SUPPORT, scoped OPERATOR | RESERVATIONS | - |
-| `/api/restaurant-admin/service` | GET · Active manager, owner or OPERATOR with section permission and effective modules | Permission and effective modules per section (RESTAURANT_OPERATIONS.md) | - |
-| `/api/restaurant-admin/service` | POST · Active manager, owner or OPERATOR with section permission and effective modules | Permission and effective modules per section (RESTAURANT_OPERATIONS.md) | - |
+| `/api/restaurant-admin/service` | GET · Active manager, owner or OPERATOR with section permission and effective modules | Section grants, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md) | - |
+| `/api/restaurant-admin/service` | POST · Active manager, owner or OPERATOR with section permission and effective modules | Section grants, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md) | - |
 | `/api/restaurant-admin/settings` | GET · OWNER, MANAGER, SUPPORT | WEBSITE | - |
 | `/api/restaurant-admin/settings` | PUT · OWNER, MANAGER | WEBSITE | - |
 | `/api/restaurant-admin/staff/[id]` | PUT · OWNER | WEBSITE | - |

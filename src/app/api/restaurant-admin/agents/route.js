@@ -1,4 +1,4 @@
-import { peopleDesk } from '../../../../lib/agent-people';
+import { guestDesk, peopleDesk } from '../../../../lib/agent-people';
 import { prisma } from '../../../../lib/prisma';
 import { limit, checkOrigin, readBody } from '../../../../lib/request-policy';
 import { failure, success, handleApiError } from '../../../../lib/api-response';
@@ -20,12 +20,16 @@ async function run(request, write) {
       return failure('Invalid request', 400);
     const data = await prisma.$transaction(
       (tx) =>
-        raw?.action === 'PEOPLE_REVIEW'
-          ? peopleDesk(tx, staff, raw, write)
-          : workforce(tx, staff, raw, page, params.get('view')),
+        raw?.action === 'GUEST_REVIEW'
+          ? guestDesk(tx, staff, raw, write)
+          : raw?.action === 'PEOPLE_REVIEW'
+            ? peopleDesk(tx, staff, raw, write)
+            : workforce(tx, staff, raw, page, params.get('view')),
       {
         timeout: 12000,
-        ...(raw?.op === 'DECIDE' && raw?.action !== 'PEOPLE_REVIEW' ? { isolationLevel: 'Serializable' } : {}),
+        ...(raw?.op === 'DECIDE' && !['GUEST_REVIEW', 'PEOPLE_REVIEW'].includes(raw?.action)
+          ? { isolationLevel: 'Serializable' }
+          : {}),
       }
     );
     return success(data, { headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } });

@@ -82,6 +82,25 @@ export async function recordConsent(tx, row, order, choice) {
     data: { ...resource(row, order), channel, locale, purpose, enabled, keyVersion, recipientHash },
   });
 }
+// Recompute the complete LOCAL binding against the current source. Use a
+// tenant-specific token solely to enforce a cooldown across duplicate targets.
+export function marketingTarget(row, c) {
+  const key = secret(c.keyVersion);
+  if (
+    !key ||
+    c.keyVersion !== version() ||
+    c.keyVersion === 'legacy' ||
+    !c.enabled ||
+    c.channel !== 'LOCAL' ||
+    c.purpose !== 'MARKETING' ||
+    c.orderId !== row.id ||
+    c.restaurantId !== row.restaurantId
+  )
+    return null;
+  const target = hash(key, ['target', row.restaurantId, row.id, 'LOCAL', row.phone]);
+  if (binding(row, c, target) !== c.recipientHash) return null;
+  return hash(key, ['simulation-cooldown', row.restaurantId, row.phone.replace(/[^0-9]/g, '')]);
+}
 export async function initialConsent(tx, row, order, input) {
   if (order ? !row.notifyWhenReady : !row.consent) return;
   const choice = input.preference || {

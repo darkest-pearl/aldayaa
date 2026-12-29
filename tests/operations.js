@@ -669,6 +669,7 @@ export async function operations({ platform, accounts, origin, db, code, phase }
   await ai.reports();
   await (await import('./agents.js')).agents({origin,db,request,sessions,phase,first});
   await (await import('./agent-people.js')).people({origin,db,request,sessions,phase,first,accounts});
+  await (await import('./agent-guest.js')).guest({origin,db,request,sessions,phase,first});
   phase('permission revocation');
   await request(admin + 'staff/waiter', 'client', { restaurantSlug: slug, permissions: ['KITCHEN'] }, 200, 'PUT');
   await get('waiter', 'WAITER', 403);

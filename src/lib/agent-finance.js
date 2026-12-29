@@ -1,4 +1,5 @@
-import {peopleTypes} from './agent-people';
+import { guestTypes } from './guest-policy';
+import { peopleTypes } from './agent-people';
 import { accounting } from './accounting';
 import { isDeepStrictEqual } from 'node:util';
 import { blocked, financialAccess } from './module-policy';
@@ -16,7 +17,8 @@ export const financeTypes = {
   INTERNAL_AUDIT: ['AUDIT_CHECK'],
 };
 export function versionFor(kind) {
-  if (Object.hasOwn(peopleTypes,kind)) return 3;
+  if (Object.hasOwn(guestTypes, kind)) return 4;
+  if (Object.hasOwn(peopleTypes, kind)) return 3;
   if (Object.hasOwn(financeTypes, kind)) return 2;
   if (['INVENTORY', 'PROCUREMENT', 'OPERATIONS', 'WORKFORCE', 'EXECUTIVE'].includes(kind)) return 1;
   throw blocked();
