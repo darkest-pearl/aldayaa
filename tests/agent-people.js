@@ -195,6 +195,24 @@ export async function people({ db, request, sessions, phase, first, origin, acco
  SELECT 'duplicate91',"restaurantId","actorId","employeeId","intervalId",kind,at,source,details FROM "AttendanceEvent" WHERE "intervalId"=$1 LIMIT 1`,
     [interval.id]
   );
+  const approveTimeOff = async (who, body) => {
+    const { id } = await post(who, { employeeId, reason, ...body });
+    await post('client', { action: 'DECIDE', employeeId, id, reason, approve: true });
+  };
+  for (const day of ['2024-05-18', '2024-05-20', '2024-05-23']) {
+    await post('manager', { action: 'ASSIGN', employeeId, day, templateId, weeks: 1, publish: true });
+  }
+  await approveTimeOff('manager', { action: 'ABSENCE', day: '2024-05-18', minutes: 450 });
+  await approveTimeOff('hr', { action: 'BALANCE', day: '2024-05-19', category: 'ANNUAL', minutes: 1020 });
+  for (const day of ['2024-05-20', '2024-05-21', '2024-05-23']) {
+    await approveTimeOff('hr', {
+      action: 'LEAVE',
+      day,
+      category: 'ANNUAL',
+      start: '22:00',
+      minutes: day === '2024-05-23' ? 60 : 480,
+    });
+  }
   const leave = await post('hr', {
     action: 'LEAVE',
     employeeId,
@@ -214,7 +232,10 @@ export async function people({ db, request, sessions, phase, first, origin, acco
   const time = await get('ATTENDANCE_OFFICER');
   const obs = time.rows.find((x) => x.id === interval.id);
   for (const flag of ['LATE', 'EARLY', 'DUPLICATE']) assert.ok(obs.flags.includes(flag));
-  assert.ok(time.rows.some((x) => x.flags.includes('NO_IN')));
+  assert.deepEqual(
+    time.rows.filter((x) => x.flags.includes('NO_IN')).map((x) => x.day),
+    ['2024-05-13', '2024-05-23']
+  );
   const timeAction = await action('ATTENDANCE_OFFICER');
   await decide('manager', timeAction, 409);
   const correction = await decide('manager', timeAction, 200, {

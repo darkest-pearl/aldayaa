@@ -244,7 +244,18 @@ BEGIN
    SELECT id,day,to_jsonb(i)||CASE WHEN NOT 'PENDING'=ANY(flags) THEN jsonb_build_object('action',category) ELSE '{}' END detail
    FROM signals i WHERE cardinality(flags)>0
    UNION ALL SELECT s.id,s.day,jsonb_build_object('id',s.id,'day',s.day,'employeeId',s."employeeId",'flags',ARRAY['NO_IN'])
-   FROM plan s WHERE NOT EXISTS(SELECT FROM intervals i WHERE i."employeeId"=s."employeeId" AND i."startAt"<s."endAt" AND coalesce(i."endAt",now() AT TIME ZONE 'UTC')>s."startAt" AND i.day=s.day)
+   FROM plan s
+   -- Absence records use the shift's local start day. Approved leave has
+   -- explicit instants and can cover an overnight shift across two records.
+   WHERE NOT EXISTS(SELECT FROM "WorkforceRequest" w WHERE w."restaurantId"=r AND w."employeeId"=s."employeeId"
+     AND w.state='APPROVED' AND w.kind='ABSENCE' AND w.day=s.day)
+    AND NOT coalesce((SELECT range_agg(tstzrange((w.payload->>'startAt')::timestamptz,(w.payload->>'endAt')::timestamptz,'[)'))
+      @> tstzrange(s."startAt" AT TIME ZONE 'UTC',least(s."endAt" AT TIME ZONE 'UTC',now()),'[)')
+      FROM "WorkforceRequest" w WHERE w."restaurantId"=r AND w."employeeId"=s."employeeId"
+       AND w.state='APPROVED' AND w.kind='LEAVE' AND w.payload ?& ARRAY['startAt','endAt']
+       AND w.day BETWEEN (s.day::date-1)::text AND (s.day::date+2)::text),false)
+    AND NOT EXISTS(SELECT FROM "WorkInterval" i WHERE i."restaurantId"=r AND i."employeeId"=s."employeeId"
+      AND i."startAt"<s."endAt" AND coalesce(i."endAt",now() AT TIME ZONE 'UTC')>s."startAt")
   )
   SELECT count(*),jsonb_agg(detail ORDER BY day,id) FILTER(WHERE n<=100) INTO issues,items FROM
    (SELECT *,row_number() OVER(ORDER BY day,id)n FROM exceptions) q;
