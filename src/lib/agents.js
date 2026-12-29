@@ -448,8 +448,23 @@ export async function financeDesk(tx, staff, raw, write) {
   }
   if (write) {
     const { action, ...body } = raw;
-    if (action !== 'AGENT_REVIEW' || body.op !== 'DECIDE') throw blocked();
-    return decide(tx, staff, modules, owner.parse(body), allowed);
+    if (action !== 'AGENT_REVIEW' || !['DECIDE', 'CLOSE'].includes(body.op)) throw blocked();
+    const input = owner.parse(body);
+    const [target] = await tx.$queryRaw`SELECT j.principal,z.type FROM "AgentAction" z
+      JOIN "AgentTask" j ON j.id=z."taskId" AND j."restaurantId"=z."restaurantId"
+      WHERE z.id=${input.id} AND z."restaurantId"=${r} AND j.state='DONE' AND agent_current(j)`;
+    const principal = principals.find((i) => i.id === target?.principal);
+    if (!target || !allowed.has(target.principal) || !canResolve(staff, modules, principal, target.type))
+      throw blocked();
+    if (input.op === 'CLOSE') {
+      const updated = await tx.agentAction.updateMany({
+        where: { id: input.id, restaurantId: r, state: { in: ['ACCEPTED', 'MODIFIED'] }, closed: null },
+        data: { closed: new Date() },
+      });
+      if (!updated.count) conflict();
+      return audit(tx, r, staff.id, 'CLOSE', principal.revision, { id: input.id }, principal.id);
+    }
+    return decide(tx, staff, modules, input, allowed);
   }
   const { page } = z
     .strictObject({ view: z.literal('AGENTS'), page: z.coerce.number().int().min(0).max(5000).default(0) })
@@ -460,7 +475,16 @@ export async function financeDesk(tx, staff, raw, write) {
  ORDER BY j.finished DESC,j.id DESC LIMIT 20 OFFSET ${page * 20}`;
   const actions = await tx.agentAction.findMany({
     where: { restaurantId: r, taskId: { in: jobs.map((x) => x.id) }, type: { not: 'NOTICE' } },
-    select: { id: true, taskId: true, type: true, state: true, reviewer: true, decided: true, detail: true },
+    select: {
+      id: true,
+      taskId: true,
+      type: true,
+      state: true,
+      reviewer: true,
+      decided: true,
+      closed: true,
+      detail: true,
+    },
   });
   for (const x of actions) {
     const a = principals.find((y) => y.id === jobs.find((j) => j.id === x.taskId).principal);

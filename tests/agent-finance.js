@@ -116,7 +116,18 @@ export async function financeAgents({ db, request, phase, periodId, day, post, p
       assert.ok(out.rows.some((x) => ['AMOUNT', 'AMBIGUOUS'].includes(x.reason)));
       const match = actions.find((x) => x.type === 'MATCH');
       await review(match, reader, 403);
+      const close = (user, status) => post(user, 'AGENT_REVIEW', { op: 'CLOSE', id: match.id }, status);
+      await close(prep, 409);
       const { record } = await review(match);
+      await close(reader, 403);
+      await close(approver, 403);
+      await close(prep, 200);
+      await close(prep, 409);
+      assert.ok((await reports(prep)).actions.find((x) => x.id === match.id).closed);
+      assert.equal(
+        (await db.query('SELECT state FROM "BankMatch" WHERE id=$1', [record])).rows[0].state,
+        'PENDING'
+      );
       await post(prep, 'VERIFY', { id: record, approve: true }, 403);
       await post(approver, 'VERIFY', { id: record, approve: true });
       console.log(
