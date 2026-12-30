@@ -81,6 +81,18 @@ test('offline Responses parser rejects fabricated evidence, refusal and malforme
   await assert.rejects(reasonFixture({ config }, AbortSignal.timeout(5)), { name: 'AbortError' });
   await assert.rejects(reasonFixture({ config: { provider: 'openai' } }, signal));
 });
+test('staffing coverage must include the objective dates in the same time zone', () => {
+  const zone = 'Asia/Dubai';
+  const steps = [
+    { id: 'staff', kind: 'WORKFORCE', facts: { from: '2027-01-02', to: '2027-01-08', zone, gaps: 0 } },
+  ];
+  const check = (day, scope = zone) => findings(steps, [], { start: day, end: day, zone: scope });
+  assert.deepEqual(check('2027-01-01'), [{ code: 'OUTSIDE', refs: ['staff'] }]);
+  assert.deepEqual(check('2027-01-02'), []);
+  assert.deepEqual(check('2027-01-08'), []);
+  assert.deepEqual(check('2027-01-09'), [{ code: 'OUTSIDE', refs: ['staff'] }]);
+  assert.deepEqual(check('2027-01-02', 'Asia/Tokyo'), [{ code: 'OUTSIDE', refs: ['staff'] }]);
+});
 test('one hop only and incompatible evidence stays separate', () => {
   assert.ok(
     !targets.includes('GENERAL_MANAGER') && !targets.includes('EXECUTIVE') && !targets.includes('RECRUITMENT')

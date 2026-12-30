@@ -6,11 +6,12 @@ import { databaseTime } from './database-time';
 import { topics, sharedGuides, targets } from './manager-contract';
 const text = (n) => z.string().trim().min(1).max(n);
 const date = z.iso.date().regex(/^20/);
+const guideCapabilities = [...targets, 'GENERAL_MANAGER'];
 const draft = z.strictObject({
   op: z.literal('DRAFT'),
   previous: text(100).optional(),
   topic: z.enum(topics),
-  capability: z.enum([...targets, 'GENERAL_MANAGER']),
+  capability: z.enum(guideCapabilities),
   classification: z.enum(['INTERNAL', 'MANAGEMENT']),
   title: text(90),
   body: text(1800),
@@ -27,7 +28,10 @@ export async function guideScope(tx, r, modules, role) {
     restaurantId: r,
     capability: {
       in: defs
-        .filter((d) => (owner || sharedGuides.includes(d.kind)) && d.requires.every((m) => modules.has(m)))
+        .filter(
+          (d) =>
+            (owner ? guideCapabilities : sharedGuides).includes(d.kind) && d.requires.every((m) => modules.has(m))
+        )
         .map((d) => d.kind),
     },
     ...(!owner && { classification: 'INTERNAL' }),

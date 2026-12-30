@@ -182,7 +182,10 @@ BEGIN
   extra:=jsonb_build_object('gaps',d->'issues','target',d->'target');
  END IF;
  RETURN jsonb_strip_nulls(extra||jsonb_build_object('issues',d->'issues','zone',a.policy->>'zone',
-  'currency',d->'currency','from',d->'from','to',d->'to','week',d->'week','month',d->'month',
+  'currency',d->'currency','week',d->'week','month',d->'month',
+  -- The staffing projection orders its seven coverage rows by local day.
+  'from',CASE WHEN a.kind='WORKFORCE' THEN d#>'{rows,0,day}' ELSE d->'from' END,
+  'to',CASE WHEN a.kind='WORKFORCE' THEN d#>'{rows,-1,day}' ELSE d->'to' END,
   'delayed',coalesce(f->'delayed',d->'late'),'pendingBookings',coalesce(f->'pending',d->'bookings'),
   'upcoming',f->'upcoming','conflicts',f->'conflicts','recurring',f->'recurring','urgent',f->'urgent',
   'missingCosts',f->'missing','gaps',coalesce(f->'gaps',extra->'gaps'),'ready',f->'ready',

@@ -84,7 +84,8 @@ export function findings(steps, missing, window) {
     }
     if (
       window &&
-      ((f.from && f.to && (f.from > window.start || f.to < window.end)) ||
+      ((window.zone && f.zone && f.zone !== window.zone && (f.from || f.week || f.month)) ||
+        (f.from && f.to && (f.from > window.start || f.to < window.end)) ||
         (f.week && (f.week > window.start || Date.parse(f.week) + 6 * 86400000 < Date.parse(window.end))) ||
         (f.month && !f.week && (f.month !== window.start.slice(0, 7) || f.month !== window.end.slice(0, 7))))
     )

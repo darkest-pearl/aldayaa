@@ -263,7 +263,7 @@ async function inspect(tx, r, job) {
   const day = localDay(createdAt, a.policy.zone);
   const start = p.horizon === 'TODAY' ? day : nextDay(day);
   const end = p.horizon === 'NEXT_WEEK' ? nextDay(day, 7) : start;
-  const window = p.horizon === 'MANDATES' ? null : { start, end };
+  const window = p.horizon === 'MANDATES' ? null : { start, end, zone: a.policy.zone };
   const signals = state === 'REVIEWED' ? findings(steps, p.missing, window) : [];
   const plan = {
     ...meta,

@@ -51,7 +51,13 @@ export async function manager({ db, request, phase, origin, sessions }) {
   await change('APPROVE', v1.id);
   assert.ok(!(await request(role, 'manager')).rows.some((x) => x.id === v1.id));
   const find = () => request(api + '&view=GUIDES&live=1&q=priorities', 'client');
-  assert.equal((await find()).rows[0].id, v1.id);
+  const library = await find();
+  assert.equal(library.rows[0].id, v1.id);
+  assert.ok(library.capabilities.includes('GENERAL_MANAGER'));
+  for (const unsupported of ['EXECUTIVE', 'RECRUITMENT']) {
+    assert.ok(!library.capabilities.includes(unsupported));
+    await guide({ ...draft, capability: unsupported }, 400);
+  }
   phase('manager coordination authorization');
   await admin({ op: 'GLOBAL', revision: 8, paused: false });
   const catalog = await admin();
@@ -255,6 +261,10 @@ export async function manager({ db, request, phase, origin, sessions }) {
   const latest = await post(objective('DAILY', { guides: [draft2.id] }));
   await pass(db);
   assert.equal((await task(latest.id)).state, 'REVIEWED');
+  const daily = (await board()).plans.find((p) => p.id === latest.id);
+  const coverage = daily.steps.find((s) => s.kind === 'WORKFORCE');
+  assert.equal(Date.parse(coverage.facts.to) - Date.parse(coverage.facts.from), 6 * 86400000);
+  assert.ok(daily.signals.some((s) => s.code === 'OUTSIDE' && s.refs.includes(coverage.id)));
   await change('WITHDRAW', draft2.id);
   await post({ op: 'APPROVED', id: latest.id }, 409);
   await change('ARCHIVE', draft2.id);
