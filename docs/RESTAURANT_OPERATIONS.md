@@ -66,3 +66,7 @@ Review 20261225000000_restaurant_automation with the previous migration. Rehears
 ## Guests and revenue
 
 Use the [Guest desk](GUEST_AGENTS.md) under Service for internal waitlist, escalation, assignment, feedback and event intake. Monitor escalations directly. No emergency response service is provided. Check capacity afresh when booking. Confirm availability, pricing and staff independently before offering an event. Use Revenue reviews for authorized internal drafts. Manual operations remain available during agent pauses.
+
+## Management and service knowledge
+
+Owners use Digital Workforce → General Manager for [internal plans and guidance](MANAGEMENT.md). Managers with service access can search eligible internal guidance and submit drafts from the service desk. Neither a contribution nor a plan decision performs a departmental action. Open the underlying workflow and verify current source records, consent and independent approvals before proceeding.

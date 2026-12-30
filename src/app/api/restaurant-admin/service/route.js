@@ -1,3 +1,4 @@
+import { guideDesk } from '../../../../lib/manager-guides';
 import { guestBoard } from '../../../../lib/guest-service';
 import { guestDesk } from '../../../../lib/agent-people';
 import { z } from 'zod';
@@ -172,6 +173,18 @@ async function handle(request, write) {
     const params = new URL(request.url).searchParams;
     const raw = write ? await readBody(request) : null;
     if (raw instanceof Response) return raw;
+    if (write ? raw?.action === 'GUIDE' : params.get('section') === 'GUIDES') {
+      const data = await prisma.$transaction(async (tx) =>
+        guideDesk(
+          tx,
+          staff,
+          await lockTenantWrite(tx, staff),
+          raw || { page: params.get('page'), q: params.get('q'), live: params.get('live') === '1' },
+          write
+        )
+      );
+      return success(data, { headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } });
+    }
     const guest = write ? ['GUEST', 'GUEST_REVIEW'].includes(raw?.action) : params.get('section') === 'GUEST';
     if (guest) {
       const reviews = write ? raw.action === 'GUEST_REVIEW' : params.get('view') === 'AGENTS';

@@ -17,6 +17,7 @@ export const financeTypes = {
   INTERNAL_AUDIT: ['AUDIT_CHECK'],
 };
 export function versionFor(kind) {
+  if(kind==='GENERAL_MANAGER')return 5;
   if (Object.hasOwn(guestTypes, kind)) return 4;
   if (Object.hasOwn(peopleTypes, kind)) return 3;
   if (Object.hasOwn(financeTypes, kind)) return 2;

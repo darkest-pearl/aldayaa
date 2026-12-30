@@ -92,7 +92,11 @@ export async function monitor(tx, page) {
   return { entries, more: tenants.length > 15, month, provider: provider() };
 }
 const failure = (status, message) => Object.assign(Error(message), { status });
-export async function reserve(tx, restaurantId, category, language, prepare) {
+export async function lockAllowance(tx) {
+  await tx.$queryRaw`SELECT 1 AS held FROM pg_advisory_xact_lock(hashtextextended('assistant:shared:global',0))`;
+}
+export async function reserve(tx, restaurantId, category, language, prepare, reasoning) {
+  await lockAllowance(tx);
   const current = await lock(tx, restaurantId);
   const { limits, policy } = current,
     config = provider();
@@ -118,16 +122,47 @@ export async function reserve(tx, restaurantId, category, language, prepare) {
   };
   if (used.requests >= limits.requests || used.concurrent >= limits.concurrency || used.recent >= 60)
     return limited();
+  if (reasoning && (used.requests >= reasoning.cap.requests || used.concurrent >= reasoning.cap.concurrency))
+    return limited();
+  const gate = await tx.coordinationGate.findUnique({ where: { scope: '*' } });
+  const ceiling = gate?.limits;
+  if (ceiling) {
+    const [total] =
+      await tx.$queryRaw`SELECT count(*) FILTER(WHERE month=${month} AND state<>'LIMITED')::int requests,
+    coalesce(sum(input+output) FILTER(WHERE month=${month}),0)::text tokens,coalesce(sum(micros) FILTER(WHERE month=${month}),0)::text cost,
+    count(*) FILTER(WHERE state='RESERVED' AND "expiresAt">${now})::int concurrent FROM "AssistantUsage"
+    WHERE month=${month} OR (state='RESERVED' AND "expiresAt">${now})`;
+    if (total.requests >= ceiling.requests || total.concurrent >= ceiling.concurrency) return limited();
+    ceiling.remainingTokens = ceiling.tokens - Number(total.tokens);
+    ceiling.remainingMicros = BigInt(ceiling.micros) - BigInt(total.cost);
+  }
   const prompt = await prepare(policy);
   const output = limits.maxOutput,
-    body = JSON.stringify(envelope(config, prompt, output));
+    body = JSON.stringify((reasoning?.envelope || envelope)(config, prompt, output));
   const input = Buffer.byteLength(body) + 1024;
   if (input > 24000) throw failure(400, 'Narrow search');
   const micros = estimate(input, output, config.pricing);
   if (Number(used.tokens) + input + output > limits.tokens || BigInt(used.cost) + micros > BigInt(limits.micros))
     return limited();
+  if (ceiling && (input + output > ceiling.remainingTokens || micros > ceiling.remainingMicros)) return limited();
+  if (
+    reasoning &&
+    (Number(used.tokens) + input + output > reasoning.cap.tokens ||
+      BigInt(used.cost) + micros > BigInt(reasoning.cap.micros) ||
+      input + output > reasoning.tokens ||
+      micros > BigInt(reasoning.micros) ||
+      !gate?.reasoning ||
+      config.provider !== 'fixture')
+  )
+    return limited();
+  base.pricing = {
+    ...config.pricing,
+    reservedInput: input,
+    reservedOutput: output,
+    reservedMicros: String(micros),
+  };
   const usage = await tx.assistantUsage.create({ data: { ...base, state: 'RESERVED', input, output, micros } });
-  return { id: usage.id, version: current.version, policy, prompt, body, config, output };
+  return { id: usage.id, version: current.version, policy, prompt, body, config, output, reasoning };
 }
 export async function complete(ticket, signal, recheck) {
   if (!ticket) throw failure(429, 'Assistant allowance reached');
@@ -135,7 +170,9 @@ export async function complete(ticket, signal, recheck) {
   let state = 'UNKNOWN',
     meters = {};
   try {
-    const response = await execute(config, prompt, body, signal);
+    const response = ticket.reasoning
+      ? await ticket.reasoning.execute(ticket, signal)
+      : await execute(config, prompt, body, signal);
     meters = {
       input: response.input,
       output: response.output,
@@ -144,7 +181,9 @@ export async function complete(ticket, signal, recheck) {
     };
     state = 'INVALID';
     if (response.output > output) throw failure(503, 'Invalid response');
-    const plan = validatePlan(response.raw, prompt.allowed, prompt.menu);
+    const plan = ticket.reasoning
+      ? ticket.reasoning.validate(response.raw, prompt)
+      : validatePlan(response.raw, prompt.allowed, prompt.menu);
     state = 'DENIED';
     signal.throwIfAborted();
     const data = await recheck(plan);

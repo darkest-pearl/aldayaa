@@ -80,3 +80,15 @@ All existing hosting, legal, privacy, workforce, finance, merchant, provider and
 | Reservation, waiter and events | Concurrency and load tests, accessibility, verified dietary guidance, coverage, costing, equipment, contract, insurance, deposits and merchant qualification |
 | Contribution | Independent reconciliation of taxes, waste, allocations, returns, units, yields, historical valuation and currency. Review insufficient evidence with a professional |
 | Operations | Isolated hosted restore, roles and migrations, queue load, alerting and rollback rehearsal, protection checks and explicit release authorization |
+
+## Batch 93 independent gates
+
+All earlier gates remain open. Local synthetic evidence qualifies source integration only.
+
+| Area | Additional evidence required |
+| --- | --- |
+| Coordination | Isolated hosted migration and restricted restore, permission review, dual-worker load and starvation tests, real queue sizing, revocation, emergency cancellation and rollback rehearsal |
+| Knowledge | Classification, author and approver responsibilities, language and accessibility review, privacy notice, retention, erasure and backup handling |
+| Reasoning | [Independent bilingual evaluation](MODEL_ACCEPTANCE.md), provider and regional processing authorization, approved transport, timeouts, cost reconciliation, monitoring, incident response and explicit expenditure approval |
+| Commercial | [Separate licensing and package review](COMMERCIAL_ACCESS.md), usage limits, contractual consent and support. Keep trials opt-in |
+| Release | Verify protected production branch and tracking, All Deployments protection, suppression, current CI, independent sign-offs and explicit production authorization |

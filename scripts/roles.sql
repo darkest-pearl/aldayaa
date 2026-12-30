@@ -14,6 +14,11 @@ GRANT UPDATE(state,"actorId","interviewAt","hiredBy","hiredAt",revision,"updated
 GRANT SELECT, INSERT ON "GuestWork","GuestChange","GuestFrequency" TO ald_web;
 GRANT UPDATE(state,revision,"assignedId",data,"updatedAt"),DELETE ON "GuestWork" TO ald_web;
 GRANT UPDATE(until),DELETE ON "GuestFrequency" TO ald_web;
+GRANT SELECT,INSERT ON "CoordinationGate","GuideRevision","ManagerPlan","ManagerStep" TO ald_web;
+GRANT UPDATE ON "CoordinationGate" TO ald_web;
+GRANT UPDATE(state,reviewer) ON "GuideRevision" TO ald_web;
+GRANT UPDATE(decision,"decidedBy","usageId",insight) ON "ManagerPlan" TO ald_web;
+GRANT EXECUTE ON FUNCTION manager_current(text),manager_verify(text),manager_stop(text,text) TO ald_web;
 GRANT EXECUTE ON FUNCTION agent_guest_refresh(text,text) TO ald_web;
 GRANT EXECUTE ON FUNCTION agent_people_refresh(text) TO ald_web;
 GRANT EXECUTE ON FUNCTION agent_finance_refresh(text) TO ald_web;

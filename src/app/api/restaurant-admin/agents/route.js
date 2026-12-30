@@ -1,3 +1,4 @@
+import { management, interpretPlan } from '../../../../lib/manager-service';
 import { guestDesk, peopleDesk } from '../../../../lib/agent-people';
 import { prisma } from '../../../../lib/prisma';
 import { limit, checkOrigin, readBody } from '../../../../lib/request-policy';
@@ -18,15 +19,28 @@ async function run(request, write) {
     const page = Number(params.get('page') || 0);
     if (!Number.isInteger(page) || page < 0 || page > 5000 || (write && !raw))
       return failure('Invalid request', 400);
+    if (raw?.op === 'INTERPRET')
+      return success(await interpretPlan(staff, raw, request.signal), {
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+    const command = write
+      ? ['GUIDE', 'MANAGEMENT'].includes(raw.action)
+      : ['GUIDES', 'MANAGEMENT'].includes(params.get('view'));
     const data = await prisma.$transaction(
       (tx) =>
-        raw?.action === 'GUEST_REVIEW'
-          ? guestDesk(tx, staff, raw, write)
-          : raw?.action === 'PEOPLE_REVIEW'
-            ? peopleDesk(tx, staff, raw, write)
-            : workforce(tx, staff, raw, page, params.get('view')),
+        command
+          ? management(tx, staff, raw, params)
+          : raw?.action === 'GUEST_REVIEW'
+            ? guestDesk(tx, staff, raw, write)
+            : raw?.action === 'PEOPLE_REVIEW'
+              ? peopleDesk(tx, staff, raw, write)
+              : workforce(tx, staff, raw, page, params.get('view')),
       {
         timeout: 12000,
+        ...(command && {
+          isolationLevel:
+            write && raw.op === 'APPROVED' ? 'Serializable' : !write ? 'RepeatableRead' : 'ReadCommitted',
+        }),
         ...(raw?.op === 'DECIDE' && !['GUEST_REVIEW', 'PEOPLE_REVIEW'].includes(raw?.action)
           ? { isolationLevel: 'Serializable' }
           : {}),

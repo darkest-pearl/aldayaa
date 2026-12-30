@@ -1,3 +1,4 @@
+import { gateChange, health } from './manager-service';
 import { guestMandate, guestHistory } from './guest-policy';
 import { peopleMandate, currentAdvisor } from './agent-people';
 import { versionFor, mandate, canReadFinance, canResolve, resolveFinance } from './agent-finance';
@@ -76,7 +77,7 @@ const admin = z.discriminatedUnion('op', [
     kind: id,
     licensed: z.boolean(),
     quota: z.int().min(0).max(10000),
-    ceiling: level,
+    ceiling: z.int().min(1).max(5),
   }),
 ]);
 const conflict = () => {
@@ -85,6 +86,7 @@ const conflict = () => {
 const audit = (tx, scope, actor, operation, revision, snapshot, principal = null) =>
   tx.agentAudit.create({ data: { scope, actor, operation, revision, snapshot, principal }, select: { id: true } });
 export async function configure(tx, actor, body) {
+  if (['GATE', 'STOP'].includes(body?.op)) return gateChange(tx, actor, body);
   const b = admin.parse(body),
     scope = b.restaurantId ?? '*';
   if (b.op !== 'GLOBAL') {
@@ -105,6 +107,7 @@ export async function configure(tx, actor, body) {
       conflict();
     return audit(tx, scope, actor, b.op, b.revision + 1, change);
   }
+  if ((b.kind === 'GENERAL_MANAGER') !== (b.ceiling === 5)) throw blocked();
   await tx.agentDefinition.findUniqueOrThrow({
     where: { kind_version: { kind: b.kind, version: versionFor(b.kind) } },
   });
@@ -278,7 +281,7 @@ export async function workforce(tx, staff, body, page, filter) {
     const result =
       b.op === 'CANCEL'
         ? await tx.agentTask.updateMany({
-            where: { restaurantId: r, id: b.id, state: { in: ['QUEUED', 'RUNNING'] } },
+            where: { restaurantId: r, id: b.id, source: { not: 'HANDOFF' }, state: { in: ['QUEUED', 'RUNNING'] } },
             data: { state: 'CANCELLED', finished: new Date(), lease: null, expires: null },
           })
         : await tx.agentAction.updateMany({
@@ -289,7 +292,7 @@ export async function workforce(tx, staff, body, page, filter) {
     return audit(tx, r, staff.id, b.op, 0, { id: b.id });
   }
   const definitions = await tx.agentDefinition.findMany({
-    where: { version: { in: [1, 2, 3, 4] } },
+    where: { version: { in: [1, 2, 3, 4, 5] } },
     orderBy: { kind: 'asc' },
   });
   const instances = await tx.agentInstance.findMany({ where: { restaurantId: r } });
@@ -298,6 +301,7 @@ export async function workforce(tx, staff, body, page, filter) {
   if (b && b.op !== 'DECIDE') {
     const a = instances.find((i) => i.id === b.id && i.revision === b.revision);
     if (!a) conflict();
+    if (a.version === 5 && b.op !== 'PAUSE') throw blocked();
     if (b.op !== 'PAUSE' && !entitled(a)) throw blocked();
     if (b.op === 'RUN') {
       const [row] = await tx.$queryRaw`SELECT agent_enqueue(${a.id},'MANUAL',${b.key}) id`;
@@ -334,8 +338,8 @@ async function metrics(tx, ids) {
  count(*) FILTER(WHERE a.state='REJECTED')::int rejected,round(avg(extract(epoch FROM decided-a."createdAt")))::int turnaround
  FROM jobs j JOIN "AgentAction" a ON a."taskId"=j.id WHERE a.type<>'NOTICE' GROUP BY principal
  )
- SELECT * FROM (SELECT principal,count(*)::int used,round(avg(wait_ms))::text AS "waitMs",sum(suppressed)::int suppressed,sum(issues)::int findings,count(*) FILTER(WHERE state='DONE')::int done,
- count(*) FILTER(WHERE state='FAILED')::int failed,count(*) FILTER(WHERE state IN ('QUEUED','RUNNING'))::int waiting,
+ SELECT * FROM (SELECT principal,count(*)::int used,round(avg(wait_ms))::text AS "waitMs",sum(suppressed)::int suppressed,sum(issues)::int findings,count(*) FILTER(WHERE state IN ('DONE','REVIEWED'))::int done,
+ count(*) FILTER(WHERE state='FAILED')::int failed,count(*) FILTER(WHERE state IN ('QUEUED','RUNNING','WAITING'))::int waiting,
  sum(greatest(0,attempts-1))::int retries,round(avg(latency))::int latency,
  greatest(0,count(*) FILTER(WHERE issues>0)-1)::int recurrences FROM jobs GROUP BY principal) totals LEFT JOIN reviews USING(principal)`;
 }
@@ -350,6 +354,7 @@ export async function monitor(tx, page) {
   const ids = tenants.map((t) => t.id);
   return {
     tenants,
+    management: await health(tx, ids),
     definitions: await tx.agentDefinition.findMany({ orderBy: { kind: 'asc' } }),
     controls: await tx.agentControl.findMany({ where: { scope: { in: ['*', ...ids] } } }),
     instances: await tx.agentInstance.findMany({ where: { restaurantId: { in: ids } }, omit: { policy: true } }),
@@ -372,7 +377,7 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
   const where = { restaurantId: r };
   const choices = instances.some((x) => x.kind === 'PROCUREMENT' && x.licensed && entitled(x));
   const history = await tx.agentTask.findMany({
-    where,
+    where: { ...where, source: { notIn: ['OBJECTIVE', 'HANDOFF'] } },
     omit: { lease: true, triggerKey: true },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     skip: page * 20,

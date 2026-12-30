@@ -67,3 +67,9 @@ Apply the Batch 91 migration and reapply roles.sql before running the web proces
 ## Batch 92
 
 Apply the guest revenue migration and reapply scripts/roles.sql before starting either process. Only the scoped web role should call agent_guest_refresh. Deny worker access to guest_menu, guest_projection, GuestWork, GuestChange, GuestFrequency, raw consents and customer tables. Test with the runtime roles after both upgrade and restore. Keep the worker limited to tick, claim and run.
+
+## Batch 93
+
+Apply 20270104000000_management_coordination before reapplying roles.sql. Maintain the existing three ald_agent entry points. The worker receives no new grants. Internal manager_progress and manager_facts remain unavailable to public callers. The web role may check eligibility and freshness, stop objectives, insert plans, links and guides, manage gates and change only authorized decision, interpretation and publication columns. Restrict migration ownership and restore privileges separately. Verify denial of direct worker table reads after restore.
+
+One worker pass still scans up to 32 principals and makes up to 32 claims. An eight-target plan can use nine claim iterations including parent finalization. A finalization has no ticket and contributes to the generic uncompleted counter. Use the objective state for the outcome. Monitor waiting age, lease expiry, stale revisions, pending failures and global lock contention before sizing hosted cadence. Pause coordination to fence pending work, stop specific waiting roots and verify the queue drains before maintenance.

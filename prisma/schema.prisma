@@ -1984,3 +1984,65 @@ model GuestFrequency {
  until DateTime
  @@id([restaurantId,token])
 }
+
+model CoordinationGate {
+  scope String @id
+  revision Int
+  enabled Boolean
+  reasoning Boolean
+  limits Json
+}
+
+model GuideRevision {
+  id String @id @default(cuid())
+  restaurantId String
+  series String
+  version Int
+  author String
+  reviewer String?
+  state String
+  topic String
+  capability String
+  classification String
+  title String
+  body String
+  attribution String
+  effective String
+  expiry String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([restaurantId,id])
+  @@unique([restaurantId,series,version])
+  @@index([restaurantId,capability,state])
+}
+
+model ManagerPlan {
+  id String @id
+  restaurantId String
+  actor String
+  actorVersion Int
+  intent String
+  horizon String
+  deadline DateTime @db.Timestamptz(3)
+  globalGate Int
+  tenantGate Int
+  guides String[]
+  budget Int
+  calls Int
+  missing String[]
+  decision String
+  decidedBy String?
+  usageId String? @unique
+  insight Json?
+  @@unique([restaurantId,id])
+}
+
+model ManagerStep {
+  id String @id
+  restaurantId String
+  root String
+  kind String
+  version Int
+  capability String
+  remaining Int
+  @@unique([restaurantId,root,kind])
+}
