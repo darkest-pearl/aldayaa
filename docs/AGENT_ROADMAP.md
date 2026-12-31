@@ -40,8 +40,14 @@ The General Manager submits a typed handoff containing restaurant, requesting pr
 
 Batch 91 implements scheduling, timekeeping, leave review, HR checklists, internal training, recruitment coordination and payroll preparation. Global optimization, external recruiting, certification, statutory engines, HR system synchronization and delegated employment decisions remain outside the implementation.
 
-## Batch 94 planning
+## Batch 94 commercial scope
 
 Review the [commercial dependencies](COMMERCIAL_ACCESS.md) for individual licenses, packages, coordination and metered interpretation. Keep the existing catalog, marketplace and subscription contracts unchanged pending review. Beyond the current bounded coordination, require independent [bilingual model acceptance](MODEL_ACCEPTANCE.md), signed integration manifests and source-level deduplication before expanding retrieval or execution.
 
 Preserve separate future specialists for kitchen production planning, waste reduction and preparation optimization, maintenance coordination, food safety administration, compliance administration, energy and utility analysis and loss prevention. Each requires approved sources, bounded authority, qualified human review and independent release evidence.
+
+## Batch 95 preparation
+
+[Batch 94](SERVICE_MARKET.md) adds configurable first-party synthetic offers. Next, design standalone services with explicit external provider contracts for each replaced SaaS dependency. Keep internal grants authoritative until separate installation, customer consent, credential isolation, scope mapping, evidence freshness, schema compatibility, revocation, reconciliation and deletion are verified. Start with read-only adapters. External publishers, code installation, settlements and revenue sharing need independent qualification.
+
+Retain kitchen production planning, preparation and waste optimization, maintenance, food safety, compliance, energy and utility analysis and loss prevention as specialist opportunities. Preserve generic customer invoicing, additional finance workflows, global scheduling optimization, automated retention, independently qualified model execution and external communications as separate work.

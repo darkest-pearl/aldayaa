@@ -1,4 +1,5 @@
 import {isolated} from '../../../lib/delivery';
+import { checkOffers, marketplace, serviceLedger } from '../../../lib/service-market';
 import { customerChange, subscriptionView } from '../../../lib/subscription';
 import { setupRedirect } from '../../../lib/renewal-worker';
 import { approved, scope } from '../../../lib/payment-boundary';
@@ -43,6 +44,7 @@ const commands = z.discriminatedUnion('action', [
     boundary: z.iso.datetime(),
     confirm: z.literal(true),
   }),
+  z.strictObject({ action:z.literal('shortlist'),items:z.array(z.string().min(1).max(128)).min(1).max(4) }),
   z.strictObject({ action: z.literal('logout') }),
 ]);
 
@@ -194,6 +196,7 @@ export async function GET(request) {
         const amount = minor(r.pricing.firstPeriod, r.currency);
         const p = i?.payment;
         agreement.billing = {
+          passes: p?.period?await serviceLedger(tx,i.restaurantId,i.id):[],
           subscription: p?.period ? await subscriptionView(tx,i.id,now,z.coerce.number().int().min(1).max(10000).catch(1).parse(new URL(request.url).searchParams.get('page'))) : null,
           amount: r.pricing.firstPeriod,
           currency: r.currency,
@@ -224,6 +227,7 @@ export async function GET(request) {
         };
       }
       return {
+        marketplace:await marketplace(tx),
         reference: quote.reference,
         issuedAt: quote.issuedAt,
         agreement,
@@ -261,6 +265,16 @@ export async function POST(request) {
     const parsed = commands.safeParse(raw);
     if (!parsed.success) return failure('Check your code, confirmation or password.', 400);
     const input = parsed.data;
+    if(input.action==='shortlist'){
+      return success(await prisma.$transaction(async tx=>{
+        const {session,quote}=await sessionContext(tx,request);
+        const {definitions,offers}=await marketplace(tx);
+        const choices=new Set([...definitions.map(x=>x.kind),...offers.map(x=>x.id)]);
+        if(!input.items.every(k=>choices.has(k))||new Set(input.items).size!==input.items.length)throw blocked();
+        await record(tx,session.customerId,quote.leadId,'SERVICE_REQUEST',{revisionId:session.revisionId,items:input.items});
+        return {recorded:true};
+      }));
+    }
     if (input.subscriptionId) {
       const { row, c } = await prisma.$transaction(async (tx) => {
         const c = await approved(tx);
@@ -335,6 +349,7 @@ export async function POST(request) {
       if (quote.state === state) return { state, duplicate: true };
       if (quote.state !== 'ISSUED' || r.expiresAt <= now) throw blocked();
       if (accept) {
+        await checkOffers(tx,r.pricing);
         validateSet(graph(await tx.commercialModule.findMany()), r.modules);
         await tx.agreement.create({
           data: {

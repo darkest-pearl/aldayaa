@@ -1,3 +1,4 @@
+import {QuoteServices} from './Marketplace';
 import {Copy} from './Language';
 export function QuotePrices({ pricing: p, renewal=false }) {
   return <div className="space-y-4 text-sm tabular-nums">
@@ -8,10 +9,12 @@ export function QuotePrices({ pricing: p, renewal=false }) {
     <table className="w-full text-right">
       <thead className="border-y border-neutral-300"><tr><th className="py-3 text-left"><Copy>Service</Copy></th><th><Copy>Setup</Copy></th><th><Copy>Recurring</Copy></th></tr></thead>
       <tbody>{p.items.map(row => <tr key={row.key}><td className="py-2 text-left">{row.label}</td><td>{renewal?'0':row.setup}</td><td>{row.recurring}</td></tr>)}
+        {p.market?.map(({offer,setup,recurring})=><tr key={offer.id}><td className="py-2 text-left">{offer.data.en} / {offer.data.ar} v{offer.number}</td><td>{renewal?'0':setup}</td><td>{recurring}</td></tr>)}
         {Object.entries({ subtotal: 'Subtotal', discount: 'Discount', tax: p.taxLabel + ' (' + p.basisPoints + ' bps)', total: 'Total' })
           .map(([key, label]) => <tr className="border-t border-neutral-200" key={key}><th className="py-2 text-left">{label}</th>
             <td>{renewal?'0':p.setup[key]}</td><td>{p.recurring[key]}</td></tr>)}</tbody>
     </table>
+    <QuoteServices market={p.market}/>
     <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-emerald-50 p-4 font-semibold text-emerald-950">
       <span>{renewal?'Recurring period':'Setup and first period'}</span><span>{p.currency} {renewal?p.recurring.total:p.firstPeriod}</span>
     </div>

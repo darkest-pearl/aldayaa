@@ -1,3 +1,4 @@
+import { marketAdmin,marketAdminView } from '../../../../lib/service-market';
 import { authorizeAdmin } from '../../../../lib/commercial-identity';
 import { z } from 'zod';
 import { requireOperator } from '../../../../lib/auth';
@@ -33,6 +34,7 @@ export async function GET(request) {
     const control = operator.groups.includes('OWNER');
     const query = new URL(request.url).searchParams;
     const restaurantId = query.get('restaurantId') || null;
+    if(query.has('market'))return success(await marketAdminView(prisma,control,restaurantId,query),{headers:{'Cache-Control':'private, no-store'}});
     const search = query.get('search')?.trim().slice(0, 80);
     const page = key => Math.min(500, Math.max(0, Number.parseInt(query.get(key), 10) || 0)) * 25;
     const history = { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 25 };
@@ -52,7 +54,7 @@ export async function GET(request) {
     return success({ control, modules, restaurants, audit,
       packages: products.map(row => ({ ...present(row.versions[0]), archived: row.archived })),
       grants: grants.map(g => ({ ...g, status: grantStatus(g) })) });
-  } catch (error) { return handleApiError(error); }
+  } catch (error) { if(error.name==='ZodError')return failure('Check service fields',400);return handleApiError(error); }
 }
 
 export async function POST(request) {
@@ -62,6 +64,12 @@ export async function POST(request) {
     const admin = await requireOperator(request, 'catalog');
     const raw = await readBody(request);
     if (raw instanceof Response) return raw;
+    if(['OFFER','STATUS','PASS','RESTRICT'].includes(raw?.action)){
+      return success(await prisma.$transaction(async tx=>{
+        await authorizeAdmin(tx,request,admin.id,raw.action==='OFFER'?'catalog':'control');
+        return marketAdmin(tx,admin.id,raw);
+      }));
+    }
     const parsed = change.safeParse(raw);
     if (!parsed.success) return failure('Invalid commercial change. Check dates, modules and amounts.', 400);
     const body = parsed.data;
@@ -98,5 +106,5 @@ export async function POST(request) {
     });
     if (!result) return failure('This package changed. Reload and retry.', 409);
     return success(result);
-  } catch (error) { return handleApiError(error); }
+  } catch (error) { if(error.name==='ZodError')return failure('Check service fields',400);return handleApiError(error); }
 }

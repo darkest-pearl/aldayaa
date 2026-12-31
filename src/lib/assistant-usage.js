@@ -1,3 +1,4 @@
+import { withinPass } from './service-market.js';
 import { z } from 'zod';
 import { estimate, provider, envelope, execute, validatePlan } from './assistant-provider.js';
 import { prisma } from './prisma';
@@ -155,6 +156,10 @@ export async function reserve(tx, restaurantId, category, language, prepare, rea
       config.provider !== 'fixture')
   )
     return limited();
+  if(reasoning?.passId){
+    if(!await withinPass(tx,reasoning.passId,input,output,micros))return limited();
+    base.passId=reasoning.passId;
+  }
   base.pricing = {
     ...config.pricing,
     reservedInput: input,

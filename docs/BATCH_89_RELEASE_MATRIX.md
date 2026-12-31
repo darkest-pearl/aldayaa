@@ -92,3 +92,15 @@ All earlier gates remain open. Local synthetic evidence qualifies source integra
 | Reasoning | [Independent bilingual evaluation](MODEL_ACCEPTANCE.md), provider and regional processing authorization, approved transport, timeouts, cost reconciliation, monitoring, incident response and explicit expenditure approval |
 | Commercial | [Separate licensing and package review](COMMERCIAL_ACCESS.md), usage limits, contractual consent and support. Keep trials opt-in |
 | Release | Verify protected production branch and tracking, All Deployments protection, suppression, current CI, independent sign-offs and explicit production authorization |
+
+## Batch 94 commercial isolation
+
+All previous gates stay open. There are zero independently qualified commercial services. Require separate approval for each item below.
+
+| Area | Evidence required |
+| --- | --- |
+| Offers and packages | Owner-approved prices, support, cancellation, renewals, discounts, package conflicts, licensing and service obligations |
+| Billing | Merchant authorization, jurisdictional tax and accounting review, real provider evidence, disputes, reversals, failed fulfillment, entitlement and invoice reconciliation |
+| Access | Privileged role and lock review, multi-tenant performance, hosted migration and restore, expiry under clock skew, protection and rollback rehearsal |
+| Data and reasoning | Privacy and retention policy, processing agreements, external model evaluation, cost and overage policy, human intervention and incident handling |
+| Release | Owner acceptance, verified hosting, separate production authorization and release plan. No catalog publication, sale or deployment follows from integration |

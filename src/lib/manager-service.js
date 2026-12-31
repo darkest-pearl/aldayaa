@@ -364,7 +364,7 @@ export async function interpretPlan(staff, raw, signal) {
     )
       return null;
     ensure(await fresh(tx, b.id));
-    return { plan, m, cap: gates.find((g) => g.scope === r).limits };
+    return { plan, m, passId:a.passId, cap: gates.find((g) => g.scope === r).limits };
   };
   let ticket;
   try {
@@ -372,10 +372,11 @@ export async function interpretPlan(staff, raw, signal) {
       async (tx) => {
         const ctx = await check(tx);
         if (!ctx || ctx.plan.usage) return null;
-        const { plan, m, cap } = ctx;
+        const { plan, m, cap, passId } = ctx;
         const v = await reserve(tx, r, 'MANAGEMENT', b.language, () => minimize(plan), {
           tokens: Math.min(cap.tokens, m.tokens),
           micros: Math.min(cap.micros, m.micros),
+          passId,
           envelope: reasoningEnvelope,
           execute: reasonFixture,
           validate: validateInterpretation,

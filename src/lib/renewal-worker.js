@@ -1,3 +1,4 @@
+import { checkOffers, issuePasses } from './service-market.js';
 import { approved, check, incident, scope } from './payment-boundary.js';
 import {
   clearForAccess,
@@ -76,6 +77,7 @@ async function schedule(db, c, id, now) {
     await clearForAccess(tx, c, id);
     const revisionId = planId(s);
     const { pricing } = await plan(tx, revisionId);
+    await checkOffers(tx,pricing,revisionId!==s.checkout.revisionId,true);
     const setup = await tx.renewalSetup.findUniqueOrThrow({ where: { id: s.setupId } });
     const startsAt = setup.createdAt > s.through ? setup.createdAt : s.through;
     const endsAt = nextBoundary(startsAt, pricing.interval, startsAt > s.through ? startsAt : s.anchor);
@@ -117,6 +119,7 @@ async function tenant(tx, c, s, j) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(8071)`;
   const settings = await tx.platformVersion.findFirst({ where: { kind: 'SETTINGS', state: 'PUBLISHED' } });
   const { pricing } = await plan(tx, j.revisionId);
+
   check(
     settings?.data.maintenance === false &&
       settings.data.intervals.includes(pricing.interval) &&
@@ -126,6 +129,7 @@ async function tenant(tx, c, s, j) {
   );
   const restaurantId = s.checkout.restaurantId;
   const [r] = await tx.$queryRaw`SELECT * FROM "Restaurant" WHERE id=${restaurantId} FOR UPDATE`;
+  await checkOffers(tx,pricing,j.revisionId!==s.checkout.revisionId,true);
   const profile = await tx.restaurantProfile.findUniqueOrThrow({ where: { restaurantId } });
   check(
     r?.type === 'CLIENT' &&
@@ -238,6 +242,7 @@ async function issue(db, c, j, now) {
         proposalId: null,
       },
     });
+    await issuePasses(tx,c,s.id,j.revisionId,id,restaurantId,startsAt,endsAt);
     await tx.renewalCollection.update({ where: { id }, data: { state: 'PAID', nextAt: new Date(+now + day) } });
     await history(tx, s.id, actor, 'RENEWED', {
       invoice: id,

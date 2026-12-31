@@ -9,6 +9,7 @@ import { success, failure, handleApiError } from '../../../../lib/api-response';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 import { graph, blocked, invalid, validateSet } from '../../../../lib/module-policy';
 import { estimate, publishedCatalog } from '../../../../lib/commercial';
+import { selections, offerLines, checkOffers, publicOffers } from '../../../../lib/service-market';
 import { quotePricing } from '../../../../lib/quote-pricing';
 import { authorizeAdmin, lockLead, currentQuote, databaseTime, invite, invalidate,
   record, setState, deliveryReady } from '../../../../lib/commercial-identity';
@@ -23,7 +24,7 @@ const command = z.discriminatedUnion('action', [
   scope.extend({ action: z.enum(['preview','draft']), currency: z.string().length(3),
     packageVersionId: id.nullable(), interval: z.enum(['MONTHLY','ANNUAL']),
     lines: z.array(z.object({ key: id, setup: money, recurring: money })).min(1).max(32),
-    setupDiscount: money, recurringDiscount: money, taxPolicyId: id,
+    offers: selections, setupDiscount: money, recurringDiscount: money, taxPolicyId: id,
     expiresAt: z.iso.datetime(), termsPolicyId: id }).strict(),
   scope.extend({ action: z.enum(['approve','issue','withdraw','expire','invite','revoke','owner']) }),
   scope.extend({ action: z.literal('prepare'), name: z.string().trim().min(2).max(120),
@@ -60,7 +61,7 @@ export async function GET(request) {
       select: { id: true, acceptedAt: true, onboarding: {include:{activation:{select:{source:true,expiresAt:true}}}} } });
     const past = quote && await prisma.quoteRevision.findMany({ where: { quotationId: quote.id }, take: 20, skip,
       orderBy: { number: 'desc' } });
-    return success({ ...await availablePolicies(prisma), permissions:operator.groups, lead, quote, history, matches, existingCustomer: Boolean(existingCustomer), agreement,
+    return success({ ...await availablePolicies(prisma), offers:await publicOffers(prisma), permissions:operator.groups, lead, quote, history, matches, existingCustomer: Boolean(existingCustomer), agreement,
       past: past || [], ...catalog, delivery: deliveryReady(lead.email || '') });
   } catch (error) { return handleApiError(error); }
 }
@@ -86,7 +87,8 @@ async function apply(tx, body, actorId, control) {
     if (expiresAt <= now) invalid('Choose a future expiry');
     const catalog = graph(await tx.commercialModule.findMany());
     const policy = await resolvePolicies(tx, body);
-    const pricing = quotePricing({ ...body, ...policy }, catalog);
+    const market = await offerLines(tx,body.offers,body.currency,body.interval,body.lines);
+    const pricing = quotePricing({ ...body, ...policy }, catalog,market);
     if (body.packageVersionId) {
       const base = await estimate(tx, body.packageVersionId, []);
       if (base.indicativePricing.currency !== body.currency) invalid('Package currency mismatch');
@@ -136,6 +138,7 @@ async function apply(tx, body, actorId, control) {
   if (!((action === 'approve' && quote.state === 'DRAFT') || (action === 'issue' && quote.state === 'REVIEWED'))) throw blocked();
   if (action==='issue' && process.env.COMMERCIAL_ISSUANCE_APPROVED!=='true') throw blocked();
   await resolvePolicies(tx, previous);
+  await checkOffers(tx,previous.pricing);
   if (previous.expiresAt <= await databaseTime(tx)) throw blocked();
   validateSet(graph(await tx.commercialModule.findMany()), previous.modules);
   await setState(tx, quote, action === 'issue' ? 'ISSUED' : 'REVIEWED',

@@ -1,3 +1,4 @@
+import { checkOffers } from './service-market.js';
 import { supported } from './payment-adapter.js';
 import { check, scope, incident } from './payment-boundary.js';
 import { minor, displayMinor } from './money.js';
@@ -110,6 +111,7 @@ export async function customerChange(tx, c, input, { session, quote }) {
   if (!revision || input.plan !== revision) throw blocked();
   const r = await plan(tx, revision);
   if (action !== 'cancelRenewal') {
+    await checkOffers(tx,r.pricing,r.id!==s.checkout.revisionId,action!=='acceptChange');
     const amount = minor(r.pricing.recurring.total, r.pricing.currency);
     if (!supported(r.pricing.currency, amount)) throw blocked();
   }
@@ -269,6 +271,7 @@ function renewalPricing(pricing) {
   const zero = displayMinor(0n, pricing.currency);
   return {
     ...pricing,
+    ...(pricing.market && {market:pricing.market.map(x=>({...x,setup:zero}))}),
     items: pricing.items.map((l) => ({ ...l, setup: zero })),
     setup: { subtotal: zero, discount: zero, tax: zero, total: zero },
     firstPeriod: pricing.recurring.total,

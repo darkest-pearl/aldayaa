@@ -1,5 +1,6 @@
 import './assistant-unit.js';
 import './manager-unit.js';
+import './market-unit.js';
 import './finance-unit.js';
 import './workforce-unit.js';
 import { publicRestaurant, staffAccess } from '../src/lib/tenant-policy.js';

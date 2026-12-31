@@ -1,3 +1,4 @@
+import { serviceLedger,bindService } from './service-market';
 import { gateChange, health } from './manager-service';
 import { guestMandate, guestHistory } from './guest-policy';
 import { peopleMandate, currentAdvisor } from './agent-people';
@@ -111,7 +112,10 @@ export async function configure(tx, actor, body) {
   await tx.agentDefinition.findUniqueOrThrow({
     where: { kind_version: { kind: b.kind, version: versionFor(b.kind) } },
   });
+  const existing=await tx.agentInstance.findUnique({where:{restaurantId_kind:{restaurantId:scope,kind:b.kind}}});
+  if(existing?.passId && (b.licensed || (await tx.$queryRaw`SELECT market_live(${existing.passId}) ok`)[0].ok)) throw blocked();
   const data = {
+    passId:null,
     licensed: b.licensed,
     quota: b.quota,
     ceiling: b.ceiling,
@@ -270,6 +274,7 @@ async function decide(tx, staff, modules, b, allowed) {
 export async function workforce(tx, staff, body, page, filter) {
   const modules = await lockTenantWrite(tx, staff);
   if (staff.role !== 'OWNER') throw blocked();
+  if(body?.op==='BIND')return bindService(tx,staff,body,modules);
   const r = staff.restaurantId,
     b = body === null ? null : owner.parse(body);
   if (b?.op === 'CANCEL' || b?.op === 'CLOSE') {
@@ -414,6 +419,7 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
     }
   const visibleIds = instances.filter((x) => x.licensed && entitled(x)).map((x) => x.id);
   return {
+    passes:await serviceLedger(tx,r),
     periods: instances.some((x) => x.version === 2 && x.licensed && entitled(x))
       ? await tx.bookPeriod.findMany({
           where,

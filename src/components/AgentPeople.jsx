@@ -3,57 +3,7 @@ import { useState, useEffect } from 'react';
 import { useLanguage } from './Language';
 import s from './AgentCenter.module.css';
 
-export const peopleRoles = {
-  SCHEDULER: [
-    'Workforce scheduler',
-    'مخطط المناوبات',
-    'Prepare weekly drafts from demand, limits and explicit availability.',
-    'إعداد مسودات أسبوعية حسب الطلب والقيود والتوفر المصرح به.',
-    'workforce',
-  ],
-  ATTENDANCE_OFFICER: [
-    'Attendance officer',
-    'مسؤول الحضور',
-    'Review time records and request independent corrections.',
-    'مراجعة السجلات وطلب تصحيح مستقل.',
-    'workforce',
-  ],
-  LEAVE_COORDINATOR: [
-    'Leave coordinator',
-    'منسق الإجازات',
-    'Check balances, overlaps and coverage before human decisions.',
-    'فحص الأرصدة والتعارضات والتغطية قبل القرار البشري.',
-    'workforce',
-  ],
-  HR_ADMIN: [
-    'HR administrator',
-    'مسؤول الموارد البشرية',
-    'Review access, handoffs and renewals.',
-    'مراجعة الوصول والتسليم والتجديدات.',
-    'workforce',
-  ],
-  TRAINING: [
-    'Training coordinator',
-    'منسق التدريب',
-    'Assign internal learning and review renewals.',
-    'إسناد التدريب الداخلي ومراجعة التجديد.',
-    'workforce',
-  ],
-  RECRUITMENT: [
-    'Recruitment coordinator',
-    'منسق التوظيف',
-    'Track intake and suggest interview times. All hiring decisions stay with the owner.',
-    'متابعة الطلبات واقتراح أوقات المقابلات. قرار التعيين للمالك فقط.',
-    'workforce',
-  ],
-  PAYROLL_PREP: [
-    'Payroll preparation',
-    'إعداد الرواتب',
-    'Review readiness and initiate preliminary calculations only.',
-    'مراجعة الجاهزية وبدء الحسابات الأولية فقط.',
-    'workforce',
-  ],
-};
+import { peopleRoles } from './ServiceNames';
 export const peopleWords = {
   SHIFT_DRAFT: ['Create draft shift', 'إنشاء مسودة مناوبة'],
   TIME_REVIEW: ['Request correction', 'طلب تصحيح'],

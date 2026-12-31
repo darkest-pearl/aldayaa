@@ -142,6 +142,9 @@ if (process.argv.includes('--build')) {
 }
 
 function capability(path, access) {
+  if(['/customer','/api/customer'].includes(path))return 'Verified relationship for service comparisons, requests, agreements and period usage (SERVICE_MARKET.md)';
+  if(['/platform-admin/packages','/api/platform/commercial'].includes(path))return 'Catalog drafts, owner-controlled review, publication and dated service grants (SERVICE_MARKET.md)';
+  if(['/platform-admin/quotations','/api/platform/quotations','/platform-admin/billing','/api/platform/billing'].includes(path))return 'Pinned service terms, authorized quotations and sandbox subscription changes (SERVICE_MARKET.md)';
   if(path==='/api/notification-preferences')return 'Purpose-specific preferences, verified guest requests and local loyalty with source module, reference and original phone';
   if(path.startsWith('/api/media/'))return 'WEBSITE, GALLERY for gallery uploads';
   const staff = path.match(/^\/(?:api\/restaurant-admin|r\/\[restaurantSlug\]\/admin)(?:\/([^/]+))?/);
@@ -150,7 +153,7 @@ function capability(path, access) {
     if (['login', 'logout'].includes(name)) return 'Account';
     assert.ok(Object.hasOwn(operations, name), path);
     if (path.startsWith('/api/')) assert.equal(routeOperation(path, access.split(' ')[0]), name, path);
-    if(name==='agents')return 'Owner, current module grants, licensed mandates and independent Level 5 coordination gates (MANAGEMENT.md)';
+    if(name==='agents')return 'Owner, current module grants, explicit service selection, licensed mandates and independent Level 5 coordination gates (MANAGEMENT.md)';
     if(name==='finance')return 'Finance permission and source-specific effective grants (ACCOUNTING.md)';
     if(name==='service')return 'Section grants, internal guide drafts for managers, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md)';
     if(name==='workforce')return 'Workforce permission, employee scope, active modules and explicit sharing for staff agent reviews (WORKFORCE.md, WORKFORCE_AGENTS.md)';

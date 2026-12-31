@@ -5,64 +5,7 @@ import { PeopleDecision } from './AgentPeople';
 import { currencies } from '../lib/money';
 import s from './AgentCenter.module.css';
 
-export const guestRoles = {
-  RECEPTION: [
-    'Reception & reservations',
-    'الاستقبال والحجوزات',
-    'Review waitlist opportunities and check live booking capacity.',
-    'مراجعة فرص الانتظار والتحقق من سعة الحجز.',
-    'service',
-  ],
-  DIGITAL_WAITER: [
-    'Digital waiter',
-    'النادل الرقمي',
-    'Assist with optional menu suggestions and delayed tickets.',
-    'مساعدة الضيوف باقتراحات اختيارية ومتابعة التأخير.',
-    'service',
-  ],
-  GUEST_SUPPORT: [
-    'Guest support',
-    'دعم الضيوف',
-    'Triage service cases and escalate urgent concerns.',
-    'فرز الحالات وتصعيد البلاغات العاجلة.',
-    'service',
-  ],
-  MARKETING: [
-    'Marketing manager',
-    'مدير التسويق',
-    'Compare demand windows and prepare internal campaigns.',
-    'مقارنة فترات الطلب وإعداد حملات داخلية.',
-    'service',
-  ],
-  REPUTATION: [
-    'Reputation manager',
-    'مدير السمعة',
-    'Review explicit feedback categories and draft replies.',
-    'مراجعة فئات الملاحظات وصياغة الردود.',
-    'service',
-  ],
-  LOYALTY: [
-    'Loyalty manager',
-    'مدير الولاء',
-    'Review synthetic activity with no redeemable rewards.',
-    'مراجعة نشاط تجريبي بلا مكافآت قابلة للاستبدال.',
-    'service',
-  ],
-  CATERING: [
-    'Catering & events',
-    'الضيافة والفعاليات',
-    'Check resources and prepare nonbinding estimates.',
-    'فحص الموارد وإعداد تقديرات غير ملزمة.',
-    'service',
-  ],
-  MENU_ANALYST: [
-    'Menu contribution',
-    'مساهمة الأصناف',
-    'Compare sales and verified ingredient costs.',
-    'مقارنة المبيعات وتكاليف المكونات الموثقة.',
-    'service',
-  ],
-};
+import { guestRoles } from './ServiceNames';
 export const guestWords = {
   SLOT_REVIEW: ['Check and draft slot', 'تحقق وأعد مسودة الموعد'],
   TABLE_HANDOFF: ['Create staff follow-up', 'إنشاء متابعة للفريق'],

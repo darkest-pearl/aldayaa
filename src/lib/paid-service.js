@@ -2,6 +2,7 @@ import { clearForAccess, nextBoundary } from './subscription.js';
 import { databaseTime } from './database-time.js';
 import { isDeepStrictEqual as equal } from 'node:util';
 import { graph } from './module-policy.js';
+import { checkOffers,issuePasses } from './service-market.js';
 import { quotePricing } from './quote-pricing.js';
 import { minor } from './money.js';
 import { approved, check, scope } from './payment-boundary.js';
@@ -85,6 +86,7 @@ async function readiness(tx, c, agreementId, customerId, revisionId) {
   check(Array.isArray(preferences));
   const catalog = graph(await tx.commercialModule.findMany());
   for (const line of p.items) if (catalog.has(line.key)) catalog.get(line.key).label = line.label;
+  await checkOffers(tx,p,false,true);
   const recomputed = quotePricing(
     {
       lines: p.items,
@@ -95,7 +97,7 @@ async function readiness(tx, c, agreementId, customerId, revisionId) {
       setupDiscount: p.setup.discount,
       recurringDiscount: p.recurring.discount,
     },
-    catalog
+    catalog,p.market
   );
   check(Object.entries(recomputed).every(([k, v]) => equal(p[k], v)));
   const expected = minor(p.firstPeriod, currency);
@@ -216,6 +218,7 @@ export async function fulfill(db, id) {
         expiresAt: end,
       })),
     });
+    await issuePasses(tx,c,id,i.revisionId,id,restaurantId,now,end);
     await tx.paymentAttempt.update({
       where: { id: payment.attemptId },
       data: { state: 'FULFILLED', tries: 0, nextAt: new Date(+now + 86400000) },
