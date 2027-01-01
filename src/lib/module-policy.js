@@ -155,7 +155,8 @@ export function operationAllowed(operation, modules, role, write, assigned = [])
   if (operation === 'assistant') return role !== 'SUPPORT' && ['AI_ORDERING', 'WEBSITE', 'MENU', 'ONLINE_ORDERING'].every(k => modules.has(k));
   if (operation === 'finance') return financialAccess(modules, role, assigned).length > 0;
   if (operation === 'workforce') return workforceAccess(modules, role, assigned).length > 0;
-  if (operation === 'service') return sectionsFor(modules, role, assigned).length > 0;
+  if (operation === 'service') return sectionsFor(modules, role, assigned).length > 0 ||
+    (modules.has('WEBSITE') && ['OWNER','MANAGER'].includes(role));
   if (role === 'OPERATOR' && operation !== 'overview') {
     const capability = {
       inventory: 'INVENTORY',

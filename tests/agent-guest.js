@@ -98,7 +98,7 @@ export async function guest({ db, request, sessions, origin, phase, first }) {
   phase('guest licenses');
   await platform({ op: 'GLOBAL', revision: 6, paused: false });
   const defs = (await platform()).definitions;
-  assert.equal(defs.length, 29);
+  assert.equal(defs.length, 36);
   for (const { kind, version } of defs)
     if (version === 4)
       await platform({

@@ -81,7 +81,7 @@ export async function marketJourney({
   const catalog = await data(
     await request('platform/commercial?market=1&restaurantId=' + restaurantId, { cookie })
   );
-  assert.equal(catalog.definitions.length, 29);
+  assert.equal(catalog.definitions.length, 36);
   assert.equal(catalog.passes.length, 0);
   const trial = {
     action: 'PASS',

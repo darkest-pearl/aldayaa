@@ -1,3 +1,4 @@
+import {specialists} from './specialist-contract';
 import { guestTypes } from './guest-policy';
 import { peopleTypes } from './agent-people';
 import { accounting } from './accounting';
@@ -17,6 +18,7 @@ export const financeTypes = {
   INTERNAL_AUDIT: ['AUDIT_CHECK'],
 };
 export function versionFor(kind) {
+  if(specialists.includes(kind))return 6;
   if(kind==='GENERAL_MANAGER')return 5;
   if (Object.hasOwn(guestTypes, kind)) return 4;
   if (Object.hasOwn(peopleTypes, kind)) return 3;

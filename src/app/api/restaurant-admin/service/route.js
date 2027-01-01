@@ -1,3 +1,4 @@
+import { specialistDesk } from '../../../../lib/specialists';
 import { guideDesk } from '../../../../lib/manager-guides';
 import { guestBoard } from '../../../../lib/guest-service';
 import { guestDesk } from '../../../../lib/agent-people';
@@ -173,6 +174,13 @@ async function handle(request, write) {
     const params = new URL(request.url).searchParams;
     const raw = write ? await readBody(request) : null;
     if (raw instanceof Response) return raw;
+    if(write?raw?.action==='SPECIALIST':params.get('section')==='SPECIALISTS'){
+      const page=z.coerce.number().int().min(0).max(5000).parse(params.get('page')||0);
+      const data=await prisma.$transaction(async tx=>specialistDesk(tx,staff,await lockTenantWrite(tx,staff),raw,page),
+        {timeout:12000,...(raw?.op==='DECISION'&&{isolationLevel:'Serializable'})});
+      return success(data,{headers:{'Cache-Control':'private, no-store',Vary:'Cookie'}});
+    }
+    if (!sectionsFor(staff.modules,staff.role,staff.permissions).length) throw blocked();
     if (write ? raw?.action === 'GUIDE' : params.get('section') === 'GUIDES') {
       const data = await prisma.$transaction(async (tx) =>
         guideDesk(
@@ -212,6 +220,7 @@ async function handle(request, write) {
     if (result.shortage) return failure('Stock shortage', 409);
     return success(result, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
+    if(e?.code==='P2034'||(e?.code==='P2010'&&['40001','40P01'].includes(e.meta?.code)))return failure('Concurrent review',409);
     if (e?.quote) return failure('Confirm order', 409, { quote: e.quote });
     return e instanceof z.ZodError ? failure('Check inputs', 400) : handleApiError(e);
   }

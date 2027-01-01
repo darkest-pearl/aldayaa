@@ -52,3 +52,9 @@ A series is bound to tenant, classification and capability. Editing the latest r
 Revision history retains content, author, approver and dates. Audit events record actor, operation, version and reference. Archival removes material from live retrieval and retains it in scoped history. No automatic purge is scheduled. Establish retention periods, lawful access, deletion and backup expiry with privacy review before onboarding real content. On a disclosure incident withdraw, stop affected work, restrict access and coordinate policy-approved erasure including historical and restored copies.
 
 See [shared usage](AI_ASSISTANT.md), [independent evaluation](MODEL_ACCEPTANCE.md), [commercial dependencies](COMMERCIAL_ACCESS.md) and the [release matrix](BATCH_89_RELEASE_MATRIX.md).
+
+## Batch 96 optional sources
+
+Keep the original required source sets. Tomorrow can request production and maintenance. Shortage adds waste and loss. Service adds safety, administration adds compliance, conflicts adds loss, daily adds maintenance, safety and compliance, and weekly permits energy, waste and loss alongside existing financial and inventory sources. The owner selects up to 26 distinct authorized principals in one mandate and at most eight children per objective. All existing gate, depth, allowance and budget checks apply.
+
+Specialist handoffs contain aggregate issue and urgency counts, coverage, period and a revision tag. Each remains independently authorized and subject to evidence revalidation. Urgent results require human escalation. Display window mismatches explicitly, especially for historical weekly data used to plan ahead. Never sum overlapping inventory, procurement, variance or financial signals. Approval of the management report cannot adopt a sheet, close a safety issue, change employment or authorize expenditure. See [specialist boundaries](SPECIALISTS.md).

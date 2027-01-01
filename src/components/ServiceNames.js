@@ -165,7 +165,9 @@ export const financeRoles = {
     'finance',
   ],
 };
+import {specialistRoles} from '../lib/specialist-contract';
 export const roles = {
+  ...specialistRoles,
   GENERAL_MANAGER: [
     'General Manager',
     'المدير العام',

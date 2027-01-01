@@ -1,5 +1,6 @@
 import './assistant-unit.js';
 import './manager-unit.js';
+import './specialist-unit.js';
 import './market-unit.js';
 import './connector-unit.js';
 import './finance-unit.js';

@@ -34,7 +34,7 @@ const spec = z.strictObject({
   previous: id.nullable(),
   family: z.enum(families),
   kind: id.nullable(),
-  members: list(29),
+  members: list(36),
   en: text(200),
   ar: text(200),
   termsEn: text(600),
@@ -116,7 +116,7 @@ async function makeRevision(tx, b, actor) {
   requireValue(new Set(members.map((x) => x.kind)).size === members.length);
   if (!service && !saas && family !== 'ENTERPRISE') {
     if (family === 'COORDINATION') requireValue(members.some((x) => x.version === 5));
-    else requireValue(members.every((x) => department[x.version] === family));
+    else requireValue(members.every((x) => (x.version===6?'OPERATIONS':department[x.version]) === family));
   }
   if (data.modules.length) {
     requireValue(saas || family === 'ENTERPRISE');

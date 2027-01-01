@@ -51,3 +51,7 @@ Run independent workload studies for each specialist and package, including data
 ## Batch 95 integration boundary
 
 [Versioned operating modes](INTEGRATIONS.md) apply to new offers. Native remains the default. The local commercial simulator supports quotes without module lines only for exclusively external selections with no included software. The quote, accepted agreement and service pass pin the exact mode and source contract. A purchase never installs or authorizes a provider. A new snapshot or period requires fresh owner selection.
+
+## Batch 96 catalog
+
+All seven [v6 native specialists](SPECIALISTS.md) support individual first-party evaluation terms, Operations packages and Enterprise composition. Select the required native modules and review the level ceiling, limits, language, limitations and independent qualification before publishing a synthetic offer. No rates, automatic grants, amendments to accepted terms or new subscriptions are seeded. The local signed fixture verifies an Operations package, one-task allowance, binding, activation, exhaustion and revocation including loss of historical report access.

@@ -8,6 +8,7 @@
       "batch-80-platform-administration-activation": false,
       "batch-81-sandbox-payments-activation": false,
       "main": false,
+      "batch-96-extended-specialist-agents": false,
       "batch-95-standalone-agents-integrations": false,
       "batch-94-agent-commercial-services-marketplace": false,
       "batch-93-general-manager-agent-orchestration": false,

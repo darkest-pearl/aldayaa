@@ -44,14 +44,14 @@ Batch 91 implements scheduling, timekeeping, leave review, HR checklists, intern
 
 Review the [commercial dependencies](COMMERCIAL_ACCESS.md) for individual licenses, packages, coordination and metered interpretation. Keep the existing catalog, marketplace and subscription contracts unchanged pending review. Beyond the current bounded coordination, require independent [bilingual model acceptance](MODEL_ACCEPTANCE.md), signed integration manifests and source-level deduplication before expanding retrieval or execution.
 
-Preserve separate future specialists for kitchen production planning, waste reduction and preparation optimization, maintenance coordination, food safety administration, compliance administration, energy and utility analysis and loss prevention. Each requires approved sources, bounded authority, qualified human review and independent release evidence.
-
 ## Batch 95 preparation
 
 [Batch 94](SERVICE_MARKET.md) adds configurable first-party synthetic offers. Next, design standalone services with explicit external provider contracts for each replaced SaaS dependency. Keep internal grants authoritative until separate installation, customer consent, credential isolation, scope mapping, evidence freshness, schema compatibility, revocation, reconciliation and deletion are verified. Start with read-only adapters. External publishers, code installation, settlements and revenue sharing need independent qualification.
 
-Retain kitchen production planning, preparation and waste optimization, maintenance, food safety, compliance, energy and utility analysis and loss prevention as specialist opportunities. Preserve generic customer invoicing, additional finance workflows, global scheduling optimization, automated retention, independently qualified model execution and external communications as separate work.
-
 ## Batch 95 integration boundary
 
-[Scoped synthetic integration](INTEGRATIONS.md) now supports eight external review capabilities and one hybrid inventory comparison. Future work includes independently qualified named connectors, secure provider onboarding, signed schema upgrades, isolated background retrieval, partial-period reconciliation, source corrections and erasure. Preserve the remaining specialist, finance, scheduling, retention, model and communications work above.
+[Scoped synthetic integration](INTEGRATIONS.md) now supports eight external review capabilities and one hybrid inventory comparison. Future work includes independently qualified named connectors, secure provider onboarding, signed schema upgrades, isolated background retrieval, partial-period reconciliation, source corrections and erasure. Preserve outstanding provider and recovery qualification gates.
+
+## Batch 96 evaluation boundary
+
+[Specialists](SPECIALISTS.md) implements seven native administrative and decision-support services. Next validate physical workflows, local policy authority, item and meter calibration, sustained large-register load, evidence retention and pilot outcomes independently. Future scope includes generic customer invoicing and contractual credit terms, additional financial workflows, global workforce scheduling optimization, automated retention and deletion, independent external AI model evaluation, external communications, named third-party provider qualification, background connector scheduling and hosted infrastructure and recovery qualification. All remain open.

@@ -4,7 +4,7 @@ import { lockTenantWrite } from './tenant-write';
 import { ensure, localDay, nextDay } from './work-time';
 import { blocked } from './module-policy';
 import { databaseTime } from './database-time';
-import { objectives, horizons, findings } from './manager-contract';
+import { eligible, objectives, horizons, findings } from './manager-contract';
 import { guideDesk } from './manager-guides';
 import {
   minimize,
@@ -138,7 +138,7 @@ async function setMandate(tx, staff, input) {
   const a = await tx.agentInstance.findFirstOrThrow({
     where: { id: b.id, restaurantId: r, kind: gm, version: 5, revision: b.revision, licensed: true, ceiling: 5 },
   });
-  const kinds = b.intents.flatMap((i) => objectives[i]);
+  const kinds = b.intents.flatMap(eligible);
   for (const x of b.targets) await allowedTarget(tx, r, x, kinds);
   const { timeZone: zone } = await tx.restaurantSettings.findUniqueOrThrow({ where: { restaurantId: r } });
   const { op, id, revision, ...manager } = b;
@@ -191,7 +191,7 @@ async function launch(tx, staff, input) {
   for (const target of b.targets) {
     const x = m.targets.find((t) => t.id === target);
     if (!x) throw blocked();
-    const specialist=await allowedTarget(tx, r, x, objectives[b.intent]);
+    const specialist=await allowedTarget(tx, r, x, eligible(b.intent));
     // Connected observations describe one local day and cannot support forecasts.
     if(specialist.policy.connection&&!['TODAY','MANDATES'].includes(b.horizon))throw blocked();
     chosen.push(specialist);

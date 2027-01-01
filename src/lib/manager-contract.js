@@ -1,4 +1,17 @@
 // The objective fixes the only possible one-hop edges. A mandate narrows these further.
+// Additional eligible sources are optional. They do not convert earlier mandates into incomplete plans.
+const optional = {
+  TOMORROW: ['PRODUCTION','MAINTENANCE'],
+  SHORTAGE: ['WASTE','LOSS'],
+  SERVICE: ['SAFETY'],
+  ADMIN: ['COMPLIANCE'],
+  WEEKLY: ['ENERGY','WASTE','LOSS'],
+  CONFLICTS: ['LOSS'],
+  DAILY: ['MAINTENANCE','SAFETY','COMPLIANCE']
+};
+export function eligible(intent) {
+ return [...objectives[intent],...(optional[intent]||[])];
+}
 export const objectives = {
   DEMAND: ['RECEPTION', 'SCHEDULER', 'WORKFORCE', 'INVENTORY', 'PROCUREMENT', 'CONTROLLER'],
   TOMORROW: ['RECEPTION', 'WORKFORCE', 'INVENTORY', 'OPERATIONS', 'SCHEDULER'],
@@ -68,7 +81,7 @@ export const topics = [
   'TRAINING',
   'PRIORITY',
 ];
-export const targets = [...new Set(Object.values(objectives).flat())];
+export const targets = [...new Set(Object.keys(objectives).flatMap(eligible))];
 export const sharedGuides = ['OPERATIONS', 'GUEST_SUPPORT', 'REPUTATION', 'RECEPTION', 'DIGITAL_WAITER'];
 export function findings(steps, missing, window) {
   const signals = [];
@@ -90,6 +103,8 @@ export function findings(steps, missing, window) {
         (f.month && !f.week && (f.month !== window.start.slice(0, 7) || f.month !== window.end.slice(0, 7))))
     )
       add('OUTSIDE', s);
+    if(f.incomplete)add('GAP',s);
+    if(f.urgent>0)add('ESCALATE_SPECIALIST',s);
     if (f.overlap > 0 || (f.pending > 0 && s.kind === 'PROCUREMENT')) add('CHECK_INBOUND', s);
     if (f.short > 0) add('STOCK_RISK', s);
     if (f.sample < f.total || f.forecast < f.sample || f.missingCosts > 0 || f.unposted > 0) add('COVERAGE', s);

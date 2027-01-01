@@ -1,5 +1,6 @@
 const entries = {
   DEMAND: 'Demand readiness|الاستعداد لزيادة الطلب',
+  ESCALATE_SPECIALIST:'Urgent human review required|مراجعة بشرية عاجلة مطلوبة',
   TOMORROW: 'Tomorrow’s service|خدمة الغد',
   SHORTAGE: 'Stock shortages|نقص المخزون',
   SERVICE: 'Service & revenue|الخدمة والإيرادات',

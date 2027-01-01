@@ -153,9 +153,9 @@ function capability(path, access) {
     if (['login', 'logout'].includes(name)) return 'Account';
     assert.ok(Object.hasOwn(operations, name), path);
     if (path.startsWith('/api/')) assert.equal(routeOperation(path, access.split(' ')[0]), name, path);
-    if(name==='agents')return 'Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md)';
+    if(name==='agents')return 'Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md, SPECIALISTS.md)';
     if(name==='finance')return 'Finance permission and source-specific effective grants (ACCOUNTING.md)';
-    if(name==='service')return 'Section grants, internal guide drafts for managers, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md)';
+    if(name==='service')return 'Section grants, manager guides, guest services, owner approvals and separately assigned specialist registers (RESTAURANT_OPERATIONS.md, SPECIALISTS.md)';
     if(name==='workforce')return 'Workforce permission, employee scope, active modules and explicit sharing for staff agent reviews (WORKFORCE.md, WORKFORCE_AGENTS.md)';
     return name === 'overview' ? 'Account, INSIGHTS for summaries' : operations[name];
   }
