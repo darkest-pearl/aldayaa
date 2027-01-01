@@ -61,7 +61,7 @@ export async function manager({ db, request, phase, origin, sessions }) {
   phase('manager coordination authorization');
   await admin({ op: 'GLOBAL', revision: 8, paused: false });
   const catalog = await admin();
-  assert.equal(catalog.definitions.length, 29);
+  assert.equal(catalog.definitions.length, 36);
   assert.equal(catalog.definitions.filter((x) => x.version === 5).length, 1);
   const license = {
     op: 'LICENSE',

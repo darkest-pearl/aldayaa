@@ -260,7 +260,7 @@ export default function Marketplace({ marketplace, passes, act, busy }) {
         key: o?.id || d.kind,
         name: roles[d.kind][+ar],
         intro: roles[d.kind][2 + +ar],
-        group: groups[d.version],
+        group: d.version===6?'OPERATIONS':groups[d.version],
         d,
         o,
       }));

@@ -2142,3 +2142,42 @@ model IntegrationLog {
  createdAt DateTime @default(now()) @db.Timestamptz(3)
  @@index([scope,createdAt])
 }
+
+model OpsEntry {
+ id String @id @default(cuid())
+ restaurantId String
+ author String
+ kind String
+ category String
+ code String
+ revision Int
+ data Json
+ state String
+ reviewer String?
+ reviewed DateTime? @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@unique([restaurantId,category,code,revision])
+ @@index([restaurantId,kind,createdAt])
+}
+model OpsAssignment {
+ id String @id @default(cuid())
+ restaurantId String
+ kind String
+ userId String
+ enabled Boolean
+ revision Int
+ @@unique([restaurantId,kind,userId])
+}
+model OpsReview {
+ id String @id @default(cuid())
+ restaurantId String
+ taskId String
+ actor String
+ responsible String
+ outcome String
+ evidence String
+ finding Int?
+ version Int
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@unique([restaurantId,taskId,version])
+}

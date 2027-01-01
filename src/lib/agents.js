@@ -284,7 +284,7 @@ export async function workforce(tx, staff, body, page, filter) {
   if (b?.op === 'CANCEL' || b?.op === 'CLOSE') {
     if (b.op === 'CLOSE') {
       const [row] =
-        await tx.$queryRaw`SELECT j.principal,agent_current(j) AS valid FROM "AgentAction" z JOIN "AgentTask" j ON j."restaurantId"=z."restaurantId" AND j.id=z."taskId" WHERE z.id=${b.id} AND z."restaurantId"=${r}`;
+        await tx.$queryRaw`SELECT j.principal,agent_current(j) AS valid FROM "AgentAction" z JOIN "AgentTask" j ON j."restaurantId"=z."restaurantId" AND j.id=z."taskId" WHERE z.id=${b.id} AND z."restaurantId"=${r} AND z.type<>'SPECIAL'`;
       if (!row?.valid || !(await permitted(tx, row.principal))) conflict();
     }
     const result =
@@ -301,7 +301,7 @@ export async function workforce(tx, staff, body, page, filter) {
     return audit(tx, r, staff.id, b.op, 0, { id: b.id });
   }
   const definitions = await tx.agentDefinition.findMany({
-    where: { version: { in: [1, 2, 3, 4, 5] } },
+    where: { version: { in: [1, 2, 3, 4, 5, 6] } },
     orderBy: { kind: 'asc' },
   });
   const instances = await tx.agentInstance.findMany({ where: { restaurantId: r } });
@@ -326,7 +326,10 @@ export async function workforce(tx, staff, body, page, filter) {
       return row;
     }
     const active = b.op === 'POLICY';
-    if (active) await validateTerms(tx, r, a, b.policy);
+    if (active) {
+      await validateTerms(tx, r, a, b.policy);
+      if(a.version===6)b.policy.scope=a.kind;
+    }
     const updated = await tx.agentInstance.update({
       where: { id: b.id, restaurantId: r, revision: b.revision },
       data: { active, policy: b.policy, revision: { increment: 1 }, nextTick: new Date() },
@@ -430,6 +433,10 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
   return {
     passes,
     integrations:await center(tx,r,modules),
+    specialistZone:modules.has('WEBSITE')?(await tx.restaurantSettings.findUnique({where:{restaurantId:r},select:{timeZone:true}}))?.timeZone:null,
+    reviews:await tx.opsReview.findMany({where:{restaurantId:r,taskId:{in:[...current]}},orderBy:{version:'desc'}}),
+    reviewers:instances.some(x=>x.version===6&&allowed.has(x.id))?await tx.restaurantUser.findMany({where:{restaurantId:r,isActive:true,role:{in:['OWNER','MANAGER']}},select:{id:true,name:true,role:true},take:100}):[],
+    assignments:await tx.opsAssignment.findMany({where:{restaurantId:r,enabled:true,kind:{in:instances.filter(x=>x.version===6&&allowed.has(x.id)).map(x=>x.kind)}},select:{kind:true,userId:true}}),
     standalone:!modules.has('WEBSITE'),
     periods: instances.some((x) => x.version === 2 && x.licensed && entitled(x))
       ? await tx.bookPeriod.findMany({

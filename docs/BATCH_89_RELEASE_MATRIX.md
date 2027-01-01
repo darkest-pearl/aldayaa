@@ -110,3 +110,16 @@ All previous gates stay open. There are zero independently qualified commercial 
 All prior gates remain open. No live connector or standalone agent is independently qualified. Require provider-specific scope consent, credential isolation, tenant and record isolation, privacy, retention and deletion approval, evidence integrity, independent validation and human intervention, hosted migration, restore, concurrency, capacity, accounting, commercial and owner acceptance. Production requires a separate release decision.
 
 Batch 94 observed six historical Vercel deployments after the prior inventory of eight. The cause remains unverified. Batch 95 started with the same six and an unchanged protected production target. No deletion, restoration or configuration change was attempted.
+
+## Batch 96 independent acceptance
+
+[Local evidence](LOCAL_ACCEPTANCE.md#batch-96) exercises seven services. All seven remain unqualified for independent commercial release. Require separate signed results by service, locale, authority ceiling and package.
+
+| Service | Independent evidence still required |
+| --- | --- |
+| Production and waste | Calibrated recipe and capacity study, traceable lot and valuation sample, demand bias, physical verification and qualified kitchen review |
+| Maintenance and safety | Asset history, technician qualifications and release procedures, policy provenance, hold and escalation drills, missed-check sensitivity |
+| Compliance | Applicable requirements independently established, named owners and renewal evidence audited by a qualified reviewer |
+| Utility | Calibrated meter and invoice reconciliation, seasonal baseline and measured versus hypothetical outcomes |
+| Loss | Independent source reconciliation, false-positive review, privacy and investigation governance |
+| Shared gates | Verify restoration, permission revocation, sustained fair scheduling, service-period controls, retention, bilingual accessibility and hosted recovery. No live release authority follows from a local pass. |

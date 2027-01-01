@@ -1,5 +1,6 @@
 'use client';
 import {AccessLedger} from './Marketplace';
+import {SpecialRegister,SpecialReport,endpoint} from './Specialists';
 import IntegrationCenter,{ConnectedReport} from './IntegrationCenter';
 import Management, { Control } from './Management';
 import GuideLibrary from './GuideLibrary';
@@ -244,7 +245,7 @@ function Settings({ a, data, send, t, label }) {
           <Authority t={t} label={label} max={a.ceiling} value={p.level || 1} />
           <label>
             {t('Time zone (IANA)', 'المنطقة الزمنية')}
-            <input name="zone" required dir="ltr" defaultValue={p.zone || 'Asia/Dubai'} />
+            <input name="zone" required dir="ltr" readOnly={a.version===6} defaultValue={a.version===6?data.specialistZone:(p.zone || 'Asia/Dubai')} />
           </label>
           <label>
             {t('Daily run · optional', 'تشغيل يومي اختياري')}
@@ -297,7 +298,7 @@ function Settings({ a, data, send, t, label }) {
               v{x.revision} · {x.createdAt.slice(0, 10)}
             </summary>
             <pre>{JSON.stringify(x.snapshot, null, 2)}</pre>
-            <button onClick={() => send({ op: 'POLICY', id: a.id, revision: a.revision, policy: x.snapshot })}>
+            <button onClick={() => send({ op: 'POLICY', id: a.id, revision: a.revision, policy: a.version===6?{...x.snapshot,scope:undefined}:x.snapshot })}>
               {t('Restore and activate', 'استعادة وتفعيل')}
             </button>
           </details>
@@ -577,6 +578,7 @@ function Owner({ data, t, label, send, slug, view, setView }) {
               const i = data.instances.find((x) => x.kind === d.kind);
               return (
                 <div key={d.kind}>
+                  {d.version===6&&list[index-1]?.version!==6&&<h3>{t('Specialists','المختصون')}</h3>}
                   {d.version === 4 && list[index - 1]?.version !== 4 && (
                     <h3>{t('Guests & revenue', 'الضيوف والإيرادات')}</h3>
                   )}
@@ -669,9 +671,9 @@ function Owner({ data, t, label, send, slug, view, setView }) {
               'Evidence unavailable after access or policy changes.',
               'الأدلة غير متاحة بعد تغير السياسة أو الصلاحيات.'
             )}
-          {j.output?.source==='CONNECTED'?<ConnectedReport facts={j.output.facts} t={t}/>:j.output && <Report r={j.output} {...{ t, label, slug }} />}
+          {j.output?.source==='SPECIALIST'?<SpecialReport {...{j,data,t,label,send}}/>:j.output?.source==='CONNECTED'?<ConnectedReport facts={j.output.facts} t={t}/>:j.output && <Report r={j.output} {...{ t, label, slug }} />}
           {data.actions
-            .filter((x) => x.taskId === j.id)
+            .filter((x) => x.taskId === j.id&&x.type!=='SPECIAL')
             .map((x) => (
               <Decision key={x.id} {...{ x, send, t, label }} />
             ))}
@@ -865,7 +867,7 @@ export default function AgentCenter({ slug }) {
   async function send(body) {
     wait(true);
     try {
-      const res = await fetch(url, {
+      const res = await fetch(body.action==='SPECIALIST'?endpoint(slug):url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -916,6 +918,7 @@ export default function AgentCenter({ slug }) {
           ) : (
             <Platform {...{ data, t, label, send }} />
           ))}
+        {slug&&data&&!data.standalone&&<SpecialRegister slug={slug}/>}
         {data && <IntegrationCenter {...{data,send,t,label}}/>}
         {data && (
           <div className={s.row}>

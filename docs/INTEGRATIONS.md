@@ -45,3 +45,7 @@ An external specialist consults one pinned authoritative feed. Native records ar
 ## Future qualification
 
 Before any provider trial, separately approve a named provider, legal basis, owner consent, narrow read scopes, revocation behavior, vault references, rotation, redirect binding, network egress policy, request limits, signature verification, replay windows and retention/deletion. Require independent per-provider source integrity tests, full and incremental reconciliation, recovery drills, accounting and privacy review and a least-privileged connector identity before adding asynchronous network work. Do not give a connector membership of the agent, billing, posting or general web roles. Live authorization and external connectivity remain disabled.
+
+## Batch 96 source decision
+
+The [seven specialist definitions](SPECIALISTS.md) require native evidence. None is in the external or hybrid replacement map. Stock and purchase summaries cannot establish recipe yield, lot provenance, cash or journal reconciliation. No existing provider supplies authorized maintenance, physical checks, obligations or meter intervals. Reject external variants even when the restaurant has a valid feed. Retain the eight standalone capabilities and isolated hybrid inventory comparison unchanged.

@@ -1,8 +1,8 @@
 # Agent operations · decision record and operating contract
 
-## Operating model through Batch 93
+## Operating model through Batch 96
 
-Keep the SaaS authoritative. A digital employee is a fixed, versioned definition plus a restaurant-scoped service principal. The principal's ID survives pauses. Its policy and license revisions fence work that is already queued. One PostgreSQL deployment hosts the queue and 29 service definitions. No model, network connector, shell, dynamic SQL, general tool registry or staff token participates in worker execution. Optional synthetic interpretation is separated from the worker. A service grant cannot grant a SaaS module. A module cannot activate a service. All existing tenants start with zero assignments.
+Keep the SaaS authoritative. A digital employee is a fixed, versioned definition plus a restaurant-scoped service principal. The principal's ID survives pauses. Its policy and license revisions fence work that is already queued. One PostgreSQL deployment hosts the queue and 36 service definitions. No model, network connector, shell, dynamic SQL, general tool registry or staff token participates in worker execution. Optional synthetic interpretation is separated from the worker. A service grant cannot grant a SaaS module. A module cannot activate a service. All existing tenants start with zero assignments.
 
 The two surfaces are /platform-admin/agents and /r/{slug}/admin/agents. Their handlers live under /api/platform/agents and /api/restaurant-admin/agents. The first requires the platform control permission and MFA. It can see access, health, actor IDs and aggregate counts. It cannot read instructions, approve work or operate as a restaurant. The second requires a current active owner and WEBSITE. It can see only the restaurant on the authenticated session. Requests are same-origin on writes, bounded, rate limited, strict and non-cacheable. Use the ordinary source screens for manual work at any time.
 
@@ -67,3 +67,7 @@ A new period or replacement mandate cannot authorize earlier tasks. Quotas stop 
 ## Batch 95 integration boundary
 
 The owner Integration Center is available within the existing agent desk on the isolated simulator. An active owner with an external service history can manage connections and review access status without Website. This exception confers no native permissions. An external service with level-one read access requires a live pass and a fresh, explicitly pinned snapshot. Hybrid stock additionally requires the original native modules. See [integration eligibility](INTEGRATIONS.md).
+
+## Batch 96 specialist contract
+
+The seven [native specialist services](SPECIALISTS.md) share existing leases and controls. Register access remains independent from execution. An assignment grants no authority to run an agent. Worker outputs are evidence, never physical clearance. Owner decisions revalidate the exact snapshot and the named reviewer. Retire stale work by rerunning with current inputs. See the [pilot indicators](SPECIALISTS.md#pilot-protocol) for interpretation limits.

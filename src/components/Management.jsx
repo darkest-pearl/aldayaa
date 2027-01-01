@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { horizons, objectives, targets } from '../lib/manager-contract';
+import { eligible as eligibleSources, horizons, objectives, targets } from '../lib/manager-contract';
 import { term } from './ManagerLabels';
 import { useDesk, Feedback } from './GuideLibrary';
 import m from './Management.module.css';
@@ -170,7 +170,7 @@ function Launch({ a, t, label, live, send, url }) {
   const library = useDesk(url + '&view=GUIDES&live=1&q=' + encodeURIComponent(q));
   const eligible = live.filter(
     (x) =>
-      scope.targets.some((r) => r.id === x.id && r.revision === x.revision) && objectives[choice].includes(x.kind)
+      scope.targets.some((r) => r.id === x.id && r.revision === x.revision) && eligibleSources(choice).includes(x.kind)
   );
   const guides =
     library.data?.rows.filter((g) => g.capability === a.kind || eligible.some((x) => x.kind === g.capability)) ||

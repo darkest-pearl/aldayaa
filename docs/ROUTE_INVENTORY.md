@@ -93,7 +93,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 
 | URL | Access | Module or surface | Flags and behavior |
 | --- | --- | --- | --- |
-| `/r/[restaurantSlug]/admin/agents` | Active OWNER | Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md) | - |
+| `/r/[restaurantSlug]/admin/agents` | Active OWNER | Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md, SPECIALISTS.md) | - |
 | `/r/[restaurantSlug]/admin/assistant` | Active OWNER, MANAGER or OPERATOR | AI_ORDERING | - |
 | `/r/[restaurantSlug]/admin/audit-logs` | OWNER, MANAGER | WEBSITE | SUPPORT cannot load records |
 | `/r/[restaurantSlug]/admin/finance` | Active OWNER or scoped financial OPERATOR | Finance permission and source-specific effective grants (ACCOUNTING.md) | - |
@@ -111,7 +111,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/r/[restaurantSlug]/admin/recipes` | OWNER, MANAGER, SUPPORT | RECIPE_CONSUMPTION | - |
 | `/r/[restaurantSlug]/admin/reports` | OWNER, MANAGER, SUPPORT | INSIGHTS | - |
 | `/r/[restaurantSlug]/admin/reservations` | OWNER, MANAGER, SUPPORT, scoped OPERATOR | RESERVATIONS | - |
-| `/r/[restaurantSlug]/admin/service` | Active OWNER, MANAGER, scoped OPERATOR | Section grants, internal guide drafts for managers, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md) | - |
+| `/r/[restaurantSlug]/admin/service` | Active OWNER, MANAGER, scoped OPERATOR | Section grants, manager guides, guest services, owner approvals and separately assigned specialist registers (RESTAURANT_OPERATIONS.md, SPECIALISTS.md) | - |
 | `/r/[restaurantSlug]/admin/settings` | OWNER, MANAGER, SUPPORT | WEBSITE | - |
 | `/r/[restaurantSlug]/admin/staff` | OWNER, MANAGER, SUPPORT | WEBSITE | - |
 | `/r/[restaurantSlug]/admin/suppliers` | OWNER, MANAGER, SUPPORT, scoped OPERATOR | SUPPLIER_REQUESTS | - |
@@ -209,8 +209,8 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/reservations` | DELETE · ADMIN | RESERVATIONS | - |
 | `/api/reservations/tenant-cancel` | POST · Public | RESERVATIONS | RESERVATIONS · Limit cancellation |
 | `/api/reservations/tenant-track` | POST · Public | RESERVATIONS | RESERVATIONS · Limit tracking |
-| `/api/restaurant-admin/agents` | POST · Active OWNER, scoped integration desk, service and mode-specific evidence requirements | Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md) | - |
-| `/api/restaurant-admin/agents` | GET · Active OWNER, scoped integration desk, service and mode-specific evidence requirements | Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md) | - |
+| `/api/restaurant-admin/agents` | POST · Active OWNER, scoped integration desk, service and mode-specific evidence requirements | Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md, SPECIALISTS.md) | - |
+| `/api/restaurant-admin/agents` | GET · Active OWNER, scoped integration desk, service and mode-specific evidence requirements | Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md, SPECIALISTS.md) | - |
 | `/api/restaurant-admin/assistant` | POST · Active OWNER, MANAGER or OPERATOR, authorized reports only. OWNER settings | AI_ORDERING | - |
 | `/api/restaurant-admin/assistant` | GET · Active OWNER, MANAGER or OPERATOR, authorized reports only. OWNER settings | AI_ORDERING | - |
 | `/api/restaurant-admin/audit-logs` | GET · OWNER, MANAGER | WEBSITE | - |
@@ -276,8 +276,8 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/restaurant-admin/reports/summary` | GET · OWNER, MANAGER, SUPPORT | INSIGHTS | - |
 | `/api/restaurant-admin/reservations/[id]` | PUT · OWNER, MANAGER, scoped OPERATOR | RESERVATIONS | - |
 | `/api/restaurant-admin/reservations` | GET · OWNER, MANAGER, SUPPORT, scoped OPERATOR | RESERVATIONS | - |
-| `/api/restaurant-admin/service` | GET · Active manager, owner or OPERATOR with section permission and effective modules | Section grants, internal guide drafts for managers, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md) | - |
-| `/api/restaurant-admin/service` | POST · Active manager, owner or OPERATOR with section permission and effective modules | Section grants, internal guide drafts for managers, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md) | - |
+| `/api/restaurant-admin/service` | GET · Active manager, owner or OPERATOR with section permission and effective modules | Section grants, manager guides, guest services, owner approvals and separately assigned specialist registers (RESTAURANT_OPERATIONS.md, SPECIALISTS.md) | - |
+| `/api/restaurant-admin/service` | POST · Active manager, owner or OPERATOR with section permission and effective modules | Section grants, manager guides, guest services, owner approvals and separately assigned specialist registers (RESTAURANT_OPERATIONS.md, SPECIALISTS.md) | - |
 | `/api/restaurant-admin/settings` | GET · OWNER, MANAGER, SUPPORT | WEBSITE | - |
 | `/api/restaurant-admin/settings` | PUT · OWNER, MANAGER | WEBSITE | - |
 | `/api/restaurant-admin/staff/[id]` | PUT · OWNER | WEBSITE | - |

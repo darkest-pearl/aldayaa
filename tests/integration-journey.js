@@ -190,10 +190,13 @@ export async function connectJourney({
   await work();
   assert.equal(await state(pending.id), 'STALE');
   console.log('Integration recovery passed');
+  await denied(send(service('MAINTENANCE')));
+  const maintenance=await publish({...terms,kind:'MAINTENANCE'});
+  const package96=await publish({...terms,kind:null,family:'OPERATIONS',members:[maintenance],limits:{...terms.limits,tasks:1}});
   const hybrid = await publish(service('INVENTORY', 'HYBRID'));
   const buy = await publish({ ...service('PROCUREMENT'), previous: selected.PROCUREMENT });
   const b = await provision(
-    [hybrid, buy, gm],
+    [hybrid, buy, gm, package96],
     ['WEBSITE', 'MENU', 'INVENTORY', 'SUPPLIER_REQUESTS', 'ONLINE_ORDERING', 'RECIPE_CONSUMPTION'],
     '198.51.100.180'
   );
@@ -225,7 +228,21 @@ SELECT gen_random_uuid()::text,'Fixture','SKU-'||lpad(i::text,3,'0'),'kg',5,6,$1
     limits: { requests: 1, tokens: 10000, micros: 0, concurrency: 1 },
   });
   const root = b.agents.find((x) => x.kind === 'GENERAL_MANAGER');
-  const targets = b.agents.filter((x) => x.id !== root.id).map((x) => ({ id: x.id, revision: 2 }));
+  const tech=b.agents.find(x=>x.kind==='MAINTENANCE');
+  const [{zone}]=await sql('SELECT "timeZone" zone FROM "RestaurantSettings" WHERE "restaurantId"=$1',b.r);
+  const policy={level:1,zone,daily:null,events:false,delay:1,target:2,peak:'12:00',instructions:'',offers:[]};
+  await b.act({op:'POLICY',id:tech.id,revision:tech.revision,policy});
+  const manual=()=>({op:'RUN',id:tech.id,revision:tech.revision+1,key:randomUUID()});
+  const job96=await b.act(manual());
+  await work();
+  assert.equal(await state(job96.id),'DONE');
+  await denied(b.call(manual()));
+  await save({action:'RESTRICT',id:b.passes.find(x=>x.kind==='MAINTENANCE').id,restaurantId:b.r,state:'REVOKED',reason:'Evaluation ended'});
+  const after96=await b.act();
+  assert.equal(after96.instances.find(x=>x.id===tech.id).allowed,false);
+  assert.equal(after96.jobs.find(x=>x.id===job96.id).output,null);
+  console.log('Integration specialist package allowance and revocation passed');
+  const targets = b.agents.filter((x) => x.id !== root.id&&x.id!==tech.id).map((x) => ({ id: x.id, revision: 2 }));
   const mandate = { ...manager, id: root.id, fanout: 2, intents: ['SHORTAGE'], targets };
   await denied(b.call({ ...mandate, targets: [{ id: agent.id, revision: 4 }] }));
   await b.act(mandate);
