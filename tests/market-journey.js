@@ -110,6 +110,7 @@ export async function marketJourney({
   assert.equal((await db.query('SELECT market_live($1) ok', [trialPass.id])).rows[0].ok, true);
   const cs = f.sessions.get((await data(await account.pay())).url.split('/').at(-1));
   assert.equal(cs.amount_total, 2000);
+  await save({ action: 'STATUS', id: bundle, state: 'WITHDRAWN' });
   const paid = f.capture(cs);
   await emit(paid.id);
   const start = Date.now();
@@ -124,6 +125,8 @@ export async function marketJourney({
     'REVOKED'
   );
   await browsers(f.origin, account.token, cookie);
+  // Faster runners may finish the browser journey before this grant expires.
+  await db.query('SELECT pg_sleep_until("endsAt") FROM "ServicePass" WHERE id=$1', [short.id]);
   assert.equal((await db.query('SELECT market_live($1) ok', [short.id])).rows[0].ok, false);
   assert.equal((await current()).current.pricing.market[0].offer.id, bundle);
   const token = await login(account.staff, '198.51.100.173');
@@ -214,10 +217,12 @@ export async function marketJourney({
   await consent();
   await f.run();
   await propose('MONTHLY', ['WEBSITE', 'MENU'], [offer]);
+  await publish({ ...terms, previous: offer, recurring: '9' });
   await tick((await current()).through);
   const renewed = await current();
   assert.equal(renewed.current.pricing.market[0].offer.id, offer);
   assert.equal(renewed.current.pricing.market[0].setup, '0.00');
+  assert.equal(renewed.current.pricing.market[0].recurring, '3.00');
   assert.equal((await passes()).length, 2);
   await propose('MONTHLY', ['WEBSITE']);
   await tick((await current()).through);

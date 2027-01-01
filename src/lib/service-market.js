@@ -255,7 +255,15 @@ export async function checkOffers(tx, p, renewal = false, accepted = false) {
     renewal,
     accepted
   );
-  requireValue(isDeepStrictEqual(p.market, lines));
+  // published() has already checked current eligibility for each member.
+  // Withdrawal after acceptance changes the listing, never the agreed terms.
+  const terms = ({ state, ...fixed }) => fixed;
+  const snapshot = ({ offer, services, ...charges }) => ({
+    ...charges,
+    offer: terms(offer),
+    services: services.map(terms),
+  });
+  requireValue(isDeepStrictEqual(p.market.map(snapshot), lines.map(snapshot)));
 }
 export async function issuePasses(tx, c, subscriptionId, revisionId, periodId, restaurantId, startsAt, endsAt) {
   const { pricing } = await tx.subscriptionRevision.findFirstOrThrow({ where: { id: revisionId, subscriptionId } });
