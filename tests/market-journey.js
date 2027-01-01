@@ -332,6 +332,8 @@ export async function marketJourney({
   });
   assert.notEqual((await desk({ action: 'MANAGEMENT', op: 'APPROVED', id: job.id })).status, 200);
   console.log('Commercial agent journey passed');
+  const {connectJourney}=await import('./integration-journey.js');
+  await connectJourney({setup,publish,terms,gm,admin,send,save,request,login,data,db,emit,f,work,state,manager,objective,cookie});
 }
 
 async function browsers(origin, customer, admin) {

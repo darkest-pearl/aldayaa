@@ -2088,3 +2088,57 @@ model ServicePass {
  @@index([restaurantId,kind,endsAt])
  @@index([pool])
 }
+
+model IntegrationGate {
+ id String @id
+ paused Boolean
+ revision Int
+ daily Int
+ maxRows Int
+}
+model DataFeed {
+ id String @id @default(cuid())
+ restaurantId String
+ provider String
+ domain String
+ version Int @default(1)
+ state String
+ revision Int @default(1)
+ current String?
+ lastSuccess DateTime? @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@unique([restaurantId,id])
+ @@index([restaurantId,domain])
+}
+model SyncBatch {
+ id String @id @default(cuid())
+ restaurantId String
+ feedId String
+ sequence Int
+ epoch String
+ base String?
+ state String
+ cursor Int @default(0)
+ tries Int @default(0)
+ size Int
+ scenario String
+ zone String
+ currency String
+ period String
+ observed DateTime @db.Timestamptz(3)
+ due DateTime @db.Timestamptz(3)
+ records Json
+ facts Json?
+ @@unique([feedId,sequence])
+ @@index([restaurantId,observed])
+ @@index([state,due])
+}
+model IntegrationLog {
+ id String @id @default(cuid())
+ scope String
+ actor String
+ operation String
+ ref String
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([scope,createdAt])
+}

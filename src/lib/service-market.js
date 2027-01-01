@@ -1,3 +1,4 @@
+import {contract} from './integration-registry.js';
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -29,6 +30,7 @@ const limits = z.strictObject({
 });
 const spec = z.strictObject({
   action: z.literal('OFFER'),
+  mode:z.enum(['NATIVE','EXTERNAL','HYBRID']).default('NATIVE'),
   previous: id.nullable(),
   family: z.enum(families),
   kind: id.nullable(),
@@ -99,7 +101,7 @@ async function published(tx, ids, accepted = false) {
   return ids.map((k) => map.get(k));
 }
 async function makeRevision(tx, b, actor) {
-  const { action, previous, family, kind, ...data } = b;
+  const { action, previous, family, kind, mode, ...data } = b;
   const service = family === 'SERVICE',
     saas = family === 'SAAS';
   requireValue(service === !!kind && (service || saas ? !data.members.length : data.members.length > 0));
@@ -137,10 +139,17 @@ async function makeRevision(tx, b, actor) {
       coordination: targets.includes(kind),
       reasoning: version === 5 ? 'LOCAL_FIXTURE_ONLY' : 'DISABLED',
     };
+  if(mode!=='NATIVE'){
+    const connection=contract(kind,mode);
+    requireValue(service&&connection&&data.ceiling===1);
+    data.connection=connection;
+    if(mode==='EXTERNAL')data.requires=[];
+  }
   for (const k of ['setup', 'recurring']) data[k] = displayMinor(minor(data[k], data.currency), data.currency);
   const prior = previous ? await tx.serviceOffer.findUniqueOrThrow({ where: { id: previous } }) : null;
   if (prior) requireValue(prior.kind === kind && prior.family === family);
-  const code = prior?.code || (service ? serviceKey(kind) : 'PACK-' + randomUUID());
+  if(prior)requireValue((prior.data.connection?.mode||'NATIVE')===mode);
+  const code = prior?.code || (service ? serviceKey(kind)+(mode==='NATIVE'?'':'-'+mode) : 'PACK-' + randomUUID());
   const latest = await tx.serviceOffer.findFirst({ where: { code }, orderBy: { number: 'desc' } });
   requireValue((latest?.id ?? null) === previous);
   return tx.serviceOffer.create({
@@ -316,7 +325,7 @@ export async function serviceLedger(tx, r, subscription = null) {
    SELECT * FROM "ServicePass" WHERE "restaurantId"=${r} AND (${subscription}::text IS NULL OR "subscriptionId"=${subscription})
    ORDER BY ("startsAt"<=now() AND "endsAt">now()) DESC,"startsAt" DESC,id LIMIT 120
   ) SELECT p.id,p.kind,p.version,p.source,p.state,p."startsAt",p."endsAt",
-  o.number,o.data->'limits' limits,b.code,b.number AS edition,b.family,b.data->'limits' AS shared,
+  o.number,o.data->'connection' connection,o.data->'limits' limits,b.code,b.number AS edition,b.family,b.data->'limits' AS shared,
   market_live(p.id) AS live,coalesce(i.active AND i.licensed,false) AS activated,i.id IS NOT NULL AS bound,
   j.tasks,j.failed,j.cancelled,j.children,j.objectives,j.latency,j.pending,j.monthly,j."queueMs",
   q.requests,q.input,q.output,q.cost,q.uncertain,q.reported,q.reserved,t."poolUsed",t."poolPending",t."poolMonthly",t."poolChildren",t."poolObjectives"

@@ -45,3 +45,7 @@ Decisions, withdrawals, revisions, archival, access revocation and onboarding se
 [Batch 94](SERVICE_MARKET.md) accepts only offer IDs beside the separately priced software rows. Reconstruct the offer, package membership, dependencies, permissions, bilingual terms, exact amounts and allowances on the server. Reject repeated services, interval or currency mismatch and unsupported software coverage. Review the preview before saving. Superseded listings require new draft selection before issue or acceptance.
 
 The optional market snapshot in pricing is part of the immutable revision and agreement. The module set comes only from software rows. Preserve accepted versions for checkout and consented renewals, including withdrawn editions. A new price never applies retrospectively. Use suspension for a safety stop. Every change proposal is a complete replacement at the next period boundary. Unselected services are absent from the new agreement. No automatic repricing, credits or purchases are enabled.
+
+## Batch 95 integration boundary
+
+A standalone synthetic quote may omit software only for an all-external selection verified against exact published service revisions. Ordinary and hybrid quotes retain Website and every service prerequisite. The isolated checkout binds the zero-module revision to the accepted customer agreement. No software is granted implicitly. See [operating modes](INTEGRATIONS.md).

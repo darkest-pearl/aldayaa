@@ -18,7 +18,7 @@ export async function billingTests(
   const refunds = async () => rows('SELECT * FROM "RefundRecord"');
   const emit = async (...args) => assert.equal((await f.emit(...args)).status, 204);
   let n = 0;
-  async function setup(trial = false,offers=[]) {
+  async function setup(trial = false,offers=[],keys=null) {
     const slug = 'test-billing-' + ++n;
     const email = slug + '@example.invalid';
     const ip = '192.0.2.' + (230 + n);
@@ -31,7 +31,7 @@ export async function billingTests(
         currency: 'AED',
         interval: trial && !offers.length ? 'ANNUAL' : 'MONTHLY',
         packageVersionId: null,
-        lines: [
+        lines: keys ? keys.map(key=>({key,setup:'1',recurring:'1'})) : [
           { key: 'WEBSITE', setup: '10.00', recurring: '5.00' },
           { key: 'MENU', setup: '1.00', recurring: '2.00' },
           ...(!trial && offers.length ? [{key:'RESERVATIONS',setup:'0',recurring:'0'}]:[]),

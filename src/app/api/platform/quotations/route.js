@@ -9,6 +9,7 @@ import { success, failure, handleApiError } from '../../../../lib/api-response';
 import { checkOrigin, readBody } from '../../../../lib/request-policy';
 import { graph, blocked, invalid, validateSet } from '../../../../lib/module-policy';
 import { estimate, publishedCatalog } from '../../../../lib/commercial';
+import { standalone } from '../../../../lib/integration-registry';
 import { selections, offerLines, checkOffers, publicOffers } from '../../../../lib/service-market';
 import { quotePricing } from '../../../../lib/quote-pricing';
 import { authorizeAdmin, lockLead, currentQuote, databaseTime, invite, invalidate,
@@ -23,7 +24,7 @@ const command = z.discriminatedUnion('action', [
     requirements: z.string().trim().min(1).max(3000) }),
   scope.extend({ action: z.enum(['preview','draft']), currency: z.string().length(3),
     packageVersionId: id.nullable(), interval: z.enum(['MONTHLY','ANNUAL']),
-    lines: z.array(z.object({ key: id, setup: money, recurring: money })).min(1).max(32),
+    lines: z.array(z.object({ key: id, setup: money, recurring: money })).max(32),
     offers: selections, setupDiscount: money, recurringDiscount: money, taxPolicyId: id,
     expiresAt: z.iso.datetime(), termsPolicyId: id }).strict(),
   scope.extend({ action: z.enum(['approve','issue','withdraw','expire','invite','revoke','owner']) }),
@@ -90,6 +91,7 @@ async function apply(tx, body, actorId, control) {
     const market = await offerLines(tx,body.offers,body.currency,body.interval,body.lines);
     const pricing = quotePricing({ ...body, ...policy }, catalog,market);
     if (body.packageVersionId) {
+      if(!body.lines.length)throw blocked();
       const base = await estimate(tx, body.packageVersionId, []);
       if (base.indicativePricing.currency !== body.currency) invalid('Package currency mismatch');
       pricing.packageName = base.indicativePricing.name;
@@ -140,7 +142,7 @@ async function apply(tx, body, actorId, control) {
   await resolvePolicies(tx, previous);
   await checkOffers(tx,previous.pricing);
   if (previous.expiresAt <= await databaseTime(tx)) throw blocked();
-  validateSet(graph(await tx.commercialModule.findMany()), previous.modules);
+  if(previous.modules.length||!standalone(previous.pricing.market))validateSet(graph(await tx.commercialModule.findMany()), previous.modules);
   await setState(tx, quote, action === 'issue' ? 'ISSUED' : 'REVIEWED',
     action === 'issue' ? 'QUOTED' : 'REQUIREMENTS_CONFIRMED', actorId, now);
   return { saved: true };

@@ -63,3 +63,7 @@ Read the bounded issue count alongside the source period, currency, age, queue l
 See the [commercial contract](SERVICE_MARKET.md). Earlier restrictions on payment-dependent sources still apply to evaluation, manual and trial agent mandates. The only exception is a bound sandbox service with matching verified fulfillment and dated module grants from that period. The service selection and owner policy are separate actions. An evaluation principal has no pass ID. A bound principal must clear the commercial eligibility check as well as all existing agent controls. Restrict the period or pause the mandate before attempting to clear a commercial binding.
 
 A new period or replacement mandate cannot authorize earlier tasks. Quotas stop new admissions. They do not remove already admitted work or consume another unit during lease recovery. Delivery failures, decisions and approval records retain their normal evidence and reviewer requirements.
+
+## Batch 95 integration boundary
+
+The owner Integration Center is available within the existing agent desk on the isolated simulator. An active owner with an external service history can manage connections and review access status without Website. This exception confers no native permissions. An external service with level-one read access requires a live pass and a fresh, explicitly pinned snapshot. Hybrid stock additionally requires the original native modules. See [integration eligibility](INTEGRATIONS.md).

@@ -1,4 +1,5 @@
 import { renderModules } from './entitlements';
+import { externalDesk } from './integrations';
 import { blocked, operationAllowed, routeOperation } from './module-policy';
 import { staffAccess } from './tenant-policy.js';
 import { requiredStaffFactor, getRestaurantStaffFromRequest, RESTAURANT_STAFF_ROLES } from './restaurant-staff-auth';
@@ -69,7 +70,8 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
   const operation = options.page ?? routeOperation(new URL(request.url).pathname, request.method);
   if (!options.page && (request.method !== 'GET') !== Boolean(options.write)) throw blocked();
   const modules = await renderModules(currentStaff.restaurantId);
-  if (!operationAllowed(operation, modules, currentStaff.role, options.write,currentStaff.permissions)) {
+  const standalone=currentStaff.role==='OWNER' && ['agents','overview'].includes(operation) && !modules.has('WEBSITE') && await externalDesk(prisma,currentStaff.restaurantId);
+  if (!(operation==='agents'&&standalone) && !operationAllowed(operation, modules, currentStaff.role, options.write,currentStaff.permissions)) {
     const archive = !options.write && currentStaff.role === 'OWNER' && {orders:'ONLINE_ORDERING',reservations:'RESERVATIONS'}[operation];
     if (!archive || typeof archive !== 'string' || !await prisma.moduleGrant.findFirst({where:{
       restaurantId:currentStaff.restaurantId,moduleKey:archive,source:{in:['SANDBOX','RENEWAL','TRIAL']},
@@ -92,7 +94,7 @@ export async function requireRestaurantStaffAccess(request, restaurantSlug, opti
   }
 
   Object.defineProperties(currentSession, {
-    factorAt:{value:currentStaff.mfaCipher ? staff.factorAt : null},permissions:{value:currentStaff.permissions},sessionVersion: { value: staff.sessionVersion }, operation: { value: operation }, modules: { value: modules },
+    standalone:{value:standalone},factorAt:{value:currentStaff.mfaCipher ? staff.factorAt : null},permissions:{value:currentStaff.permissions},sessionVersion: { value: staff.sessionVersion }, operation: { value: operation }, modules: { value: modules },
   });
   return currentSession;
 }

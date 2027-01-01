@@ -191,7 +191,10 @@ async function launch(tx, staff, input) {
   for (const target of b.targets) {
     const x = m.targets.find((t) => t.id === target);
     if (!x) throw blocked();
-    chosen.push(await allowedTarget(tx, r, x, objectives[b.intent]));
+    const specialist=await allowedTarget(tx, r, x, objectives[b.intent]);
+    // Connected observations describe one local day and cannot support forecasts.
+    if(specialist.policy.connection&&!['TODAY','MANDATES'].includes(b.horizon))throw blocked();
+    chosen.push(specialist);
   }
   const gates = await tx.coordinationGate.findMany({ where: { scope: { in: ['*', r] }, enabled: true } });
   ensure(gates.length === 2);
@@ -289,7 +292,7 @@ async function inspect(tx, r, job) {
 }
 export async function management(tx, staff, raw, params) {
   const modules = await lockTenantWrite(tx, staff);
-  if (staff.role !== 'OWNER') throw blocked();
+  if (staff.role !== 'OWNER'||!modules.has('WEBSITE')) throw blocked();
   const r = staff.restaurantId;
   if (raw?.action === 'GUIDE' || (params.get('view') === 'GUIDES' && !raw))
     return guideDesk(
@@ -342,7 +345,7 @@ export async function interpretPlan(staff, raw, signal) {
   const retry = { mode: 'DETERMINISTIC' };
   const check = async (tx) => {
     const modules = await lockTenantWrite(tx, staff);
-    if (staff.role !== 'OWNER') throw blocked();
+    if (staff.role !== 'OWNER'||!modules.has('WEBSITE')) throw blocked();
     await lockPlan(tx, r, b.id);
     const job = await tx.agentTask.findFirstOrThrow({
       where: { id: b.id, restaurantId: r, source: 'OBJECTIVE', state: 'REVIEWED' },

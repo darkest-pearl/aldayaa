@@ -1,4 +1,5 @@
 import { serviceLedger,bindService } from './service-market';
+import {center, integrate, integrationControl, integrationMonitor} from './integrations';
 import { gateChange, health } from './manager-service';
 import { guestMandate, guestHistory } from './guest-policy';
 import { peopleMandate, currentAdvisor } from './agent-people';
@@ -87,6 +88,7 @@ const conflict = () => {
 const audit = (tx, scope, actor, operation, revision, snapshot, principal = null) =>
   tx.agentAudit.create({ data: { scope, actor, operation, revision, snapshot, principal }, select: { id: true } });
 export async function configure(tx, actor, body) {
+  if(body?.op==='INTEGRATIONS')return integrationControl(tx,actor,body);
   if (['GATE', 'STOP'].includes(body?.op)) return gateChange(tx, actor, body);
   const b = admin.parse(body),
     scope = b.restaurantId ?? '*';
@@ -274,6 +276,8 @@ async function decide(tx, staff, modules, b, allowed) {
 export async function workforce(tx, staff, body, page, filter) {
   const modules = await lockTenantWrite(tx, staff);
   if (staff.role !== 'OWNER') throw blocked();
+  if(body?.action==='INTEGRATION')return integrate(tx,staff,body,modules);
+  if(!modules.has('WEBSITE')&&body&&!['BIND','RUN','PAUSE','CANCEL'].includes(body.op))throw blocked();
   if(body?.op==='BIND')return bindService(tx,staff,body,modules);
   const r = staff.restaurantId,
     b = body === null ? null : owner.parse(body);
@@ -301,13 +305,17 @@ export async function workforce(tx, staff, body, page, filter) {
     orderBy: { kind: 'asc' },
   });
   const instances = await tx.agentInstance.findMany({ where: { restaurantId: r } });
+  const external=new Set((await tx.$queryRaw`SELECT p.id FROM "AgentInstance" a
+    JOIN "ServicePass" p ON p.id=a."passId" AND p."restaurantId"=a."restaurantId"
+    JOIN "ServiceOffer" o ON o.id=p."offerId"
+    WHERE a."restaurantId"=${r} AND o.data#>>'{connection,mode}'='EXTERNAL'`).map(p=>p.id));
   const entitled = (x) =>
     definitions.find((d) => d.kind === x.kind && d.version === x.version)?.requires.every((k) => modules.has(k));
   if (b && b.op !== 'DECIDE') {
     const a = instances.find((i) => i.id === b.id && i.revision === b.revision);
     if (!a) conflict();
     if (a.version === 5 && b.op !== 'PAUSE') throw blocked();
-    if (b.op !== 'PAUSE' && !entitled(a)) throw blocked();
+    if (b.op !== 'PAUSE' && !entitled(a) && !(b.op==='RUN'&&external.has(a.passId))) throw blocked();
     if (b.op === 'RUN') {
       const [row] = await tx.$queryRaw`SELECT agent_enqueue(${a.id},'MANUAL',${b.key}) id`;
       if (
@@ -327,9 +335,9 @@ export async function workforce(tx, staff, body, page, filter) {
     return audit(tx, r, staff.id, b.op, updated.revision, b.policy ?? {}, b.id);
   }
   const allowed = new Set();
-  for (const x of instances) if (entitled(x) && (await permitted(tx, x.id))) allowed.add(x.id);
+  for (const x of instances) if ((entitled(x)||external.has(x.passId)) && (await permitted(tx, x.id))) allowed.add(x.id);
   if (b) return decide(tx, staff, modules, b, allowed);
-  return board(tx, r, definitions, instances, allowed, entitled, page, filter);
+  return board(tx, r, definitions, instances, allowed, entitled, page, filter,await serviceLedger(tx,r),modules);
 }
 
 async function metrics(tx, ids) {
@@ -359,6 +367,7 @@ export async function monitor(tx, page) {
   const ids = tenants.map((t) => t.id);
   return {
     tenants,
+    integrations:await integrationMonitor(tx,ids),
     management: await health(tx, ids),
     definitions: await tx.agentDefinition.findMany({ orderBy: { kind: 'asc' } }),
     controls: await tx.agentControl.findMany({ where: { scope: { in: ['*', ...ids] } } }),
@@ -378,7 +387,7 @@ export async function monitor(tx, page) {
     }),
   };
 }
-async function board(tx, r, definitions, instances, allowed, entitled, page, filter) {
+async function board(tx, r, definitions, instances, allowed, entitled, page, filter,passes,modules) {
   const where = { restaurantId: r };
   const choices = instances.some((x) => x.kind === 'PROCUREMENT' && x.licensed && entitled(x));
   const history = await tx.agentTask.findMany({
@@ -419,7 +428,9 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
     }
   const visibleIds = instances.filter((x) => x.licensed && entitled(x)).map((x) => x.id);
   return {
-    passes:await serviceLedger(tx,r),
+    passes,
+    integrations:await center(tx,r,modules),
+    standalone:!modules.has('WEBSITE'),
     periods: instances.some((x) => x.version === 2 && x.licensed && entitled(x))
       ? await tx.bookPeriod.findMany({
           where,
@@ -431,7 +442,7 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
     definitions,
     instances: instances.map((x) => ({
       ...x,
-      policy: visibleIds.includes(x.id) ? x.policy : {},
+      policy: visibleIds.includes(x.id)&&!x.policy?.connection ? x.policy : {},
       entitled: entitled(x),
       allowed: allowed.has(x.id),
     })),

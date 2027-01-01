@@ -1,4 +1,5 @@
 import {isolated} from '../../../lib/delivery';
+import { standalone } from '../../../lib/integration-registry';
 import { checkOffers, marketplace, serviceLedger } from '../../../lib/service-market';
 import { customerChange, subscriptionView } from '../../../lib/subscription';
 import { setupRedirect } from '../../../lib/renewal-worker';
@@ -350,7 +351,7 @@ export async function POST(request) {
       if (quote.state !== 'ISSUED' || r.expiresAt <= now) throw blocked();
       if (accept) {
         await checkOffers(tx,r.pricing);
-        validateSet(graph(await tx.commercialModule.findMany()), r.modules);
+        if(r.modules.length||!standalone(r.pricing.market))validateSet(graph(await tx.commercialModule.findMany()), r.modules);
         await tx.agreement.create({
           data: {
             revisionId: r.id,

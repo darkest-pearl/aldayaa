@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { capability,recommendations } from '../lib/integration-registry';
 import { roles } from './ServiceNames';
 import { useLanguage } from './Language';
 import s from './Marketplace.module.css';
@@ -39,6 +40,10 @@ const terms = {
   EXPIRED: 'Expired|منتهي',
 };
 export const labels = (ar) => (key) => terms[key]?.split('|')[Number(ar)] || key;
+function Mode({spec, ar}) {
+ if(!spec)return <small>{ar?'وحدات النظام الداخلية':'Native software'}</small>;
+ return <p>{spec.mode==='HYBRID'?(ar?'مطابقة المخزون الهجين':'Hybrid stock match'):(ar?'مستقل':'Standalone')} · {spec.domain} v{spec.version} · {spec.providers.join(' / ')} · {ar?'لقطة تجريبية كاملة خلال ساعة، للقراءة فقط بعد تصريح المالك':'Complete synthetic snapshot within one hour, read only with owner permission'}</p>
+}
 export function OfferDetail({ o, ar }) {
   const l = labels(ar),
     d = o.data;
@@ -49,6 +54,7 @@ export function OfferDetail({ o, ar }) {
       </b>
       <p>{ar ? d.limitationsAr : d.limitationsEn}</p>
       <p>{ar ? d.termsAr : d.termsEn}</p>
+      {o.kind&&<Mode spec={d.connection} ar={ar}/>}
       {d.requires.length > 0 && (
         <p>
           {ar ? 'يتطلب' : 'Requires'} · <bdi>{d.requires.join(' · ')}</bdi>
@@ -62,7 +68,7 @@ export function OfferDetail({ o, ar }) {
       {o.kind && (
         <p>
           {ar ? 'حد الصلاحية' : 'Authority ceiling'} · {d.ceiling} ·{' '}
-          <bdi>{d.manifest.capabilities.join(' · ')}</bdi>
+          <bdi>{d.connection?recommendations[o.kind][+ar]:d.manifest.capabilities.join(' · ')}</bdi>
         </p>
       )}
       {o.family !== 'SAAS' && (
@@ -167,7 +173,7 @@ export function AccessLedger({ rows = [], bind, restrict, instances = [] }) {
               </bdi>
             </p>
             <p>
-              {l(p.family)} ·{' '}
+              {p.connection&&<span>{p.connection.mode} · {p.connection.domain} · </span>}{l(p.family)} ·{' '}
               <bdi>
                 {p.code} v{p.edition}
               </bdi>{' '}
@@ -326,7 +332,7 @@ export default function Marketplace({ marketplace, passes, act, busy }) {
             {selected.map(({ key, name, d, o }) => (
               <article key={key}>
                 <b>{name}</b>
-                <p>{(d?.requires || o.data.requires).join(' · ')}</p>
+                {d&&<Mode spec={o?.data.connection} ar={ar}/>}<p>{(o?.data.requires || d.requires).join(' · ')}</p>
                 <p>
                   {o
                     ? o.data.limits.tasks + ' ' + l('tasks')
@@ -354,11 +360,13 @@ export default function Marketplace({ marketplace, passes, act, busy }) {
                 {l(o.data.interval)} · {o.data.currency} · v{o.number}
               </small>
             )}
-            <p>{intro}</p>
+            <p>{o?.data.connection?recommendations[d.kind][+ar]:intro}</p>
+            {d&&<Mode spec={o?.data.connection} ar={ar}/>}
+            {d&&capability[d.kind]&&!o?.data.connection&&<small>{t('Standalone evaluation supported','يدعم التقييم المستقل')} · {capability[d.kind]} {d.kind==='INVENTORY'&&t('and hybrid','وهجين')}</small>}
             <p className={s.badge}>{o ? l(o.state) : t('Available for evaluation', 'متاح للتقييم')}</p>
             <details>
               <summary>{t('Scope & requirements', 'النطاق والمتطلبات')}</summary>
-              {d && (
+              {d && !o?.data.connection && (
                 <>
                   <p>
                     {t('Levels', 'المستويات')} {d.version === 5 ? '5' : o ? '1–' + o.data.ceiling : '1–4'}

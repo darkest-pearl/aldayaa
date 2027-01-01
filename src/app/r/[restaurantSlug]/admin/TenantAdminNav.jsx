@@ -51,7 +51,7 @@ export default function TenantAdminNav({ restaurantSlug, active = 'overview', st
         </div>
         {staff?.readOnly && <p role="status" className="text-sm text-amber-200">Restaurant paused. Owner access is read-only.</p>}
         <nav className="flex flex-nowrap gap-1 overflow-x-auto pb-2 whitespace-nowrap md:flex-wrap">
-          {links.filter(link => operationAllowed(link.key, staff.modules, staff.role, false,staff.permissions)).map((link) => (
+          {links.filter(link => (link.key==='agents'&&staff.standalone)||operationAllowed(link.key, staff.modules, staff.role, false,staff.permissions)).map((link) => (
             <Link
               key={link.key}
               href={link.href} aria-current={active===link.key?'page':undefined}

@@ -72,7 +72,7 @@ function api(path, source) {
     else if (path === '/api/platform/demo-profile/reset') access = 'Demo ADMIN, explicit DEMO for grouped operators';
     else if(path==='/api/restaurant-admin/agents'){
       assert.match(helpers,/requireRestaurantStaffAccess\(/);
-      access='Active OWNER, licensed agents and required modules';
+      access='Active OWNER, scoped integration desk, service and mode-specific evidence requirements';
     }
     else if(path==='/api/restaurant-admin/assistant'){
       assert.match(helpers,/requireRestaurantStaffAccess\(/);
@@ -153,7 +153,7 @@ function capability(path, access) {
     if (['login', 'logout'].includes(name)) return 'Account';
     assert.ok(Object.hasOwn(operations, name), path);
     if (path.startsWith('/api/')) assert.equal(routeOperation(path, access.split(' ')[0]), name, path);
-    if(name==='agents')return 'Owner, current module grants, explicit service selection, licensed mandates and independent Level 5 coordination gates (MANAGEMENT.md)';
+    if(name==='agents')return 'Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md)';
     if(name==='finance')return 'Finance permission and source-specific effective grants (ACCOUNTING.md)';
     if(name==='service')return 'Section grants, internal guide drafts for managers, scoped guest services and explicit agent sharing (RESTAURANT_OPERATIONS.md, GUEST_AGENTS.md)';
     if(name==='workforce')return 'Workforce permission, employee scope, active modules and explicit sharing for staff agent reviews (WORKFORCE.md, WORKFORCE_AGENTS.md)';
