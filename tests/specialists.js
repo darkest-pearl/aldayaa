@@ -122,8 +122,8 @@ export async function specialists({ db, request, origin, sessions, phase }) {
   await add('PREP', 'LUNCH', {
     menu: 'grill',
     equipment,
-    start: 0,
-    end: 24,
+    start: 12,
+    end: 13,
     batchYield: 2,
     portion: 100,
     yieldPercent: 100,
@@ -134,11 +134,13 @@ export async function specialists({ db, request, origin, sessions, phase }) {
     minimumDays: 1,
   });
   phase('specialist orders');
+  assert.equal(zone, 'Asia/Tokyo');
+  // Prisma stores UTC timestamps without an offset. 03:00 UTC is the start of Tokyo lunch.
   await db.query(`INSERT INTO "Order"(id,name,phone,"deliveryType","totalPrice",reference,"restaurantId",status,"finishedAt",currency,"recipeSnapshot","createdAt")
-VALUES('prep96','Local','0000000','PICKUP',5,'PREP96','citrus','COMPLETED',now(),'AED','[{"id":"grain","unit":"kg","micros":"3000000"}]',now()-interval '1 day');
+VALUES('prep96','Local','0000000','PICKUP',5,'PREP96','citrus','COMPLETED',now(),'AED','[{"id":"grain","unit":"kg","micros":"3000000"}]',(now() AT TIME ZONE 'Asia/Tokyo')::date-1+time '03:00');
 INSERT INTO "OrderItem"(id,"orderId","restaurantId","menuItemId",name,price,quantity,"unitMinor") VALUES ('line96','prep96','citrus','grill','Local',5,3,500);
 INSERT INTO "Reservation"(id,name,phone,date,time,guests,status,reference,"restaurantId","bookingZone")
- SELECT 'res96','Local','0000000',now()+interval '1 day','12:00',10,'CONFIRMED','RES96','citrus',"timeZone" FROM "RestaurantSettings" WHERE "restaurantId"='citrus';
+ SELECT 'res96','Local','0000000',(now() AT TIME ZONE 'Asia/Tokyo')::date+1+time '03:00','12:00',10,'CONFIRMED','RES96','citrus',"timeZone" FROM "RestaurantSettings" WHERE "restaurantId"='citrus';
 INSERT INTO "InventoryMovement"(id,"restaurantId","itemId","orderId",source,disposition,type,quantity,"quantityMicros","beforeMicros","afterMicros")
  VALUES ('use96','citrus','grain','prep96','ORDER_RECIPE_CONSUMPTION','CONSUME','STOCK_OUT',2,2000000,42000000,40000000);
 UPDATE "InventoryItem" SET "currentStock"=40 WHERE id='grain';
@@ -233,7 +235,9 @@ INSERT INTO "PurchaseInvoice"(id,"restaurantId","invoiceNumber","invoiceDate",cu
   for (const k of kinds.slice(0, 6)) ids[k] = (await run(k)).id;
   await pass(db);
   const [plan] = await report('PRODUCTION');
-  assert.equal(plan.confirmedGuests >= 10, true);
+  assert.ok(plan.confirmedGuests >= 10);
+  assert.ok(plan.days >= 1 && plan.historical > 0);
+  assert.equal(plan.prepareAt.slice(11, 16), '11:40');
   assert.equal(plan.suggested, Math.ceil(Math.max(plan.estimatedFromGuests, plan.historical) / 2) * 2);
   assert.ok(plan.ingredients.some((x) => x.item === 'grain' && x.required > 0));
   await decide('PRODUCTION');

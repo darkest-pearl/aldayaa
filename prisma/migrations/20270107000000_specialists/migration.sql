@@ -55,19 +55,21 @@ CREATE FUNCTION ops_prep(r text, d date, z text) RETURNS jsonb LANGUAGE sql SET 
  AND greatest((eq.data->>'last')::date,(SELECT max((v.data->>'completed')::date) FROM ops_live v JOIN ops_live f ON f.id=v.data->>'fault'
  WHERE v."restaurantId"=r AND f."restaurantId"=r AND v.category='SERVICE' AND f.category='FAULT' AND f.data->>'equipment'=eq.id))+(eq.data->>'interval')::int>=d+1) equipment
  FROM standards s
- CROSS JOIN LATERAL (SELECT count(DISTINCT (o."createdAt" AT TIME ZONE z)::date) sample,
+ CROSS JOIN LATERAL (SELECT count(DISTINCT (o."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE z)::date) sample,
    sum(i.quantity) portions FROM "Order" o JOIN "OrderItem" i ON i."restaurantId"=r AND i."orderId"=o.id
    WHERE o."restaurantId"=r AND i."menuItemId"=s.menu AND o.status IN ('COMPLETED','DELIVERED','SERVED','COLLECTED')
-   AND o."createdAt">=((d-s.days)::timestamp AT TIME ZONE z) AND o."createdAt"<(d::timestamp AT TIME ZONE z)
-   AND extract(hour FROM o."createdAt" AT TIME ZONE z)>=s.h AND extract(hour FROM o."createdAt" AT TIME ZONE z)<s.e) sold
+   AND o."createdAt">=((d-s.days)::timestamp AT TIME ZONE z AT TIME ZONE 'UTC')
+   AND o."createdAt"<(d::timestamp AT TIME ZONE z AT TIME ZONE 'UTC')
+   AND extract(hour FROM o."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE z)>=s.h AND extract(hour FROM o."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE z)<s.e) sold
  CROSS JOIN LATERAL (SELECT coalesce(sum(guests),0) guests FROM "Reservation" WHERE "restaurantId"=r AND status='CONFIRMED'
-   AND "bookingZone"=z AND date>=((d+1+s.h*interval '1 hour') AT TIME ZONE z) AND date<((d+1+s.e*interval '1 hour') AT TIME ZONE z)) booking
+   AND "bookingZone"=z AND date>=((d+1+s.h*interval '1 hour') AT TIME ZONE z AT TIME ZONE 'UTC')
+   AND date<((d+1+s.e*interval '1 hour') AT TIME ZONE z AT TIME ZONE 'UTC')) booking
  ), demand AS (
  SELECT *,CASE WHEN sample>=(b->>'minimumDays')::int THEN ceil(portions::numeric/sample) END baseline,
  ceil(guests*(b->>'sharePercent')::numeric/100) booked FROM session
  ), plans AS (
  SELECT *,EXISTS(SELECT FROM "MenuItem" m WHERE m."restaurantId"=r AND m.id=demand.menu AND m."isAvailable"
-   AND (m."unavailableUntil" IS NULL OR m."unavailableUntil"<=starts)) listed,
+   AND (m."unavailableUntil" IS NULL OR m."unavailableUntil"<=(starts AT TIME ZONE 'UTC'))) listed,
    ceil(greatest(baseline,booked)/batch)*batch proposed, starts-(b->>'leadMinutes')::int*interval '1 minute' prep_at FROM demand
  ), needs AS (
  SELECT p.id,p.prep_at,i.id item,i.unit,i."currentStock"::numeric available,
@@ -84,7 +86,7 @@ CREATE FUNCTION ops_prep(r text, d date, z text) RETURNS jsonb LANGUAGE sql SET 
  CROSS JOIN LATERAL (SELECT sum(l."orderedMicros"-l."receivedMicros")/1000000 incoming
  FROM "PurchaseRequestLine" l JOIN "PurchaseRequest" p ON p.id=l."purchaseRequestId" AND p."restaurantId"=r
  WHERE l."restaurantId"=r AND l."inventoryItemId"=t.item AND l.unit=t.unit AND p.status IN ('ORDERED','PARTIAL')
- AND p."expectedDate"<=t.due AND p."expectedDate">=(d::timestamp AT TIME ZONE z) AND l."orderedMicros">l."receivedMicros") s
+ AND p."expectedDate"<=(t.due AT TIME ZONE 'UTC') AND p."expectedDate">=(d::timestamp AT TIME ZONE z AT TIME ZONE 'UTC') AND l."orderedMicros">l."receivedMicros") s
  ), rows AS (
  SELECT p.*,x.*,sum(proposed) OVER(PARTITION BY h,e,b->>'equipment') load
  FROM plans p CROSS JOIN LATERAL (
