@@ -104,3 +104,9 @@ All previous gates stay open. There are zero independently qualified commercial 
 | Access | Privileged role and lock review, multi-tenant performance, hosted migration and restore, expiry under clock skew, protection and rollback rehearsal |
 | Data and reasoning | Privacy and retention policy, processing agreements, external model evaluation, cost and overage policy, human intervention and incident handling |
 | Release | Owner acceptance, verified hosting, separate production authorization and release plan. No catalog publication, sale or deployment follows from integration |
+
+## Batch 95 integration boundary
+
+All prior gates remain open. No live connector or standalone agent is independently qualified. Require provider-specific scope consent, credential isolation, tenant and record isolation, privacy, retention and deletion approval, evidence integrity, independent validation and human intervention, hosted migration, restore, concurrency, capacity, accounting, commercial and owner acceptance. Production requires a separate release decision.
+
+Batch 94 observed six historical Vercel deployments after the prior inventory of eight. The cause remains unverified. Batch 95 started with the same six and an unchanged protected production target. No deletion, restoration or configuration change was attempted.

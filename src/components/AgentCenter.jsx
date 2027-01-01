@@ -1,5 +1,6 @@
 'use client';
 import {AccessLedger} from './Marketplace';
+import IntegrationCenter,{ConnectedReport} from './IntegrationCenter';
 import Management, { Control } from './Management';
 import GuideLibrary from './GuideLibrary';
 import { useLanguage } from './Language';
@@ -545,6 +546,7 @@ function Decision({ x, t, label, send }) {
 function Owner({ data, t, label, send, slug, view, setView }) {
   const [selected, select] = useState('EXECUTIVE');
   const a = data.instances.find((x) => x.kind === selected);
+  const connected=data.passes.find(p=>p.id===a?.passId)?.connection;
   const lang = t(0, 1),
     role = roles[selected];
   const m = data.metrics.find((x) => x.principal === a?.id);
@@ -595,10 +597,10 @@ function Owner({ data, t, label, send, slug, view, setView }) {
         <section className={s.surface}>
           <h2>{role[lang]}</h2>
           <p>{role[lang + 2]}</p>
-          {selected !== 'GENERAL_MANAGER' && (
+          {!connected&&!data.standalone&&selected !== 'GENERAL_MANAGER' && (
             <a href={'/r/' + slug + '/admin/' + role[4]}>{t('Open manual workflow', 'فتح المسار اليدوي')}</a>
           )}
-          {selected === 'GENERAL_MANAGER' && <GuideLibrary {...{ slug, label }} />}
+          {!data.standalone&&selected === 'GENERAL_MANAGER' && <GuideLibrary {...{ slug, label }} />}
           {!a?.licensed ? (
             <p>{t('Requires separate service access.', 'يتطلب تفعيل الخدمة بشكل مستقل.')}</p>
           ) : (
@@ -606,7 +608,7 @@ function Owner({ data, t, label, send, slug, view, setView }) {
               <p>
                 {a.allowed
                   ? t('Active', 'نشط')
-                  : a.entitled
+                  : connected?t('Select a current snapshot in the Integration Center','اختر لقطة حديثة في مركز التكامل'): a.entitled
                     ? t('Paused or blocked', 'متوقف أو محظور')
                     : t('Missing required modules', 'وحدات مطلوبة غير متاحة')}{' '}
                 · {m?.used || 0} / {a.quota} · {t('Up to level', 'حتى المستوى')} {a.ceiling}
@@ -633,7 +635,7 @@ function Owner({ data, t, label, send, slug, view, setView }) {
               {a.version === 5 && a.entitled && (
                 <Management key={a.id} {...{ a, data, t, label, send, roles, slug }} />
               )}
-              {a.entitled && a.version !== 5 && (
+              {!connected&&a.entitled && a.version !== 5 && (
                 <Settings key={a.id + a.revision} {...{ a, data, send, label, t }} />
               )}
               <Usage m={m} t={t} />
@@ -667,7 +669,7 @@ function Owner({ data, t, label, send, slug, view, setView }) {
               'Evidence unavailable after access or policy changes.',
               'الأدلة غير متاحة بعد تغير السياسة أو الصلاحيات.'
             )}
-          {j.output && <Report r={j.output} {...{ t, label, slug }} />}
+          {j.output?.source==='CONNECTED'?<ConnectedReport facts={j.output.facts} t={t}/>:j.output && <Report r={j.output} {...{ t, label, slug }} />}
           {data.actions
             .filter((x) => x.taskId === j.id)
             .map((x) => (
@@ -901,6 +903,7 @@ export default function AgentCenter({ slug }) {
         {data?.controls.some((c) => c.paused) && slug && t(' Service paused', ' الخدمة متوقفة')}
       </div>
       <fieldset disabled={busy}>
+        {data?.integrations&&<a href="#integrations">{t('Integration Center','مركز التكامل')}</a>}
         {data &&
           (slug ? (
             <Owner
@@ -913,6 +916,7 @@ export default function AgentCenter({ slug }) {
           ) : (
             <Platform {...{ data, t, label, send }} />
           ))}
+        {data && <IntegrationCenter {...{data,send,t,label}}/>}
         {data && (
           <div className={s.row}>
             <button disabled={!page} onClick={() => reload(page - 1)}>

@@ -47,3 +47,7 @@ An existing licensed evaluation assignment takes precedence until explicitly rel
 ## Before setting prices
 
 Run independent workload studies for each specialist and package, including database time, queue capacity, storage and backup retention, interpretation tokens, provider retries and unresolved costs. Track onboarding, support, review and exception-handling labor separately. Model seasonal utilization and peak concurrency, allocation of shared costs, discounts, payment fees, refunds, local tax treatment and owner-approved target margins. Compare cost ranges and stress scenarios. Obtain separate pricing and contract approval before any sale. Synthetic receipts provide no evidence of revenue, willingness to pay, savings or profitability.
+
+## Batch 95 integration boundary
+
+[Versioned operating modes](INTEGRATIONS.md) apply to new offers. Native remains the default. The local commercial simulator supports quotes without module lines only for exclusively external selections with no included software. The quote, accepted agreement and service pass pin the exact mode and source contract. A purchase never installs or authorizes a provider. A new snapshot or period requires fresh owner selection.

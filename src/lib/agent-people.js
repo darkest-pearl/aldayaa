@@ -140,6 +140,7 @@ async function departmentDesk(tx, staff, raw, write, guest) {
   });
   const allowed = [];
   for (const a of principals) {
+    if(a.policy?.connection)continue;
     const scope = guest ? guestAccess(modules, staff, a.kind) : rights.includes(peopleTypes[a.kind]?.[0]);
     if (!scope || !(staff.role === 'OWNER' || (guest ? a.policy.guest : a.policy.people)?.staff)) continue;
     if ((await tx.$queryRaw`SELECT agent_allowed(${a.id}) ok`)[0].ok) allowed.push(a.id);

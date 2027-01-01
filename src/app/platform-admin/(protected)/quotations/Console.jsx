@@ -29,7 +29,7 @@ function Editor({ data, run, busy }) {
   const [preview, show] = useState(null);
   const [editing, edit] = useState(Boolean(old));
   const initial = old?.modules || lead.requestedModules;
-  const [selected, choose] = useState(new Set(['WEBSITE', ...initial, ...(old ? [] : product?.included || [])]));
+  const [selected, choose] = useState(new Set([...(old?[]:['WEBSITE']), ...initial, ...(old ? [] : product?.included || [])]));
   const [generation, reset] = useState(0);
   function changeProduct(p) {
     select(p);
@@ -73,7 +73,7 @@ function Editor({ data, run, busy }) {
           const prior = editing && price?.items.find(row => row.key === m.key);
           const base = m.required ? product : product?.options[m.key];
           return <div key={m.key} className="py-2">
-            <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" disabled={m.required}
+            <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" disabled={m.required && !!product}
               checked={selected.has(m.key)} onChange={e => {
                 const next = new Set(selected);
                 if (e.target.checked) next.add(m.key); else next.delete(m.key);

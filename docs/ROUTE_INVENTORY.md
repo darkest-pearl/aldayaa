@@ -93,7 +93,7 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 
 | URL | Access | Module or surface | Flags and behavior |
 | --- | --- | --- | --- |
-| `/r/[restaurantSlug]/admin/agents` | Active OWNER | Owner, current module grants, explicit service selection, licensed mandates and independent Level 5 coordination gates (MANAGEMENT.md) | - |
+| `/r/[restaurantSlug]/admin/agents` | Active OWNER | Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md) | - |
 | `/r/[restaurantSlug]/admin/assistant` | Active OWNER, MANAGER or OPERATOR | AI_ORDERING | - |
 | `/r/[restaurantSlug]/admin/audit-logs` | OWNER, MANAGER | WEBSITE | SUPPORT cannot load records |
 | `/r/[restaurantSlug]/admin/finance` | Active OWNER or scoped financial OPERATOR | Finance permission and source-specific effective grants (ACCOUNTING.md) | - |
@@ -209,8 +209,8 @@ The client restaurant registry also exposes four MFA and OWNER checked server ac
 | `/api/reservations` | DELETE · ADMIN | RESERVATIONS | - |
 | `/api/reservations/tenant-cancel` | POST · Public | RESERVATIONS | RESERVATIONS · Limit cancellation |
 | `/api/reservations/tenant-track` | POST · Public | RESERVATIONS | RESERVATIONS · Limit tracking |
-| `/api/restaurant-admin/agents` | POST · Active OWNER, licensed agents and required modules | Owner, current module grants, explicit service selection, licensed mandates and independent Level 5 coordination gates (MANAGEMENT.md) | - |
-| `/api/restaurant-admin/agents` | GET · Active OWNER, licensed agents and required modules | Owner, current module grants, explicit service selection, licensed mandates and independent Level 5 coordination gates (MANAGEMENT.md) | - |
+| `/api/restaurant-admin/agents` | POST · Active OWNER, scoped integration desk, service and mode-specific evidence requirements | Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md) | - |
+| `/api/restaurant-admin/agents` | GET · Active OWNER, scoped integration desk, service and mode-specific evidence requirements | Owner, native module checks or isolated standalone access, licensed mandates, explicit source selection and independent coordination gates (INTEGRATIONS.md) | - |
 | `/api/restaurant-admin/assistant` | POST · Active OWNER, MANAGER or OPERATOR, authorized reports only. OWNER settings | AI_ORDERING | - |
 | `/api/restaurant-admin/assistant` | GET · Active OWNER, MANAGER or OPERATOR, authorized reports only. OWNER settings | AI_ORDERING | - |
 | `/api/restaurant-admin/audit-logs` | GET · OWNER, MANAGER | WEBSITE | - |

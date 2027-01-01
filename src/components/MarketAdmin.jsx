@@ -37,6 +37,7 @@ function Editor({ db, modules, prev, save, ar }) {
       action: 'OFFER',
       previous: prev?.id || null,
       family,
+      mode:service?value('mode'):'NATIVE',
       kind: service ? prev?.kind || value('kind') : null,
       members: f.getAll('member'),
       modules: f.getAll('module'),
@@ -73,6 +74,14 @@ function Editor({ db, modules, prev, save, ar }) {
                     {roles[x.kind][+ar]}
                   </option>
                 ))}
+              </select>
+            </label>
+            <label>
+              {t('Operating mode','وضع التشغيل')}
+              <select name="mode" defaultValue={d?.connection?.mode||'NATIVE'}>
+                <option value="NATIVE">{t('Native','داخلي')}</option>
+                <option value="EXTERNAL">{t('External · level 1','خارجي · المستوى الأول')}</option>
+                <option value="HYBRID">{t('Hybrid inventory · level 1','مخزون هجين · المستوى الأول')}</option>
               </select>
             </label>
             <label>

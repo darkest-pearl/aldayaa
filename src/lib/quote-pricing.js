@@ -1,10 +1,11 @@
+import { standalone } from './integration-registry.js';
 import { minor, bounded, displayMinor } from './money.js';
 import { validateSet, invalid } from './module-policy.js';
 
 // Exact fixed discounts by charge period. Tax rounds half up once per period.
 export function quotePricing(input, catalog, market = []) {
   const { lines, currency, interval, basisPoints, taxLabel } = input;
-  validateSet(catalog, lines.map(line => line.key));
+  if(lines.length || !standalone(market))validateSet(catalog, lines.map(line => line.key));
   if (!Number.isInteger(basisPoints) || basisPoints < 0 || basisPoints > 10000) invalid('Invalid tax rate');
   const display = amount => displayMinor(bounded(amount), currency);
   const items = lines.map(line => ({

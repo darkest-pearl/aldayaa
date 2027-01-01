@@ -28,7 +28,6 @@ export const commands = [
     offers:selections,
     lines: z
       .array(z.strictObject({ key: id, recurring: id }))
-      .min(1)
       .max(50),
   }),
 ];

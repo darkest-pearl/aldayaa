@@ -1,3 +1,4 @@
+import { externalDesk } from './integrations';
 import { prisma } from './prisma';
 import { effectiveModules } from './entitlements';
 import { operationAllowed, blocked } from './module-policy';
@@ -25,6 +26,7 @@ export async function lockTenantWrite(tx, staff) {
   if (staff.operation === 'agents' || staff.operation === 'assistant' || staff.operation === 'service' || staff.operation === 'workforce' || staff.operation === 'finance')
     await tx.$queryRaw`SELECT id FROM "RestaurantProfile" WHERE "restaurantId"=${staff.restaurantId} FOR SHARE`;
   const modules = await effectiveModules(tx, staff.restaurantId);
+  if(staff.operation==='agents' && staff.standalone && user.role==='OWNER' && await externalDesk(tx,staff.restaurantId))return modules;
   if (!operationAllowed(staff.operation, modules, user.role, true, user.permissions)) throw blocked();
   return modules;
 }

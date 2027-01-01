@@ -1,3 +1,4 @@
+import { standalone } from './integration-registry.js';
 import { checkOffers, issuePasses } from './service-market.js';
 import { approved, check, incident, scope } from './payment-boundary.js';
 import {
@@ -139,7 +140,7 @@ async function tenant(tx, c, s, j) {
     'SERVICE_REVIEW'
   );
   const modules = pricing.items.map((l) => l.key);
-  validateSet(graph(await tx.commercialModule.findMany()), modules);
+  if(modules.length||!standalone(pricing.market))validateSet(graph(await tx.commercialModule.findMany()), modules);
   const conflict = await tx.moduleGrant.count({
     where: {
       restaurantId,
