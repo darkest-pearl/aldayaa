@@ -21,3 +21,7 @@ Pre-upgrade pending rows keep the legacy version. An authorized operator can pro
 ## Guest desk and retention
 
 Follow [guest procedures](GUEST_AGENTS.md) for linked intake, erasure and local-only simulation. Use reference and original phone on the correct tenant and source. A receipt preference or loyalty enrollment never grants marketing consent. The most recent marketing decision on the source wins. Withdrawal suppresses it immediately. Never interpret a simulation or acceptance as receipt. Future dispatch requires provider approval, the existing guarded queue and fresh source, recipient, purpose, opt-out, frequency, policy and grant checks.
+
+## Batch 97
+
+See the [isolated account and invoice simulation](COMPLETION.md). It uses a separate append-only test history with human approval. No live channel is configured.

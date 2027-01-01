@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { precision, lineMinor, legacyAmount } from '../../../../../lib/money';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -208,7 +209,7 @@ export default function TenantPurchaseInvoicesClient({ restaurantSlug, staffRole
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 

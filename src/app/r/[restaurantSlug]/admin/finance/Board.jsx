@@ -477,6 +477,7 @@ export default function Board({ slug, sections }) {
               )
               .map((x) => [x.code, x.code + ' ' + codeName(x.code, x.name)])
           )}
+        {['EXPENSE','MANUAL'].includes(kind)&&field('department','text','',true,label('departments'))}
         {(kind === 'EXPENSE' || (link && kind !== 'REVERSE')) && field('amount')}
         {kind === 'SUPPLIER_CREDIT'&&<>
           <label>{t('Credited supplier tax','ضريبة المورد المستردة')}<input name="fee" defaultValue="0" required /></label>

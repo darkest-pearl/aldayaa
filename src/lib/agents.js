@@ -1,4 +1,5 @@
 import { serviceLedger,bindService } from './service-market';
+import {govern,stewardView} from './steward';
 import {center, integrate, integrationControl, integrationMonitor} from './integrations';
 import { gateChange, health } from './manager-service';
 import { guestMandate, guestHistory } from './guest-policy';
@@ -88,6 +89,7 @@ const conflict = () => {
 const audit = (tx, scope, actor, operation, revision, snapshot, principal = null) =>
   tx.agentAudit.create({ data: { scope, actor, operation, revision, snapshot, principal }, select: { id: true } });
 export async function configure(tx, actor, body) {
+  if(body?.action==='GOVERN')return govern(tx,'*',actor,body);
   if(body?.op==='INTEGRATIONS')return integrationControl(tx,actor,body);
   if (['GATE', 'STOP'].includes(body?.op)) return gateChange(tx, actor, body);
   const b = admin.parse(body),
@@ -278,6 +280,7 @@ export async function workforce(tx, staff, body, page, filter) {
   if (staff.role !== 'OWNER') throw blocked();
   if(body?.action==='INTEGRATION')return integrate(tx,staff,body,modules);
   if(!modules.has('WEBSITE')&&body&&!['BIND','RUN','PAUSE','CANCEL'].includes(body.op))throw blocked();
+  if(body?.action==='GOVERN')return govern(tx,staff.restaurantId,staff.id,body);
   if(body?.op==='BIND')return bindService(tx,staff,body,modules);
   const r = staff.restaurantId,
     b = body === null ? null : owner.parse(body);
@@ -370,6 +373,7 @@ export async function monitor(tx, page) {
   const ids = tenants.map((t) => t.id);
   return {
     tenants,
+    governance:await stewardView(tx,'*'),
     integrations:await integrationMonitor(tx,ids),
     management: await health(tx, ids),
     definitions: await tx.agentDefinition.findMany({ orderBy: { kind: 'asc' } }),
@@ -432,6 +436,7 @@ async function board(tx, r, definitions, instances, allowed, entitled, page, fil
   const visibleIds = instances.filter((x) => x.licensed && entitled(x)).map((x) => x.id);
   return {
     passes,
+    governance:modules.has('WEBSITE')?await stewardView(tx,r):null,
     integrations:await center(tx,r,modules),
     specialistZone:modules.has('WEBSITE')?(await tx.restaurantSettings.findUnique({where:{restaurantId:r},select:{timeZone:true}}))?.timeZone:null,
     reviews:await tx.opsReview.findMany({where:{restaurantId:r,taskId:{in:[...current]}},orderBy:{version:'desc'}}),

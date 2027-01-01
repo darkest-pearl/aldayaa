@@ -49,6 +49,7 @@ const labels = {
   repeat: 'Renewal days (0 for once)|أيام التجديد (صفر لمرة واحدة)',
   active: 'Active|نشط',
   assignment: 'Assignment ID|معرف التكليف',
+  qualification:'Required verified course ID (optional)|معرف الدورة المطلوبة الموثقة (اختياري)',
   course: 'Course version ID|معرف إصدار المادة',
   percent: 'Progress %|التقدم ٪',
   acknowledge: 'I completed this material|أقر بإتمام هذه المادة',
@@ -61,6 +62,7 @@ const labels = {
   revision: 'Current revision (0 for new)|الإصدار الحالي (صفر للجديد)',
   required: 'Required|المطلوب',
   filled: 'Planned|المخطط',
+  ALTERNATIVE:'Alternative considered|بديل مدروس',candidates:'Plans compared|الخطط المقارنة',baselineGap:'Initial gaps|الفجوات الأولية',fallback:'Greedy fallback|الخطة الاحتياطية',overtimeMinutes:'Extra minutes|دقائق إضافية',rotationPenalty:'Rotation score|مؤشر التناوب',loadPenalty:'Load score|مؤشر العبء',preferencePenalty:'Preference score|مؤشر التفضيلات',
   gaps: 'Uncovered|بلا تغطية',
   prevented: 'Blocked choices|خيارات محظورة',
   proposed: 'Proposed|مقترح',
@@ -366,7 +368,7 @@ export function PeopleDecision({
   );
 }
 const forms = {
-  TARGET: 'day templateId department position seats capacity undesirable',
+  TARGET: 'day templateId department position seats capacity undesirable qualification',
   AVAILABLE: 'employeeId day templateId preference',
   CHECKLIST: 'employeeId item due done',
   COURSE: 'title position material repeat verify active',
@@ -461,7 +463,7 @@ function Entry({ kind, t, data, send }) {
                   name={k}
                   type={type}
                   min={type === 'number' ? 0 : undefined}
-                  required={type !== 'checkbox' && !(kind === 'UPDATE' && ['time', 'day'].includes(k))}
+                  required={k!=='qualification' && type !== 'checkbox' && !(kind === 'UPDATE' && ['time', 'day'].includes(k))}
                   defaultValue={
                     k === 'revision' ? 0 : k === 'employeeId' && kind === 'AVAILABLE' ? data.me || '' : undefined
                   }

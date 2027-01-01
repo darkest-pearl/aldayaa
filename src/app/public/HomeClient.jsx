@@ -61,7 +61,7 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
   const formatPrice=v=>localAmount(lang,v,profile.currency);
   const hasRecommendedDishes = recommendedDishes.length > 0;
   const [itemsPerView, setItemsPerView] = useState(1);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const whatsappLink = profile.whatsappLink || strings.whatsappLink;
   const whatsappNumber = profile.whatsappNumber || strings.whatsapp;
@@ -94,11 +94,7 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
     return groups;
   }, [recommendedDishes, effectiveItemsPerView]);
 
-  useEffect(() => {
-    if (currentIndex > slideGroups.length - 1) {
-      setCurrentIndex(0);
-    }
-  }, [currentIndex, slideGroups.length]);
+  const currentIndex = selectedIndex < slideGroups.length ? selectedIndex : 0;
 
   const shouldAutoPlay = recommendedDishes.length >= 3 && slideGroups.length > 1;
   const shouldCenterItems =
@@ -108,7 +104,7 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
     if (!shouldAutoPlay || isPaused) return undefined;
 
     const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % slideGroups.length);
+      setCurrentIndex((prev) => ((prev < slideGroups.length ? prev : 0) + 1) % slideGroups.length);
     }, slideIntervalMs);
 
     return () => clearInterval(timer);
@@ -116,13 +112,13 @@ export default function HomeClient({ recommendedDishes = [], profile = {} }) {
 
   const handleNext = () => {
     if (slideGroups.length < 2) return;
-    setCurrentIndex((prev) => (prev + 1) % slideGroups.length);
+    setCurrentIndex((prev) => ((prev < slideGroups.length ? prev : 0) + 1) % slideGroups.length);
   };
 
   const handlePrev = () => {
     if (slideGroups.length < 2) return;
     setCurrentIndex((prev) =>
-      prev === 0 ? slideGroups.length - 1 : prev - 1
+      prev === 0 || prev >= slideGroups.length ? slideGroups.length - 1 : prev - 1
     );
   };
 

@@ -49,3 +49,9 @@ Before any provider trial, separately approve a named provider, legal basis, own
 ## Batch 96 source decision
 
 The [seven specialist definitions](SPECIALISTS.md) require native evidence. None is in the external or hybrid replacement map. Stock and purchase summaries cannot establish recipe yield, lot provenance, cash or journal reconciliation. No existing provider supplies authorized maintenance, physical checks, obligations or meter intervals. Reject external variants even when the restaurant has a valid feed. Retain the eight standalone capabilities and isolated hybrid inventory comparison unchanged.
+
+## Batch 97
+
+In Integration Center authorize a schedule for an eligible installation, choose 5–10,080 minutes and 1–256 synthetic records within all gate ceilings. The local supervisor may invoke `node scripts/connectors.js` once per poll with an isolated loopback connector login in CONNECTOR_DATABASE_URL and COMMERCIAL_TEST_IPC set to isolated. Keep credentials outside source and logs. No cron service is installed. Default eight pages per invocation, maximum 32. Each claim reserves one tenant page for 30 seconds. A third lost lease requires review. Daily UTC admission counts tenant batches against the strictest applicable global, tenant and provider cap. Every fourth record changes on a compatible incremental run. Only the last complete snapshot can serve as the base. A new complete snapshot still needs owner linking.
+
+Review status, due time, failures and attempts. Pause globally during an incident. Disable the schedule, verify owner session, gates, entitlement and source continuity, then reauthorize and reconcile a complete snapshot before relinking. A changed database OID or PostgreSQL restart invalidates the schedule fence. Restores must remain disconnected, with workers stopped, while an operator reviews all queued work. The marker and fence supplement quarantine. They cannot attest an arbitrary host or replace recovery procedures.

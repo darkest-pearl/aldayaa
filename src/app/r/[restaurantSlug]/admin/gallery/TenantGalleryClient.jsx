@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { useEffect, useMemo, useState } from 'react';
 
 async function apiRequest(url, options = {}) {
@@ -55,7 +56,7 @@ export default function TenantGalleryClient({ restaurantSlug, staffRole, readOnl
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 

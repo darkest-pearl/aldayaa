@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../lib/initial-load.js';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import AdminCard from '../../components/AdminCard.jsx';
@@ -73,7 +74,7 @@ export default function TablesClient({
   };
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
   }, []);
 
   const resetForm = () => {

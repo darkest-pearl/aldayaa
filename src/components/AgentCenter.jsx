@@ -1,6 +1,7 @@
 'use client';
 import {AccessLedger} from './Marketplace';
 import {SpecialRegister,SpecialReport,endpoint} from './Specialists';
+import PrivacyControls from './PrivacyControls';
 import IntegrationCenter,{ConnectedReport} from './IntegrationCenter';
 import Management, { Control } from './Management';
 import GuideLibrary from './GuideLibrary';
@@ -546,6 +547,14 @@ function Decision({ x, t, label, send }) {
 }
 function Owner({ data, t, label, send, slug, view, setView }) {
   const [selected, select] = useState('EXECUTIVE');
+  const [search,changeSearch]=useState(''),[attention,setAttention]=useState(false);
+  const match=k=>!search||[k,label(k)].join(' ').toLowerCase().includes(search.toLowerCase());
+  const kindOf=j=>data.instances.find(i=>i.id===j.principal)?.kind;
+  const pending=j=>data.actions.filter(x=>x.taskId===j.id&&x.state==='OPEN').length;
+  const needs=j=>pending(j)||j.output?.issues||['FAILED','DEAD'].includes(j.state)||(j.state==='DONE'&&!j.output);
+  const jobs=data.jobs.filter(j=>(!attention||needs(j))&&match(kindOf(j)));
+  const departments=[...new Set(data.definitions.map(d=>d.version))].sort();
+  const titles=[null,t('Operations','التشغيل'),t('Finance','المالية'),t('Workforce','الموظفون'),t('Customers','العملاء'),t('Management','الإدارة'),t('Specialists','المختصون')];
   const a = data.instances.find((x) => x.kind === selected);
   const connected=data.passes.find(p=>p.id===a?.passId)?.connection;
   const lang = t(0, 1),
@@ -561,6 +570,17 @@ function Owner({ data, t, label, send, slug, view, setView }) {
   return (
     <>
       <Stats metrics={total} t={t} />
+      <section className={s.surface}>
+        <h2>{t('Attention on this page','يحتاج متابعة في هذه الصفحة')}</h2>
+        <div className={s.fields}>{departments.map(v=>{
+          const team=data.instances.filter(i=>i.version===v);
+          const reviews=data.jobs.filter(j=>team.some(i=>i.id===j.principal)&&needs(j));
+          return <div key={v}><b>{titles[v]} · {reviews.length}</b><p>{team.filter(i=>i.allowed).length} / {data.definitions.filter(d=>d.version===v).length} {t('authorized','مصرح')}</p></div>
+        })}</div>
+        <label>{t('Find agent or report by service','البحث عن وكيل أو تقرير حسب الخدمة')}<input type="search" value={search} onChange={e=>changeSearch(e.target.value)}/></label>
+        <label><input type="checkbox" checked={attention} onChange={e=>setAttention(e.target.checked)}/>{t('Only exceptions and reviews','الاستثناءات والمراجعات فقط')}</label>
+        {' '}<a href="#evidence">{t('View evidence','عرض الأدلة')} · {jobs.length}</a>
+      </section>
       <AccessLedger rows={data.passes} instances={data.instances} bind={send}/>
       <p>
         {t('Monthly tasks', 'مهام الشهر')} {total.used} / {quota ?? '—'} ·{' '}
@@ -572,6 +592,7 @@ function Owner({ data, t, label, send, slug, view, setView }) {
       <div className={s.layout}>
         <div className={s.rail}>
           {data.definitions
+            .filter(d=>match(d.kind))
             .slice()
             .sort((x, y) => x.version - y.version)
             .map((d, index, list) => {
@@ -651,8 +672,9 @@ function Owner({ data, t, label, send, slug, view, setView }) {
           {view === 'open' ? t('All tasks', 'كل المهام') : t('Pending approvals', 'الموافقات المعلقة')}
         </button>
       </div>
-      {!data.jobs.length && <p>{t('No tasks in this view.', 'لا توجد مهام في هذا العرض.')}</p>}
-      {data.jobs.map((j) => (
+      <div id="evidence"/>
+      {!jobs.length && <p>{t('No tasks in this view.', 'لا توجد مهام في هذا العرض.')}</p>}
+      {jobs.map((j) => (
         <article className={s.surface} key={j.id}>
           <div className={s.row}>
             <h3>
@@ -671,6 +693,7 @@ function Owner({ data, t, label, send, slug, view, setView }) {
               'Evidence unavailable after access or policy changes.',
               'الأدلة غير متاحة بعد تغير السياسة أو الصلاحيات.'
             )}
+          {!!needs(j)&&<p>{t('Findings','ملاحظات')} {j.output?.issues??'—'} · {t('Pending reviews','مراجعات معلقة')} {pending(j)} · {({2:t('Finance reviewer','مراجع مالي'),3:t('Workforce reviewer','مراجع الموظفين'),4:t('Guest services','خدمة الضيوف'),6:t('Assigned specialist or owner','المختص المكلف أو المالك')})[data.instances.find(i=>i.id===j.principal)?.version]||t('Owner','المالك')}</p>}
           {j.output?.source==='SPECIALIST'?<SpecialReport {...{j,data,t,label,send}}/>:j.output?.source==='CONNECTED'?<ConnectedReport facts={j.output.facts} t={t}/>:j.output && <Report r={j.output} {...{ t, label, slug }} />}
           {data.actions
             .filter((x) => x.taskId === j.id&&x.type!=='SPECIAL')
@@ -684,6 +707,8 @@ function Owner({ data, t, label, send, slug, view, setView }) {
 }
 
 function Platform({ data, t, label, send }) {
+  const [filter,change]=useState('');
+  const tenants=data.tenants.filter(r=>[r.name,r.slug].join(' ').toLowerCase().includes(filter.trim().toLowerCase()));
   const g = data.controls.find((x) => x.scope === '*');
   return (
     <>
@@ -697,7 +722,9 @@ function Platform({ data, t, label, send }) {
           'وصول للتقييم فقط. يلزم تفعيل المالك بعد تغيير الترخيص. تغيير الحدود أو الإيقاف يلغي المهام المنتظرة.'
         )}
       </p>
-      {data.tenants.map((r) => {
+      <label>{t('Search restaurants on this page','بحث في مطاعم الصفحة')}<input type="search" value={filter} onChange={e=>change(e.target.value)}/></label>
+      {!tenants.length&&<p>{t('No matching restaurants.','لا توجد مطاعم مطابقة.')}</p>}
+      {tenants.map((r) => {
         const c = data.controls.find((x) => x.scope === r.id);
         const agents = data.instances.filter((x) => x.restaurantId === r.id);
         const used = data.metrics
@@ -905,6 +932,7 @@ export default function AgentCenter({ slug }) {
         {data?.controls.some((c) => c.paused) && slug && t(' Service paused', ' الخدمة متوقفة')}
       </div>
       <fieldset disabled={busy}>
+        {data?.governance&&<a href="#privacy">{t('Privacy','الخصوصية')} · {data.governance.open.length} </a>}
         {data?.integrations&&<a href="#integrations">{t('Integration Center','مركز التكامل')}</a>}
         {data &&
           (slug ? (
@@ -919,6 +947,7 @@ export default function AgentCenter({ slug }) {
             <Platform {...{ data, t, label, send }} />
           ))}
         {slug&&data&&!data.standalone&&<SpecialRegister slug={slug}/>}
+        {data?.governance&&<PrivacyControls data={data.governance} platform={!slug} {...{t,send}}/>}
         {data && <IntegrationCenter {...{data,send,t,label}}/>}
         {data && (
           <div className={s.row}>

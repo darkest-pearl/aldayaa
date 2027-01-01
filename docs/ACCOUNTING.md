@@ -95,3 +95,7 @@ Use SUPPLIER_CREDIT with the original invoice journal ID, separate reference, gr
 ## Assisted preparation
 
 See [financial agent proposals](FINANCE_AGENTS.md) for source scope, reviewer roles, exact amounts and evidence requirements. The agent review queue uses GET finance with view AGENTS and POST finance with action AGENT_REVIEW. A resulting DRAFT or pending bank match needs ordinary independent review. Treat stale dispositions as reasons to refresh authoritative evidence.
+
+## Batch 97
+
+See [customer documents and planning](COMPLETION.md) for the account mapping, approval sequence, reversal and statement rules. Keep current commitments, estimates and posted results distinct.

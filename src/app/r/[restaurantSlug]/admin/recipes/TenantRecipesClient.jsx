@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { useEffect, useMemo, useState } from 'react';
 import { getInventoryUnitOptions, normalizeInventoryUnit } from '../../../../../lib/inventory';
 import {
@@ -95,7 +96,7 @@ export default function TenantRecipesClient({ restaurantSlug, staffRole, readOnl
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 

@@ -1,0 +1,7 @@
+.sheet { padding: 1rem 0; }
+.printable { display: none; }
+@media print {
+  :global(body):has(> .printable) > :not(.printable) { display: none !important; }
+  .printable { display: block; color: #103d36; overflow-wrap: anywhere; }
+  .printable article { break-inside: avoid; }
+}

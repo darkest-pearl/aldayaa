@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ORDER_CONTEXTS,
@@ -99,10 +100,18 @@ export default function TenantOrdersClient({ restaurantSlug, staffRole, readOnly
     }
   }
 
-  useEffect(() => {
+  const [loadedScope, setLoadedScope] = useState(scope);
+  if (loadedScope !== scope) {
+    setLoadedScope(scope);
     setOrders([]);
     setNext(null);
-    load();
+  }
+  useEffect(() => {
+    const cancel = initialLoad(load);
+    return () => {
+      cancel();
+      requestId.current++;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope]);
 

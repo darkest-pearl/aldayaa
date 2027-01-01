@@ -99,6 +99,7 @@ export function Mandate({ t, a, data }) {
   );
 }
 const arNames = {
+  issued:'الفواتير الصادرة',overdueInvoices:'فواتير متأخرة',missingCustomerJournals:'قيود عملاء مفقودة',arControl:'رصيد الدفتر',arOpen:'الرصيد المستحق',liability:'الالتزامات',unapplied:'غير مخصص',differences:'الفروقات',disputes:'اعتراضات',appliedCredits:'إشعارات دائنة',openReceipts:'مقبوضات مفتوحة',budgets:'ميزانيات',adverseBudgets:'فروق غير مواتية',committed:'الالتزامات الحالية',unpriced:'غير مسعر',openLines:'بنود مفتوحة',
   quantityMicros: 'الكمية بأجزاء المليون',
   unit: 'الوحدة',
   costMinor: 'التكلفة بأصغر وحدة نقدية',
@@ -198,7 +199,7 @@ function Values({ obj, t }) {
   return (
     <dl className={s.evidence}>
       {Object.entries(obj)
-        .filter(([k]) => !['action', 'lines', 'reason', 'allocationEvidence'].includes(k))
+        .filter(([k]) => !['action', 'lines', 'reason', 'allocationEvidence','budgetTag'].includes(k))
         .map(([k, v]) => (
           <div key={k}>
             <dt>

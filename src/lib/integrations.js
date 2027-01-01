@@ -58,6 +58,7 @@ export async function integrationMonitor(tx, ids) {
 }
 const feedId = { id, revision: z.int().positive() };
 const command = z.discriminatedUnion('op', [
+ z.strictObject({op:z.literal('SCHEDULE'),...feedId,enabled:z.boolean(),minutes:z.int().min(5).max(10080),size:z.int().min(1).max(256),version:z.int().nonnegative()}),
   z.strictObject({
     op: z.literal('INSTALL'),
     provider,
@@ -236,7 +237,7 @@ export async function integrate(tx, staff, raw, modules) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'feed:' + r},0))`;
   if (
     !modules.has('WEBSITE') &&
-    !['CANCEL_SYNC'].includes(b.op) &&
+    !['CANCEL_SYNC'].includes(b.op) && !(b.op==='SCHEDULE'&&!b.enabled) &&
     !(b.op === 'ACCESS' && b.state !== 'AUTHORIZED')
   ) {
     const [row] =
@@ -258,7 +259,22 @@ export async function integrate(tx, staff, raw, modules) {
     return feed;
   }
   const f = await tx.dataFeed.findFirstOrThrow({ where: { id: b.id, restaurantId: r, revision: b.revision } });
+  const clock=await tx.feedSchedule.findUnique({where:{feedId:f.id}});
+  if(b.op==='SCHEDULE'){
+    ensure(f.state==='AUTHORIZED'&&b.version===(clock?.revision||0));
+    if(clock?.job)await tx.syncBatch.updateMany({where:{id:clock.job,feedId:f.id,state:{in:active}},data:{state:'CANCELLED'}});
+    const cap=b.enabled?await limits(tx,f):null;
+    const [row]=await tx.$queryRaw`SELECT feed_fence() fence, EXISTS(SELECT FROM "ServicePass" p JOIN "ServiceOffer" o ON o.id=p."offerId" WHERE p."restaurantId"=${r}
+      AND o.data#>>'{connection,domain}'=${f.domain} AND o.data#>'{connection,providers}' ? ${f.provider} AND market_live(p.id)) permitted`;
+    if(b.enabled)ensure(row.permitted&&cap.max>=b.size&&cap.daily>0);
+    const data={actor:staff.id,session:staff.sessionVersion,epoch:cap?cap.epoch+':'+row.fence:'off',minutes:b.minutes,size:b.size,revision:b.version+1,
+      enabled:b.enabled,due:new Date(),ticket:null,expires:null,job:null,attempts:0,status:b.enabled?'READY':'OFF'};
+    await tx.feedSchedule.upsert({where:{feedId:f.id},create:{feedId:f.id,restaurantId:r,...data},update:data});
+    return record(data.status,f.id);
+  }
+  if(clock?.job&&b.job===clock.job)throw blocked();
   if (b.op === 'ACCESS') {
+    if(clock)await tx.feedSchedule.update({where:{feedId:f.id},data:{enabled:false,revision:{increment:1},ticket:null,expires:null,job:null,status:'OFF'}});
     ensure(transitions[b.state].includes(f.state));
     if (b.state === 'AUTHORIZED')
       ensure(!(await tx.dataFeed.count({ where: { restaurantId: r, domain: f.domain, state: 'AUTHORIZED' } })));
@@ -312,6 +328,7 @@ export async function center(tx, r, modules) {
  FROM "DataFeed" f JOIN "RestaurantSettings" s USING("restaurantId") JOIN "RestaurantProfile" p USING("restaurantId")
  LEFT JOIN "SyncBatch" j ON j.id=f.current WHERE f.id=${f.id} AND f."restaurantId"=${r}`;
     Object.assign(f, status);
+    f.schedule=await tx.feedSchedule.findUnique({where:{feedId:f.id},select:{enabled:true,revision:true,size:true,due:true,minutes:true,status:true,attempts:true,failures:true,job:true}});
     f.jobs = await tx.syncBatch.findMany({
       where: { feedId: f.id, restaurantId: r },
       orderBy: { sequence: 'desc' },

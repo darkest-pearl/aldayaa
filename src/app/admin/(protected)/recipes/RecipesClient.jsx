@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../lib/initial-load.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminCard from '../../components/AdminCard.jsx';
 import AdminForm from '../../components/AdminForm.jsx';
@@ -96,7 +97,7 @@ export default function RecipesClient() {
   }, []);
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
   }, [load]);
 
   const mappingCoverage = useMemo(() => getRecipeMappingCoverage(menuItems), [menuItems]);

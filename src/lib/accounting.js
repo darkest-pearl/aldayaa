@@ -1,3 +1,4 @@
+import {fiscal} from './fiscal';
 import { z } from 'zod';
 import { databaseTime } from './database-time';
 import { blocked, financialAccess } from './module-policy';
@@ -73,6 +74,7 @@ const actions = {
     day: date,
     reference: evidence,
     description: evidence,
+    department:id.optional(),
     amount: id.optional(),
     net: id.optional(),
     fee: id.optional(),
@@ -342,6 +344,7 @@ export async function accounting(tx, staff, raw, write) {
     payRole: (k) => pay && (staff.role === 'OWNER' || staff.permissions.includes(k)),
     tax: has('TAX_ADMIN'),
   };
+  if(write?raw.action==='CUSTOMER':raw.view==='CUSTOMERS')return fiscal(c,raw,write,draft);
   if (!write) {
     const q = query.parse(raw);
     return board(c, q);

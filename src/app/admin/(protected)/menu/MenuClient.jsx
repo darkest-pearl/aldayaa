@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../lib/initial-load.js';
 import { precision } from '../../../../lib/money';
 import { menuPriceLabel } from '../../../../lib/menu-price';
 import { useEffect, useMemo, useState } from 'react';
@@ -78,7 +79,7 @@ export default function MenuClient() {
   };
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
   }, []);
 
   const handleCategorySubmit = async (e) => {

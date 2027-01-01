@@ -1,6 +1,6 @@
 # Product completion roadmap
 
-Batch 88 builds on integrated Batch 87 at 6e16e1e4. The earlier 76 through 82 integration was dff90e4d. Main is the integration baseline. Production is the separately authorized release branch. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
+Batch 97 extends the Batch 96 baseline ca8d9e95. See the [current completion register](COMPLETION.md) for evidence, local measurements, professional gates and the [36-service evaluation plan](BATCH_98_EVALUATION.md). The earlier 76 through 82 integration was dff90e4d. Main is the integration baseline. Production is the separately authorized release branch. See [development and release separation](DEVELOPMENT.md). All releases remain gated. [Routes](ROUTE_INVENTORY.md) lists every entry point. [Release gates](RELEASE_ACCEPTANCE_CRITERIA.md) define what still needs proof.
 
 ## Commercial assessment
 
@@ -36,6 +36,9 @@ Implemented means an end-to-end code path with identified behavior, limited to t
 | Reports and audit | Partially implemented | Period summaries and restricted audit/event lists. Coverage gaps, retention, tamper resistance, alerting and exports remain. |
 | Provider integration and refunds | Contract-tested | Signed commercial events, capture, approved refunds and reconciliation tested against a local contract. Merchant verification and payouts remain open. |
 | SaaS purchase, renewal, proration and cancellation | Partially implemented | Sandbox recurring collection, scheduled revisions, service invoices, cancellation and recovery. Legal policies and merchant acceptance remain open. |
+| Customer receivables and planning | Locally verified | [Controlled invoicing, credits, allocations and budget amendments](COMPLETION.md). Independent professional acceptance pending. |
+| Digital workforce | Synthetic evaluation | 36 native definitions, eight external reviews and one hybrid comparison. No qualified commercial agents. |
+| Privacy administration | Synthetic evaluation | Versioned boundaries, holds, request routing and isolated closed-applicant tests. Production policy and erasure pending. |
 | Communications | Partially implemented | Tenant simulation and consent checks. Real operational delivery is disabled. |
 | Cash reconciliation | Locally verified | Cash and terminal collections, shift count, independent correction, approval and immutable snapshots. Post-close discrepancies are evidence only. |
 | Workforce | Locally verified | [Employee records, schedules, time, leave and payroll](WORKFORCE.md). Local MFA, browser and restore tests. Employment policy and external review outstanding. |
