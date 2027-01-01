@@ -1,4 +1,5 @@
 'use client';
+import Marketplace from '../../components/Marketplace';
 import {Copy,useLanguage} from '../../components/Language';
 import {translate,localDate} from '../../lib/locale';
 
@@ -59,6 +60,7 @@ export default function Customer() {
         return;
       }
       const result = await send(body);
+      if(body.action==='shortlist')return notice(lang==='ar'?'تم تسجيل طلب العرض':'Custom quotation requested.');
       if (['checkout', 'consent'].includes(body.action)) {
         if(result.localPending)return notice('Local simulation ready. Run settle in the acceptance console, then refresh.');
         if (result.url) {
@@ -81,6 +83,7 @@ export default function Customer() {
       }
       set(await send());
     } catch {
+      if(body.action==='shortlist')return notice(lang==='ar'?'حدث القائمة ثم أعد المحاولة':'Refresh the catalog and try again.');
       if (body.subscriptionId)
         return notice('Subscription change unavailable. Refresh verified status or contact billing support.');
       if (['checkout', 'refresh'].includes(body.action))
@@ -179,6 +182,10 @@ export default function Customer() {
             <p className="text-sm print:hidden">
               <Copy>Application for</Copy> {data.application.business} &middot; {data.application.email}
             </p>
+            <details className="print:hidden">
+              <summary className="cursor-pointer py-3 font-semibold">{lang==='ar'?'سوق الوكلاء والاشتراكات':'Agent marketplace & subscriptions'}</summary>
+              <Marketplace marketplace={data.marketplace} passes={billing?.passes} act={act} busy={busy}/>
+            </details>
             <QuoteSheet quote={data} />
             {data.state === 'ISSUED' && (
               <form

@@ -1,4 +1,5 @@
 'use client';
+import {OfferChoices} from '../../../components/Marketplace';
 import { useEffect, useState } from 'react';
 const button = 'rounded-lg border border-emerald-800 px-3 py-2 text-sm font-semibold disabled:opacity-50';
 const field = 'rounded-lg border border-stone-300 bg-white p-2';
@@ -242,12 +243,13 @@ function Change({ row: r, data, act, busy }) {
             lines,
             interval: f.get('interval'),
             packageVersionId: f.get('packageVersionId') || null,
-            recurringDiscount: f.get('discount'),
+            recurringDiscount: f.get('discount'),offers:f.getAll('offer'),
             termsPolicyId: f.get('TERMS'),
             taxPolicyId: f.get('TAX'),
           });
         }}
       >
+        <OfferChoices offers={data.offers} pricing={p}/>
         <p>
           Enter tailored recurring prices in {p.currency}. Leave a module blank to exclude it. Setup is never
           repeated. The customer must approve this offer before renewal.

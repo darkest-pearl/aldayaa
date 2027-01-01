@@ -133,3 +133,9 @@ The [General Manager](MANAGEMENT.md) is the 29th evaluation definition. No chang
 | Marketplace listing | Signed definition, publisher verification, permission diff, localization, upgrade and rollback approval, tax, support, cancellation and refund terms |
 
 These are dependencies for commercial review only. No price or contract is implied.
+
+## Batch 94 commercial architecture
+
+Use the [service marketplace, role matrix and pricing configuration](SERVICE_MARKET.md). The commercial service catalog links to the 29 definitions independently of the 21 software keys. Publication permits local synthetic qualification only. Codes stay stable across versions. Only one edition per code, currency and interval can be published at once. Start a different interval from the most recent revision and configure all terms explicitly. Package composition is pinned at publication and checked again during selection.
+
+The protected customer portal supplies first-party discovery and requests. Platform package management supplies review, publication and grant controls. The quotation editor and billing proposal form select exact published editions. Use the existing billing views for outstanding collection, renewal, cancellation and dispute review. Software quotations and existing agreements keep their original structure when no service lines are present.

@@ -18,7 +18,7 @@ export async function billingTests(
   const refunds = async () => rows('SELECT * FROM "RefundRecord"');
   const emit = async (...args) => assert.equal((await f.emit(...args)).status, 204);
   let n = 0;
-  async function setup(trial = false) {
+  async function setup(trial = false,offers=[]) {
     const slug = 'test-billing-' + ++n;
     const email = slug + '@example.invalid';
     const ip = '192.0.2.' + (230 + n);
@@ -27,12 +27,14 @@ export async function billingTests(
     const { scope, perform, read } = flow;
     scope.revisionId = (
       await perform('draft', {
+        offers,
         currency: 'AED',
-        interval: trial ? 'ANNUAL' : 'MONTHLY',
+        interval: trial && !offers.length ? 'ANNUAL' : 'MONTHLY',
         packageVersionId: null,
         lines: [
           { key: 'WEBSITE', setup: '10.00', recurring: '5.00' },
           { key: 'MENU', setup: '1.00', recurring: '2.00' },
+          ...(!trial && offers.length ? [{key:'RESERVATIONS',setup:'0',recurring:'0'}]:[]),
         ],
         setupDiscount: '1',
         recurringDiscount: '2',
@@ -444,10 +446,10 @@ export async function billingTests(
     await emit(setup.id, { type: 'checkout.session.completed' });
     return setup;
   };
-  const propose = async (interval, keys) => {
+  const propose = async (interval, keys, offers=[]) => {
     const s = await current();
     await financeAction({
-      action: 'propose',
+      action: 'propose',offers,
       id: s.id,
       base: s.current.id,
       interval,
@@ -719,4 +721,9 @@ export async function billingTests(
       }
     );
   }
+
+  await t.test('commercial service purchase, isolated worker, period limits and downgrade', async()=>{
+    const {marketJourney}=await import('./market-journey.js');
+    await marketJourney({cookie,finance,db,request,login,data,setup,emit,f,consent,change,current,propose,tick,use:x=>{account=x}});
+  });
 }

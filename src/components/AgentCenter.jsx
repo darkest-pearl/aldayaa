@@ -1,4 +1,5 @@
 'use client';
+import {AccessLedger} from './Marketplace';
 import Management, { Control } from './Management';
 import GuideLibrary from './GuideLibrary';
 import { useLanguage } from './Language';
@@ -7,65 +8,18 @@ import { currencies, displayMinor } from '../lib/money';
 import s from './AgentCenter.module.css';
 
 import {
-  guestRoles,
   guestWords,
   GuestReport,
   GuestDecision,
   GuestMandate,
   Facts as GuestFacts,
 } from './AgentGuest';
-import { peopleRoles, peopleWords, PeopleMandate, PeopleReport, PeopleDecision, terms } from './AgentPeople';
-import { Mandate, FinanceReport, FinanceQueue, financeRoles, financeWords } from './AgentFinance';
+import { peopleWords, PeopleMandate, PeopleReport, PeopleDecision, terms } from './AgentPeople';
+import { Mandate, FinanceReport, FinanceQueue, financeWords } from './AgentFinance';
 export function Department({ slug }) {
   return <FinanceQueue slug={slug} Decision={Decision} />;
 }
-const roles = {
-  GENERAL_MANAGER: [
-    'General Manager',
-    'المدير العام',
-    'Coordinate read-only departmental reviews and resolve conflicting evidence.',
-    'نسق مراجعات الأقسام للقراءة فقط وراجع تعارض الأدلة.',
-    'agents',
-  ],
-  ...guestRoles,
-  ...peopleRoles,
-  ...financeRoles,
-  EXECUTIVE: [
-    'Executive briefing',
-    'الموجز التنفيذي',
-    'Compare the last 24 hours of authorized reports and open decisions.',
-    'مقارنة تقارير آخر ٢٤ ساعة والقرارات المعلقة حسب الصلاحيات.',
-    '',
-  ],
-  INVENTORY: [
-    'Inventory manager',
-    'مدير المخزون',
-    'Review balances, consumption, waste and physical count exceptions.',
-    'مراجعة الأرصدة والاستهلاك والهدر وفروقات الجرد.',
-    'inventory',
-  ],
-  PROCUREMENT: [
-    'Procurement',
-    'المشتريات',
-    'Compare approved terms and prepare replenishment drafts.',
-    'مقارنة العروض المعتمدة وإعداد مسودات طلبات الشراء.',
-    'purchase-requests',
-  ],
-  OPERATIONS: [
-    'Service operations',
-    'إدارة التشغيل',
-    'Track delayed orders, kitchen activity and pending reservations.',
-    'متابعة تأخير الطلبات ونشاط المطبخ والحجوزات المعلقة.',
-    'service',
-  ],
-  WORKFORCE: [
-    'Workforce planning',
-    'تخطيط القوى العاملة',
-    'Check published coverage at peak time for the next seven days.',
-    'مراجعة التغطية المنشورة وقت الذروة للأيام السبعة المقبلة.',
-    'workforce',
-  ],
-};
+import { roles } from './ServiceNames';
 const words = {
   5: ['Coordinate', 'تنسيق'],
   ...guestWords,
@@ -604,6 +558,7 @@ function Owner({ data, t, label, send, slug, view, setView }) {
   return (
     <>
       <Stats metrics={total} t={t} />
+      <AccessLedger rows={data.passes} instances={data.instances} bind={send}/>
       <p>
         {t('Monthly tasks', 'مهام الشهر')} {total.used} / {quota ?? '—'} ·{' '}
         {t(
@@ -790,6 +745,7 @@ function Platform({ data, t, label, send }) {
                     {d.department} · {d.capabilities.join(' / ')} · {t('Policy', 'السياسة')} {a?.revision ?? '—'}
                   </p>
                   <p>{d.requires.join(' + ')}</p>
+                  {a?.passId && <p>{t('Dated entitlement. Restrict access in Packages before clearing this binding.', 'استحقاق مؤقت. قيد الوصول في الباقات قبل إزالة الربط.')}</p>}
                   <form
                     className={s.fields}
                     key={a?.revision}
@@ -808,7 +764,7 @@ function Platform({ data, t, label, send }) {
                     }}
                   >
                     <label>
-                      <input type="checkbox" name="licensed" defaultChecked={a?.licensed} />{' '}
+                      <input type="checkbox" name="licensed" disabled={!!a?.passId} defaultChecked={!a?.passId && a?.licensed} />{' '}
                       {t('Evaluation access', 'وصول للتقييم')}
                     </label>
                     <label>
@@ -830,7 +786,7 @@ function Platform({ data, t, label, send }) {
                     ) : (
                       <Authority {...{ label, t }} value={a?.ceiling || 1} />
                     )}
-                    <button>{t('Save access', 'حفظ الوصول')}</button>
+                    <button>{a?.passId ? t('Clear inactive binding','إزالة الربط غير النشط') : t('Save access', 'حفظ الوصول')}</button>
                   </form>
                   <Usage t={t} m={data.metrics.find((x) => x.principal === a?.id)} />
                   {data.failures

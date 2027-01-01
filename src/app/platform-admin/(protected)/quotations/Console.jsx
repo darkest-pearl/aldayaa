@@ -1,5 +1,6 @@
 'use client';
 
+import {OfferChoices} from '../../../../components/Marketplace';
 import { useEffect, useState } from 'react';
 import { QuoteSheet, QuotePrices } from '../../../../components/Quotation';
 import { can } from '../../../../lib/permissions';
@@ -45,7 +46,7 @@ function Editor({ data, run, busy }) {
     }));
     const draft = { action: 'preview', currency, interval, packageVersionId: product?.id || null,
       termsPolicyId:form.TERMS,taxPolicyId:form.TAX,
-      setupDiscount: form.setupDiscount, recurringDiscount: form.recurringDiscount, lines,
+      offers:new FormData(e.currentTarget).getAll('offer'),setupDiscount: form.setupDiscount, recurringDiscount: form.recurringDiscount, lines,
       expiresAt: new Date(form.expiry).toISOString() };
     const result = await run(draft);
     if (result) show({ draft, pricing: result.pricing });
@@ -100,6 +101,7 @@ function Editor({ data, run, busy }) {
       {data.policies.filter(p=>p.kind==='TERMS' && p.data.currency===currency).map(p=><details key={p.id}>
         <summary>{p.data.name} v{p.number}</summary><p className="whitespace-pre-wrap">{p.data.text}</p></details>)}
       <p className="text-xs">Use only reviewed terms and tax instructions. No tax or legal policy is supplied.</p>
+      <OfferChoices offers={data.offers} pricing={price}/>
       <button className={secondary}>Preview totals</button>
       {preview && <><QuotePrices pricing={preview.pricing}/>
         <button className={primary} type="button" onClick={() => run({ ...preview.draft, action: 'draft' },
@@ -224,6 +226,7 @@ export default function Console({ leadId }) {
         <section className={panel}><h2 className={heading}>Application history</h2>
           {data.history.map(e => <details className="border-t pt-2 text-sm" key={e.id}>
             <summary>{date(e.createdAt)} &middot; {e.action} {e.detail.number || ''}</summary>
+            {e.action==='SERVICE_REQUEST'&&<p>{e.detail.items.map(id=>data.offers.find(o=>o.id===id)?.data.en||id).join(' / ')}</p>}
             Actor {e.actorId}{e.detail.revisionId && <p>Revision {e.detail.revisionId}</p>}
             {e.detail.replacement && <p>Replaced by {e.detail.replacement}</p>}
           </details>)}

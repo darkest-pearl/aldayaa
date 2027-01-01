@@ -1,5 +1,6 @@
 'use client';
 
+import MarketAdmin from '../../../../components/MarketAdmin';
 import { useEffect, useState } from 'react';
 import { currencies } from '../../../../lib/money';
 
@@ -152,6 +153,7 @@ export default function CommercialConsole() {
         }}><option disabled value="">Choose a restaurant</option>{data.restaurants.map(r =>
           <option key={r.id} value={r.id}>{r.name} / {r.slug} ({r.status})</option>)}</select>
       </section>}
+      <MarketAdmin key={tenant?.id||"offers"} modules={data.modules} tenant={access?tenant:null}/>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         {!access ? <section className={panel}>
           <div className="flex items-center justify-between gap-2"><h2 className={title}>Package library</h2>

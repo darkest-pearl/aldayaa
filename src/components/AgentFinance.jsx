@@ -3,64 +3,7 @@ import { useState } from 'react';
 import { currencies } from '../lib/money';
 import { useLanguage } from './Language';
 import s from './AgentCenter.module.css';
-export const financeRoles = {
-  BOOKKEEPING: [
-    'Bookkeeping',
-    'مسك الدفاتر',
-    'Check captured events and prepare balanced sales and cash entries.',
-    'مراجعة الأحداث وإعداد قيود المبيعات والنقد المتوازنة.',
-    'finance',
-  ],
-  CONTROLLER: [
-    'Financial controller',
-    'الرقابة المالية',
-    'Compare posted results, operating margins and the expense target.',
-    'مقارنة النتائج المرحلة وهوامش التشغيل والمصروفات المستهدفة.',
-    'finance',
-  ],
-  PAYABLES: [
-    'Accounts payable',
-    'الذمم الدائنة',
-    'Check receipts, invoices, credits and recorded obligations. No transfers.',
-    'مطابقة الاستلام والفواتير والإشعارات والالتزامات دون تحويلات.',
-    'finance',
-  ],
-  RECEIVABLES: [
-    'Accounts receivable',
-    'الذمم المدينة',
-    'Review recognized sales, collections and missing documents. No credit terms inferred.',
-    'مراجعة المبيعات والتحصيل والمستندات دون افتراض آجال ائتمانية.',
-    'finance',
-  ],
-  RECONCILIATION: [
-    'Reconciliation',
-    'المطابقة',
-    'Check statement links, drawers and terminal gaps. Only exact references can prepare a match.',
-    'مراجعة الكشف والصندوق وفروقات الجهاز. يلزم مرجع مطابق لإعداد المطابقة.',
-    'finance',
-  ],
-  TAX_ASSISTANT: [
-    'Tax assistant',
-    'مساعد الضرائب',
-    'Check approved policies, tax snapshots and documents for professional review.',
-    'مراجعة السياسات المعتمدة والضرائب والمستندات للمختص.',
-    'finance',
-  ],
-  PAYROLL_FINANCE: [
-    'Payroll finance',
-    'مالية الرواتب',
-    'Review payroll posting and settlement in aggregate. Groups below three are withheld.',
-    'مراجعة ترحيل الرواتب والتسوية إجمالاً مع حجب المجموعات دون ثلاثة.',
-    'finance',
-  ],
-  INTERNAL_AUDIT: [
-    'Internal audit',
-    'المراجعة الداخلية',
-    'Review unusual patterns and control exceptions. Patterns require investigation.',
-    'مراجعة الأنماط غير المعتادة واستثناءات الضبط. الأنماط تحتاج إلى تحقق.',
-    'finance',
-  ],
-};
+import { financeRoles } from './ServiceNames';
 export const financeWords = {
   JOURNAL: ['Prepare journal draft', 'إعداد مسودة قيد'],
   BOOK_CHECK: ['Check source', 'فحص المصدر'],

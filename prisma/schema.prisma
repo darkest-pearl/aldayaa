@@ -1798,6 +1798,7 @@ model AssistantSetting {
 }
 
 model AssistantUsage {
+ passId String?
   id String @id @default(cuid())
   restaurantId String
   month String
@@ -1844,6 +1845,7 @@ model AgentControl {
 }
 
 model AgentInstance {
+ passId String?
  id String @id @default(dbgenerated("gen_random_uuid()::text"))
  restaurantId String
  kind String
@@ -1873,6 +1875,7 @@ model AgentAudit {
 }
 
 model AgentTask {
+ passId String?
  id String @id @default(dbgenerated("gen_random_uuid()::text"))
  restaurantId String
  principal String
@@ -2045,4 +2048,43 @@ model ManagerStep {
   capability String
   remaining Int
   @@unique([restaurantId,root,kind])
+}
+
+model ServiceOffer {
+ id String @id @default(cuid())
+ code String
+ number Int
+ family String
+ kind String?
+ version Int?
+ state String
+ data Json
+ actor String
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@unique([code,number])
+ @@index([state,createdAt])
+}
+model ServicePass {
+ id String @id @default(cuid())
+ restaurantId String
+ kind String
+ version Int
+ offerId String
+ bundleId String
+ pool String
+ source String
+ startsAt DateTime @db.Timestamptz(3)
+ endsAt DateTime @db.Timestamptz(3)
+ state String @default("ACTIVE")
+ subscriptionId String?
+ revisionId String?
+ periodId String?
+ marker String?
+ actor String
+ evidence String
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@unique([restaurantId,id])
+ @@unique([periodId,kind])
+ @@index([restaurantId,kind,endsAt])
+ @@index([pool])
 }

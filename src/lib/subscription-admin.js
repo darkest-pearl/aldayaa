@@ -5,6 +5,7 @@ import { scope } from './payment-boundary';
 import { displayMinor, minor } from './money';
 import { estimate, publishedCatalog } from './commercial';
 import { availablePolicies, resolvePolicies } from './platform-versions';
+import { selections, offerLines,publicOffers } from './service-market';
 import { quotePricing } from './quote-pricing';
 import { trialSnapshot } from './paid-service';
 import { supported } from './payment-adapter';
@@ -24,6 +25,7 @@ export const commands = [
     termsPolicyId: id,
     taxPolicyId: id,
     recurringDiscount: id,
+    offers:selections,
     lines: z
       .array(z.strictObject({ key: id, recurring: id }))
       .min(1)
@@ -83,9 +85,10 @@ export async function modify(tx, c, b, actor, now) {
     if (!s.enabled || s.currentId !== b.base || s.scheduledId || s.through <= now) throw blocked();
     const currency = s.checkout.currency;
     const policies = await resolvePolicies(tx, { ...b, currency });
+    const market=await offerLines(tx,b.offers,currency,b.interval,b.lines,true);
     const pricing = quotePricing(
       { ...b, ...policies, currency, setupDiscount: '0', lines: b.lines.map((l) => ({ ...l, setup: '0' })) },
-      graph(await tx.commercialModule.findMany())
+      graph(await tx.commercialModule.findMany()),market
     );
     if (!supported(currency, minor(pricing.recurring.total, currency))) throw blocked();
     const version =
@@ -191,6 +194,7 @@ export async function reports(db, c, view, paging, q) {
           (r) => r.currency + ' ' + displayMinor(r._sum.captured, r.currency) + ' gross renewal captures'
         ),
       ],
+      offers:await publicOffers(db),
       policies: policies.policies,
       modules: catalog.modules.map(({ key, label }) => ({ key, label })),
       packages: catalog.packages,

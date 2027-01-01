@@ -2,7 +2,7 @@ import { minor, bounded, displayMinor } from './money.js';
 import { validateSet, invalid } from './module-policy.js';
 
 // Exact fixed discounts by charge period. Tax rounds half up once per period.
-export function quotePricing(input, catalog) {
+export function quotePricing(input, catalog, market = []) {
   const { lines, currency, interval, basisPoints, taxLabel } = input;
   validateSet(catalog, lines.map(line => line.key));
   if (!Number.isInteger(basisPoints) || basisPoints < 0 || basisPoints > 10000) invalid('Invalid tax rate');
@@ -12,7 +12,7 @@ export function quotePricing(input, catalog) {
     setup: display(minor(line.setup, currency)), recurring: display(minor(line.recurring, currency)),
   }));
   function period(field, discount) {
-    const subtotal = bounded(items.reduce((sum, item) => sum + minor(item[field], currency), 0n));
+    const subtotal = bounded([...items,...market].reduce((sum, item) => sum + minor(item[field], currency), 0n));
     const deduction = minor(discount, currency);
     if (deduction > subtotal) invalid('Discount exceeds subtotal');
     const net = subtotal - deduction;
@@ -21,6 +21,6 @@ export function quotePricing(input, catalog) {
   }
   const setup = period('setup', input.setupDiscount);
   const recurring = period('recurring', input.recurringDiscount);
-  return { currency, interval, items, basisPoints, taxLabel, setup, recurring,
+  return { currency, interval, items, ...(market.length ? { market } : {}), basisPoints, taxLabel, setup, recurring,
     firstPeriod: display(minor(setup.total, currency) + minor(recurring.total, currency)) };
 }

@@ -39,3 +39,9 @@ These rules are implementation choices pending owner review. Follow the [policy 
 ## Concurrency review
 
 Decisions, withdrawals, revisions, archival, access revocation and onboarding serialize on the lead. Reads take a shared lock and re-read the current revision, recipient, session and database time. A revocation that wins first prevents acceptance. A committed agreement survives later access revocation. An issued or accepted application cannot be archived. Operator invitation enables recovery on that quotation, revocation disables it and a new draft resets it. Password hashing for owner redemption runs after preliminary lookup, before the write transaction. The transaction rechecks current scope and consumes only an unexpired unused and unrevoked invite after locking. Policy approval, retirement and publication serialize against draft and issue checks.
+
+## Additive service lines
+
+[Batch 94](SERVICE_MARKET.md) accepts only offer IDs beside the separately priced software rows. Reconstruct the offer, package membership, dependencies, permissions, bilingual terms, exact amounts and allowances on the server. Reject repeated services, interval or currency mismatch and unsupported software coverage. Review the preview before saving. Superseded listings require new draft selection before issue or acceptance.
+
+The optional market snapshot in pricing is part of the immutable revision and agreement. The module set comes only from software rows. Preserve accepted versions for checkout and consented renewals, including withdrawn editions. A new price never applies retrospectively. Use suspension for a safety stop. Every change proposal is a complete replacement at the next period boundary. Unselected services are absent from the new agreement. No automatic repricing, credits or purchases are enabled.
