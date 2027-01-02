@@ -20,7 +20,7 @@ async function run(request, write) {
       .parse(new URL(request.url).searchParams.get('page') || 0);
     const data = await prisma.$transaction(
       async (tx) => {
-        if (!write) return monitor(tx, page);
+        if (!write) return monitor(tx, page, actor.id, new URL(request.url).searchParams.get('evaluation') === '1');
         await authorizeAdmin(tx, request, actor.id, 'control');
         return configure(tx, actor.id, raw);
       },

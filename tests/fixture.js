@@ -88,7 +88,7 @@ export async function fixture(t,interactive=false) {
         INSERT INTO "QuoteRevision" (id,"quotationId",number,recipient,business,contact,modules,"termsVersion","termsText",currency,"interval",pricing,"expiresAt","actorId")
         VALUES ('r79','q79',1,'past@example.invalid','History','Fixture',ARRAY['WEBSITE'],'old','Test history','AED','MONTHLY','{}',now()+interval '1 day','fixture')`);
     }
-    if(['20261228000000_workforce_payroll','20261229000000_restaurant_accounts','20261230000000_assistant_and_fiscal','20261231000000_agent_workforce','20270101000000_finance_department','20270102000000_workforce_department','20270103000000_guest_revenue','20270107000000_specialists','20270108000000_completion'].includes(migration)){
+    if(['20261228000000_workforce_payroll','20261229000000_restaurant_accounts','20261230000000_assistant_and_fiscal','20261231000000_agent_workforce','20270101000000_finance_department','20270102000000_workforce_department','20270103000000_guest_revenue','20270107000000_specialists','20270108000000_completion','20270109000000_evaluation'].includes(migration)){
       const accounts=migration.startsWith('20261229')
       if(accounts)await db.query(`INSERT INTO "Order"(id,name,phone,"deliveryType","totalPrice",reference,"restaurantId") VALUES ('legacy86','Historical','0000','PICKUP',3.3333,'OLD86','legacy75')`)
       const before=async()=> (await db.query(`SELECT (SELECT count(*) FROM "ModuleGrant") grants,(SELECT count(*) FROM "PackageVersion") packages,(SELECT count(*) FROM "QuoteRevision") quotes,(SELECT count(*) FROM "Agreement") agreements`)).rows
@@ -149,6 +149,7 @@ export async function fixture(t,interactive=false) {
   await fresh.end();
   }
   await roles(db);
+  if(interactive==='evaluation')return {db};
   if(!interactive)assert.deepEqual((await db.query(`SELECT groups,"sessionVersion" FROM "AdminUser" WHERE id='legacy75'`)).rows,[{groups:[],sessionVersion:0}]);
   assert.equal((await db.query(`SELECT * FROM "ModuleGrant" WHERE "restaurantId"='legacy75'`)).rowCount,0);
   const restore=async()=>{

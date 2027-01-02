@@ -202,3 +202,14 @@ export async function execute(config, input, body, signal) {
   }
   return openAI(body, signal);
 }
+
+export function withinReservation(input, output, reservedInput, reservedOutput) {
+  return (
+    Number.isSafeInteger(input) &&
+    Number.isSafeInteger(output) &&
+    input >= 0 &&
+    output >= 0 &&
+    input <= reservedInput &&
+    output <= reservedOutput
+  );
+}

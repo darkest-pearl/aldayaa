@@ -1,3 +1,4 @@
+import './evaluation-unit.js';
 import './assistant-unit.js';
 import './manager-unit.js';
 import './specialist-unit.js';

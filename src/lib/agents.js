@@ -1,3 +1,4 @@
+import {evaluation,observe} from './evaluation';
 import { serviceLedger,bindService } from './service-market';
 import {govern,stewardView} from './steward';
 import {center, integrate, integrationControl, integrationMonitor} from './integrations';
@@ -89,6 +90,7 @@ const conflict = () => {
 const audit = (tx, scope, actor, operation, revision, snapshot, principal = null) =>
   tx.agentAudit.create({ data: { scope, actor, operation, revision, snapshot, principal }, select: { id: true } });
 export async function configure(tx, actor, body) {
+  if(['OBSERVE','VERIFY_OBSERVATION','REJECT_OBSERVATION'].includes(body?.op))return observe(tx,actor,body);
   if(body?.action==='GOVERN')return govern(tx,'*',actor,body);
   if(body?.op==='INTEGRATIONS')return integrationControl(tx,actor,body);
   if (['GATE', 'STOP'].includes(body?.op)) return gateChange(tx, actor, body);
@@ -278,8 +280,10 @@ async function decide(tx, staff, modules, b, allowed) {
 export async function workforce(tx, staff, body, page, filter) {
   const modules = await lockTenantWrite(tx, staff);
   if (staff.role !== 'OWNER') throw blocked();
+  if(['OBSERVE','VERIFY_OBSERVATION','REJECT_OBSERVATION'].includes(body?.op))return observe(tx,actor,body);
   if(body?.action==='INTEGRATION')return integrate(tx,staff,body,modules);
   if(!modules.has('WEBSITE')&&body&&!['BIND','RUN','PAUSE','CANCEL'].includes(body.op))throw blocked();
+  if(['OBSERVE','VERIFY_OBSERVATION','REJECT_OBSERVATION'].includes(body?.op))return observe(tx,actor,body);
   if(body?.action==='GOVERN')return govern(tx,staff.restaurantId,staff.id,body);
   if(body?.op==='BIND')return bindService(tx,staff,body,modules);
   const r = staff.restaurantId,
@@ -363,7 +367,7 @@ async function metrics(tx, ids) {
  greatest(0,count(*) FILTER(WHERE issues>0)-1)::int recurrences FROM jobs GROUP BY principal) totals LEFT JOIN reviews USING(principal)`;
 }
 const auditFields = { id: true, operation: true, principal: true, revision: true, createdAt: true };
-export async function monitor(tx, page) {
+export async function monitor(tx, page, actor, includeEvaluation) {
   const tenants = await tx.restaurant.findMany({
     orderBy: { id: 'asc' },
     skip: page * 10,
@@ -373,6 +377,7 @@ export async function monitor(tx, page) {
   const ids = tenants.map((t) => t.id);
   return {
     tenants,
+    evaluation: includeEvaluation ? await evaluation(tx,actor) : undefined,
     governance:await stewardView(tx,'*'),
     integrations:await integrationMonitor(tx,ids),
     management: await health(tx, ids),

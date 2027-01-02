@@ -35,6 +35,7 @@ jobs:
         run: |
           echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
           npx playwright install --with-deps chromium
+      - run: npm run evaluate
       - run: npm run test:integration
       - run: node scripts/acceptance.js --check
       - run: npm audit

@@ -1,5 +1,17 @@
 # Batch 98 independent evaluation protocol
 
+## Batch 98 verification status
+
+| Gate | Evidence and outstanding work |
+|---|---|
+| Source | 21 SaaS modules and 36 services retained. No additional roles or live activation |
+| Synthetic | [45 service and mode results](EVALUATION_RESULTS.md) across 810 decisions. [Rubric and limits](EVALUATION_METHOD.md) |
+| Independent review | English, Arabic, professional and model acceptance pending |
+| Infrastructure | Local recovery and worker exercises only. Hosted pool, ingress, supervision and restoration pending |
+| Providers | Synthetic summaries only. No live connector, spend or model qualification |
+| Pilot | [Observation protocol and cost scenarios](PILOT_READINESS.md) proposed. Enrollment and acceptance pending |
+| Commercial | Separate owner authorization required. No price or release approved |
+
 Status at Batch 97 is **zero independently qualified services**. This is an evaluation plan. Local tests exercise deterministic contracts. No model-quality, commercial savings, statutory compliance or hosted capacity result follows from them.
 
 ## Evaluation cases

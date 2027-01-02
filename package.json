@@ -19,6 +19,7 @@
     "db:migrate": "prisma migrate dev",
     "postinstall": "prisma generate",
     "db:seed": "prisma db seed",
+    "evaluate": "node scripts/evaluation/run.js",
     "test": "node --test tests/unit.test.js",
     "routes": "node scripts/routes.js",
     "tenant:audit": "node scripts/tenant-integrity.js",
