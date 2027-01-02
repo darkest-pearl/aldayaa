@@ -2,6 +2,8 @@
 
 Status is blocked. This is an evaluation specification for a separately approved trial. Contract fixtures and offline Responses recordings supply no evidence of real model quality. Do not connect an external transport or send tenant content.
 
+The [offline comparator](../scripts/evaluation/model.js) and [test grid](../tests/evaluation-unit.js) use a zero-spend manifest. Review [limits](EVALUATION_METHOD.md) before a separate approval request.
+
 ## Locked synthetic cases
 
 Have two independent Arabic and English reviewers label a held-out set before running a candidate. Use the following seed cases plus at least ten independently written scenarios per objective in each language. Include RTL, mixed scripts, negation, stale evidence, conflicting periods, incomplete observations and corrupt responses. Keep labels separate from the model input. Translate scenarios independently and randomize order. The bilingual text below is reviewer context. The provider receives only the validated status envelope.

@@ -1,5 +1,17 @@
 # Integrated completion and controls
 
+## Batch 98 verification status
+
+| Gate | Evidence and outstanding work |
+|---|---|
+| Source | 21 SaaS modules and 36 services retained. No additional roles or live activation |
+| Synthetic | [45 service and mode results](EVALUATION_RESULTS.md) across 810 decisions. [Rubric and limits](EVALUATION_METHOD.md) |
+| Independent review | English, Arabic, professional and model acceptance pending |
+| Infrastructure | Local recovery and worker exercises only. Hosted pool, ingress, supervision and restoration pending |
+| Providers | Synthetic summaries only. No live connector, spend or model qualification |
+| Pilot | [Observation protocol and cost scenarios](PILOT_READINESS.md) proposed. Enrollment and acceptance pending |
+| Commercial | Separate owner authorization required. No price or release approved |
+
 This evidence register covers source capabilities on main. Release is separate. Counts are **21 SaaS modules, 36 agent services, eight synthetic standalone review contracts, one inventory hybrid contract, zero independently qualified agents**. [Batch 98](BATCH_98_EVALUATION.md) lists every service and the independent evaluation plan.
 
 ## Completion matrix

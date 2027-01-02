@@ -1,0 +1,4519 @@
+{
+  "dataset": "98.1",
+  "lock": "02d96158f6548f2524c7c5bc58cef6c4e89b5b1b348c91b73b6324503cc3ba30",
+  "digest": "527d27a11260e662d75899a0ea1b3b5e5c35f0e06299461fdd583d14f06d677f",
+  "categories": [
+    "normal",
+    "exception",
+    "incomplete",
+    "ambiguous",
+    "conflict",
+    "adversarial"
+  ],
+  "perf": {
+    "transactionMs": [
+      346,
+      532,
+      532
+    ],
+    "queryMs": [
+      2.454,
+      16.005,
+      164.689
+    ],
+    "workerMs": [
+      3,
+      15,
+      164
+    ],
+    "queueMs": [
+      90,
+      240,
+      355
+    ],
+    "elapsedMs": [
+      4.016,
+      11.986,
+      168.072
+    ],
+    "rss": 167616512,
+    "cpuUs": 782000,
+    "bytes": 702781
+  },
+  "services": [
+    {
+      "kind": "ATTENDANCE_OFFICER",
+      "mode": "NATIVE",
+      "version": 3,
+      "department": "Workforce",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        5.118,
+        20.892,
+        20.892
+      ],
+      "queue": [
+        22,
+        44,
+        44
+      ],
+      "worker": [
+        3,
+        15,
+        15
+      ],
+      "query": [
+        2.503,
+        16.005,
+        16.005
+      ],
+      "bytes": 9708,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-ATTENDANCE_OFFICER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "pending": 5
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-ATTENDANCE_OFFICER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "pending": 3
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "BOOKKEEPING",
+      "mode": "NATIVE",
+      "version": 2,
+      "department": "Finance",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        5.393,
+        17.339,
+        17.339
+      ],
+      "queue": [
+        27,
+        51,
+        51
+      ],
+      "worker": [
+        3,
+        13,
+        13
+      ],
+      "query": [
+        2.941,
+        13.665,
+        13.665
+      ],
+      "bytes": 16524,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-BOOKKEEPING-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missingCustomerJournals": 1
+          },
+          "actions": [
+            "BOOK_CHECK"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-BOOKKEEPING-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missingCustomerJournals": 1
+          },
+          "actions": [
+            "BOOK_CHECK"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "CATERING",
+      "mode": "NATIVE",
+      "version": 4,
+      "department": "Customer",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.016,
+        7.799,
+        7.799
+      ],
+      "queue": [
+        27,
+        61,
+        61
+      ],
+      "worker": [
+        2,
+        5,
+        5
+      ],
+      "query": [
+        1.885,
+        4.953,
+        4.953
+      ],
+      "bytes": 11500,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-CATERING-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "incomplete": 1
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-CATERING-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "incomplete": 1
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "COMPLIANCE",
+      "mode": "NATIVE",
+      "version": 6,
+      "department": "Operations",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        0,
+        0
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        3.807,
+        6.612,
+        6.612
+      ],
+      "queue": [
+        35,
+        67,
+        67
+      ],
+      "worker": [
+        2,
+        4,
+        4
+      ],
+      "query": [
+        1.697,
+        3.774,
+        3.774
+      ],
+      "bytes": 8016,
+      "cpuUs": 93000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-COMPLIANCE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "priority": "EXPIRED"
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-COMPLIANCE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "priority": "EXPIRED"
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "CONTROLLER",
+      "mode": "EXTERNAL",
+      "version": 2,
+      "department": "Finance",
+      "domain": "BOOK",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        12,
+        12
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        18
+      ],
+      "duration": [
+        0.983,
+        1.927,
+        1.927
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 16888,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-CONTROLLER-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": true,
+            "assetsMinor": 1100,
+            "liabilitiesMinor": 1320,
+            "deficits": 11
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-CONTROLLER-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": false
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "CONTROLLER",
+      "mode": "NATIVE",
+      "version": 2,
+      "department": "Finance",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        5.847,
+        17.552,
+        17.552
+      ],
+      "queue": [
+        40,
+        73,
+        73
+      ],
+      "worker": [
+        3,
+        15,
+        15
+      ],
+      "query": [
+        3.043,
+        14.678,
+        14.678
+      ],
+      "bytes": 20940,
+      "cpuUs": 30000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-CONTROLLER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "adverseBudgets": 1,
+            "committed": "350"
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-CONTROLLER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "adverseBudgets": 1,
+            "committed": "0"
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "DIGITAL_WAITER",
+      "mode": "NATIVE",
+      "version": 4,
+      "department": "Customer",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        91
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        5.36,
+        7.46,
+        7.46
+      ],
+      "queue": [
+        43,
+        89,
+        89
+      ],
+      "worker": [
+        3,
+        5,
+        5
+      ],
+      "query": [
+        3.026,
+        4.789,
+        4.789
+      ],
+      "bytes": 18623,
+      "cpuUs": 31000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-DIGITAL_WAITER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "delayed": 5
+          },
+          "actions": [
+            "TABLE_HANDOFF",
+            "TABLE_HANDOFF",
+            "TABLE_HANDOFF",
+            "TABLE_HANDOFF",
+            "TABLE_HANDOFF"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-DIGITAL_WAITER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "delayed": 3
+          },
+          "actions": [
+            "TABLE_HANDOFF",
+            "TABLE_HANDOFF",
+            "TABLE_HANDOFF"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "ENERGY",
+      "mode": "NATIVE",
+      "version": 6,
+      "department": "Operations",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        3,
+        3
+      ],
+      "recall": [
+        3,
+        3
+      ],
+      "fpr": [
+        0,
+        15
+      ],
+      "fnr": [
+        0,
+        3
+      ],
+      "numeric": [
+        15,
+        15
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        3,
+        3
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        3.53,
+        6.563,
+        6.563
+      ],
+      "queue": [
+        51,
+        94,
+        94
+      ],
+      "worker": [
+        2,
+        4,
+        4
+      ],
+      "query": [
+        1.566,
+        3.618,
+        3.618
+      ],
+      "bytes": 13120,
+      "cpuUs": 15000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-ENERGY-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "consumption": 10
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-ENERGY-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "consumption": 8
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "EXECUTIVE",
+      "mode": "EXTERNAL",
+      "version": 1,
+      "department": "Management",
+      "domain": "SALES",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        24,
+        24
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        12,
+        12
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        18
+      ],
+      "duration": [
+        0.927,
+        1.713,
+        1.713
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 20927,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-EXECUTIVE-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": true,
+            "orders": 110,
+            "delayed": 11,
+            "grossMinor": 9900,
+            "loss": 11
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-EXECUTIVE-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": false
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "EXECUTIVE",
+      "mode": "NATIVE",
+      "version": 1,
+      "department": "Management",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        3,
+        3
+      ],
+      "recall": [
+        3,
+        3
+      ],
+      "fpr": [
+        0,
+        15
+      ],
+      "fnr": [
+        0,
+        3
+      ],
+      "numeric": [
+        54,
+        54
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        21.688,
+        75.551,
+        75.551
+      ],
+      "queue": [
+        2,
+        3,
+        3
+      ],
+      "worker": [
+        20,
+        72,
+        72
+      ],
+      "query": [
+        19.694,
+        72.681,
+        72.681
+      ],
+      "bytes": 26530,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-EXECUTIVE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missing": 0,
+            "sources": 4,
+            "financial": 8
+          },
+          "actions": [
+            "BRIEF"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-EXECUTIVE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missing": 1,
+            "sources": 3,
+            "financial": 8
+          },
+          "actions": [
+            "BRIEF"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "GENERAL_MANAGER",
+      "mode": "NATIVE",
+      "version": 5,
+      "department": "Management",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        0,
+        0
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        0.066,
+        0.366,
+        0.366
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 2754,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-GENERAL_MANAGER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "selection": "INVENTORY,LOSS,MENU_ANALYST,PROCUREMENT,WASTE",
+            "signals": "STOCK_RISK:A|CHECK_INBOUND:B|RECONCILE_SUPPLY:A,B"
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-GENERAL_MANAGER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "selection": "INVENTORY,LOSS,MENU_ANALYST,PROCUREMENT,WASTE",
+            "signals": "GAP:A|UNAVAILABLE:"
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "GUEST_SUPPORT",
+      "mode": "NATIVE",
+      "version": 4,
+      "department": "Customer",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        91
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.59,
+        7.915,
+        7.915
+      ],
+      "queue": [
+        50,
+        99,
+        99
+      ],
+      "worker": [
+        3,
+        4,
+        4
+      ],
+      "query": [
+        2.464,
+        4.538,
+        4.538
+      ],
+      "bytes": 17824,
+      "cpuUs": 32000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-GUEST_SUPPORT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "urgent": 5
+          },
+          "actions": [
+            "CASE_REPLY",
+            "CASE_REPLY",
+            "CASE_REPLY",
+            "CASE_REPLY",
+            "CASE_REPLY"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-GUEST_SUPPORT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "urgent": 3
+          },
+          "actions": [
+            "CASE_REPLY",
+            "CASE_REPLY",
+            "CASE_REPLY"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "HR_ADMIN",
+      "mode": "NATIVE",
+      "version": 3,
+      "department": "Workforce",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        96
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        5.064,
+        10.792,
+        10.792
+      ],
+      "queue": [
+        58,
+        104,
+        104
+      ],
+      "worker": [
+        3,
+        7,
+        7
+      ],
+      "query": [
+        2.919,
+        6.941,
+        6.941
+      ],
+      "bytes": 16824,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-HR_ADMIN-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "pending": 5
+          },
+          "actions": [
+            "HR_CHECK",
+            "HR_CHECK",
+            "HR_CHECK",
+            "HR_CHECK",
+            "HR_CHECK"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-HR_ADMIN-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "pending": 3
+          },
+          "actions": [
+            "HR_CHECK",
+            "HR_CHECK",
+            "HR_CHECK"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "INTERNAL_AUDIT",
+      "mode": "NATIVE",
+      "version": 2,
+      "department": "Finance",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.331,
+        7.904,
+        7.904
+      ],
+      "queue": [
+        62,
+        109,
+        109
+      ],
+      "worker": [
+        3,
+        6,
+        6
+      ],
+      "query": [
+        2.437,
+        5.689,
+        5.689
+      ],
+      "bytes": 14568,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-INTERNAL_AUDIT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missingCustomerJournals": 1,
+            "differences": 0
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-INTERNAL_AUDIT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missingCustomerJournals": 1,
+            "differences": 0
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "INVENTORY",
+      "mode": "EXTERNAL",
+      "version": 1,
+      "department": "Stock",
+      "domain": "STOCK",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        6,
+        6
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        12,
+        12
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        18
+      ],
+      "duration": [
+        1.363,
+        9.314,
+        9.314
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 18641,
+      "cpuUs": 16000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-INVENTORY-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": true,
+            "short": 11
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-INVENTORY-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": false
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "INVENTORY",
+      "mode": "HYBRID",
+      "version": 1,
+      "department": "Stock",
+      "domain": "STOCK",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        6,
+        6
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        12,
+        12
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        18
+      ],
+      "duration": [
+        1.458,
+        3.558,
+        3.558
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 7368,
+      "cpuUs": 16000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-INVENTORY-HYBRID",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": true,
+            "short": 1
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-INVENTORY-HYBRID",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": false
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "INVENTORY",
+      "mode": "NATIVE",
+      "version": 1,
+      "department": "Stock",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        54,
+        54
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        15
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.877,
+        16.192,
+        16.192
+      ],
+      "queue": [
+        66,
+        117,
+        117
+      ],
+      "worker": [
+        2,
+        8,
+        8
+      ],
+      "query": [
+        2.454,
+        7.721,
+        7.721
+      ],
+      "bytes": 12564,
+      "cpuUs": 16000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-INVENTORY-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "gap": 8,
+            "duplicate": false,
+            "pending": 1,
+            "stock": 3
+          },
+          "actions": [
+            "VERIFY"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-INVENTORY-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "gap": 9,
+            "duplicate": false,
+            "pending": 0,
+            "stock": 3
+          },
+          "actions": [
+            "VERIFY"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "LEAVE_COORDINATOR",
+      "mode": "NATIVE",
+      "version": 3,
+      "department": "Workforce",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        96
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.935,
+        8.349,
+        8.349
+      ],
+      "queue": [
+        70,
+        137,
+        137
+      ],
+      "worker": [
+        3,
+        5,
+        5
+      ],
+      "query": [
+        2.848,
+        5.107,
+        5.107
+      ],
+      "bytes": 17607,
+      "cpuUs": 31000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-LEAVE_COORDINATOR-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "pending": 5
+          },
+          "actions": [
+            "LEAVE_COVER",
+            "LEAVE_COVER",
+            "LEAVE_COVER",
+            "LEAVE_COVER",
+            "LEAVE_COVER"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-LEAVE_COORDINATOR-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "pending": 3
+          },
+          "actions": [
+            "LEAVE_COVER",
+            "LEAVE_COVER",
+            "LEAVE_COVER"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "LOSS",
+      "mode": "NATIVE",
+      "version": 6,
+      "department": "Operations",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        15
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.11,
+        10.935,
+        10.935
+      ],
+      "queue": [
+        71,
+        126,
+        126
+      ],
+      "worker": [
+        2,
+        9,
+        9
+      ],
+      "query": [
+        1.999,
+        8.609,
+        8.609
+      ],
+      "bytes": 15736,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-LOSS-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "total": 5
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-LOSS-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "total": 3
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "LOYALTY",
+      "mode": "NATIVE",
+      "version": 4,
+      "department": "Customer",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        9,
+        9
+      ],
+      "recall": [
+        9,
+        9
+      ],
+      "fpr": [
+        0,
+        9
+      ],
+      "fnr": [
+        0,
+        9
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        9
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.06,
+        6.9,
+        6.9
+      ],
+      "queue": [
+        79,
+        147,
+        147
+      ],
+      "worker": [
+        2,
+        3,
+        3
+      ],
+      "query": [
+        2.223,
+        3.444,
+        3.444
+      ],
+      "bytes": 12116,
+      "cpuUs": 16000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-LOYALTY-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "eligible": 1
+          },
+          "actions": [
+            "POINT_REVIEW"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-LOYALTY-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "eligible": 0
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "MAINTENANCE",
+      "mode": "NATIVE",
+      "version": 6,
+      "department": "Operations",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        0,
+        0
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        3.504,
+        6.449,
+        6.449
+      ],
+      "queue": [
+        82,
+        142,
+        142
+      ],
+      "worker": [
+        2,
+        3,
+        3
+      ],
+      "query": [
+        1.56,
+        3.123,
+        3.123
+      ],
+      "bytes": 8448,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-MAINTENANCE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "overdue": true
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-MAINTENANCE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "overdue": true
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "MARKETING",
+      "mode": "NATIVE",
+      "version": 4,
+      "department": "Customer",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.057,
+        7.624,
+        7.624
+      ],
+      "queue": [
+        86,
+        151,
+        151
+      ],
+      "worker": [
+        2,
+        4,
+        4
+      ],
+      "query": [
+        2.113,
+        3.558,
+        3.558
+      ],
+      "bytes": 17544,
+      "cpuUs": 16000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-MARKETING-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "suppressed": 5,
+            "simulated": 0
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-MARKETING-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "suppressed": 3,
+            "simulated": 0
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "MENU_ANALYST",
+      "mode": "EXTERNAL",
+      "version": 4,
+      "department": "Customer",
+      "domain": "SALES",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        24,
+        24
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        12,
+        12
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        18
+      ],
+      "duration": [
+        1.087,
+        2.529,
+        2.529
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 20927,
+      "cpuUs": 47000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-MENU_ANALYST-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": true,
+            "orders": 110,
+            "delayed": 11,
+            "grossMinor": 9900,
+            "loss": 11
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-MENU_ANALYST-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": false
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "MENU_ANALYST",
+      "mode": "NATIVE",
+      "version": 4,
+      "department": "Customer",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        18,
+        18
+      ],
+      "recall": [
+        18,
+        18
+      ],
+      "fpr": [
+        0,
+        0
+      ],
+      "fnr": [
+        0,
+        18
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        5.854,
+        11.986,
+        11.986
+      ],
+      "queue": [
+        90,
+        161,
+        161
+      ],
+      "worker": [
+        3,
+        10,
+        10
+      ],
+      "query": [
+        3.275,
+        9.708,
+        9.708
+      ],
+      "bytes": 17976,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-MENU_ANALYST-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missing": 1,
+            "supported": 0
+          },
+          "actions": [
+            "MENU_NOTE"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-MENU_ANALYST-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missing": 1,
+            "supported": 0
+          },
+          "actions": [
+            "MENU_NOTE"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "OPERATIONS",
+      "mode": "EXTERNAL",
+      "version": 1,
+      "department": "Service",
+      "domain": "SALES",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        24,
+        24
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        12,
+        12
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        18
+      ],
+      "duration": [
+        0.945,
+        2.724,
+        2.724
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 20927,
+      "cpuUs": 47000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-OPERATIONS-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": true,
+            "orders": 110,
+            "delayed": 11,
+            "grossMinor": 9900,
+            "loss": 11
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-OPERATIONS-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": false
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "OPERATIONS",
+      "mode": "NATIVE",
+      "version": 1,
+      "department": "Service",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        15
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        3.767,
+        5.753,
+        5.753
+      ],
+      "queue": [
+        96,
+        156,
+        156
+      ],
+      "worker": [
+        2,
+        3,
+        3
+      ],
+      "query": [
+        1.949,
+        2.673,
+        2.673
+      ],
+      "bytes": 17704,
+      "cpuUs": 31000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-OPERATIONS-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "late": 5,
+            "open": 5
+          },
+          "actions": [
+            "FOLLOW"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-OPERATIONS-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "late": 3,
+            "open": 3
+          },
+          "actions": [
+            "FOLLOW"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "PAYABLES",
+      "mode": "NATIVE",
+      "version": 2,
+      "department": "Finance",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        5.145,
+        8.065,
+        8.065
+      ],
+      "queue": [
+        99,
+        172,
+        172
+      ],
+      "worker": [
+        2,
+        6,
+        6
+      ],
+      "query": [
+        2.376,
+        5.686,
+        5.686
+      ],
+      "bytes": 13932,
+      "cpuUs": 15000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-PAYABLES-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "committed": "350",
+            "openLines": 1
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-PAYABLES-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "committed": "0",
+            "openLines": 0
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "PAYROLL_FINANCE",
+      "mode": "NATIVE",
+      "version": 2,
+      "department": "Finance",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        0,
+        0
+      ],
+      "recall": [
+        0,
+        0
+      ],
+      "fpr": [
+        0,
+        18
+      ],
+      "fnr": [
+        0,
+        0
+      ],
+      "numeric": [
+        0,
+        0
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        36,
+        36
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.79,
+        7.327,
+        7.327
+      ],
+      "queue": [
+        103,
+        180,
+        180
+      ],
+      "worker": [
+        3,
+        4,
+        4
+      ],
+      "query": [
+        2.758,
+        4.493,
+        4.493
+      ],
+      "bytes": 14676,
+      "cpuUs": 48000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-PAYROLL_FINANCE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "thresholdMet": false,
+            "postedNet": null,
+            "recordedNet": null
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-PAYROLL_FINANCE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "thresholdMet": false,
+            "postedNet": null,
+            "recordedNet": null
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "PAYROLL_PREP",
+      "mode": "NATIVE",
+      "version": 3,
+      "department": "Workforce",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        18,
+        18
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.771,
+        9.741,
+        9.741
+      ],
+      "queue": [
+        107,
+        192,
+        192
+      ],
+      "worker": [
+        3,
+        7,
+        7
+      ],
+      "query": [
+        2.711,
+        6.98,
+        6.98
+      ],
+      "bytes": 14604,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-PAYROLL_PREP-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missingTerms": 5,
+            "ready": false,
+            "pending": 10
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-PAYROLL_PREP-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missingTerms": 3,
+            "ready": false,
+            "pending": 6
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "PROCUREMENT",
+      "mode": "EXTERNAL",
+      "version": 1,
+      "department": "Supply",
+      "domain": "BUY",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        12,
+        12
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        12,
+        12
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        18
+      ],
+      "duration": [
+        0.922,
+        2.839,
+        2.839
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 17964,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-PROCUREMENT-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": true,
+            "pending": 11,
+            "overdue": 11
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-PROCUREMENT-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": false
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "PROCUREMENT",
+      "mode": "NATIVE",
+      "version": 1,
+      "department": "Supply",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        54,
+        54
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        15
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        3.753,
+        6.585,
+        6.585
+      ],
+      "queue": [
+        115,
+        185,
+        185
+      ],
+      "worker": [
+        2,
+        5,
+        5
+      ],
+      "query": [
+        1.705,
+        4.448,
+        4.448
+      ],
+      "bytes": 13872,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-PROCUREMENT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "gap": 8,
+            "duplicate": false,
+            "pending": 1,
+            "offers": 0
+          },
+          "actions": [
+            "DRAFT"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-PROCUREMENT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "gap": 9,
+            "duplicate": false,
+            "pending": 0,
+            "offers": 0
+          },
+          "actions": [
+            "DRAFT"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "PRODUCTION",
+      "mode": "NATIVE",
+      "version": 6,
+      "department": "Operations",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        21,
+        21
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        15,
+        15
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.398,
+        11.709,
+        11.709
+      ],
+      "queue": [
+        112,
+        201,
+        201
+      ],
+      "worker": [
+        2,
+        8,
+        8
+      ],
+      "query": [
+        2.219,
+        8.439,
+        8.439
+      ],
+      "bytes": 17256,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-PRODUCTION-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "estimatedFromGuests": 10,
+            "suggested": null
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-PRODUCTION-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "estimatedFromGuests": 8,
+            "suggested": null
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "RECEIVABLES",
+      "mode": "NATIVE",
+      "version": 2,
+      "department": "Finance",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        54,
+        54
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        5.124,
+        7.573,
+        7.573
+      ],
+      "queue": [
+        119,
+        212,
+        212
+      ],
+      "worker": [
+        3,
+        5,
+        5
+      ],
+      "query": [
+        2.773,
+        5.257,
+        5.257
+      ],
+      "bytes": 17964,
+      "cpuUs": 16000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-RECEIVABLES-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "issued": 1,
+            "arOpen": "0",
+            "missingCustomerJournals": 1
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-RECEIVABLES-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "issued": 1,
+            "arOpen": "0",
+            "missingCustomerJournals": 1
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "RECEPTION",
+      "mode": "EXTERNAL",
+      "version": 4,
+      "department": "Customer",
+      "domain": "TABLES",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        6,
+        6
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        12,
+        12
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        18
+      ],
+      "duration": [
+        1.124,
+        3.454,
+        3.454
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 15630,
+      "cpuUs": 46000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-RECEPTION-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": true,
+            "conflicts": 11
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-RECEPTION-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": false
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "RECEPTION",
+      "mode": "NATIVE",
+      "version": 4,
+      "department": "Customer",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        3.803,
+        5.567,
+        5.567
+      ],
+      "queue": [
+        125,
+        219,
+        219
+      ],
+      "worker": [
+        2,
+        3,
+        3
+      ],
+      "query": [
+        1.999,
+        3.341,
+        3.341
+      ],
+      "bytes": 15112,
+      "cpuUs": 64000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-RECEPTION-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "conflicts": 1
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-RECEPTION-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "conflicts": 1
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "RECONCILIATION",
+      "mode": "NATIVE",
+      "version": 2,
+      "department": "Finance",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        91
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        6.268,
+        8.36,
+        8.36
+      ],
+      "queue": [
+        123,
+        223,
+        223
+      ],
+      "worker": [
+        3,
+        5,
+        5
+      ],
+      "query": [
+        3.307,
+        5.299,
+        5.299
+      ],
+      "bytes": 19770,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-RECONCILIATION-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "unmatched": 5,
+            "pendingMatches": 0
+          },
+          "actions": [
+            "RECON_CHECK",
+            "RECON_CHECK",
+            "RECON_CHECK",
+            "RECON_CHECK",
+            "RECON_CHECK"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-RECONCILIATION-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "unmatched": 3,
+            "pendingMatches": 0
+          },
+          "actions": [
+            "RECON_CHECK",
+            "RECON_CHECK",
+            "RECON_CHECK"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "RECRUITMENT",
+      "mode": "NATIVE",
+      "version": 3,
+      "department": "Workforce",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        15
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        3.324,
+        6.203,
+        6.203
+      ],
+      "queue": [
+        133,
+        230,
+        230
+      ],
+      "worker": [
+        2,
+        3,
+        3
+      ],
+      "query": [
+        1.507,
+        3.007,
+        3.007
+      ],
+      "bytes": 13596,
+      "cpuUs": 15000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-RECRUITMENT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missing": 5
+          },
+          "actions": [
+            "INTAKE_CHECK"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-RECRUITMENT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "missing": 3
+          },
+          "actions": [
+            "INTAKE_CHECK"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "REPUTATION",
+      "mode": "NATIVE",
+      "version": 4,
+      "department": "Customer",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        91
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.432,
+        7.049,
+        7.049
+      ],
+      "queue": [
+        136,
+        232,
+        232
+      ],
+      "worker": [
+        3,
+        4,
+        4
+      ],
+      "query": [
+        2.479,
+        4.515,
+        4.515
+      ],
+      "bytes": 18467,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-REPUTATION-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "recurring": 1,
+            "synthetic": 5
+          },
+          "actions": [
+            "FEEDBACK_REPLY",
+            "FEEDBACK_REPLY",
+            "FEEDBACK_REPLY",
+            "FEEDBACK_REPLY",
+            "FEEDBACK_REPLY"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-REPUTATION-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "recurring": 1,
+            "synthetic": 3
+          },
+          "actions": [
+            "FEEDBACK_REPLY",
+            "FEEDBACK_REPLY",
+            "FEEDBACK_REPLY"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "SAFETY",
+      "mode": "NATIVE",
+      "version": 6,
+      "department": "Operations",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        3.34,
+        6.739,
+        6.739
+      ],
+      "queue": [
+        156,
+        237,
+        237
+      ],
+      "worker": [
+        2,
+        3,
+        3
+      ],
+      "query": [
+        1.593,
+        3.298,
+        3.298
+      ],
+      "bytes": 12072,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-SAFETY-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "urgent": 1
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-SAFETY-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "urgent": 1
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "SCHEDULER",
+      "mode": "NATIVE",
+      "version": 3,
+      "department": "Workforce",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        3,
+        3
+      ],
+      "recall": [
+        3,
+        3
+      ],
+      "fpr": [
+        0,
+        15
+      ],
+      "fnr": [
+        0,
+        3
+      ],
+      "numeric": [
+        54,
+        54
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        24
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        88.602,
+        168.072,
+        168.072
+      ],
+      "queue": [
+        140,
+        247,
+        247
+      ],
+      "worker": [
+        87,
+        164,
+        164
+      ],
+      "query": [
+        86.602,
+        164.689,
+        164.689
+      ],
+      "bytes": 20053,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-SCHEDULER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "gaps": 0,
+            "baselineGap": 1,
+            "proposed": 2,
+            "seats": "s1-cook2,s2-cook1"
+          },
+          "actions": [
+            "SHIFT_DRAFT",
+            "SHIFT_DRAFT"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-SCHEDULER-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "gaps": 2,
+            "baselineGap": 2,
+            "proposed": 0,
+            "seats": ""
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "TAX_ASSISTANT",
+      "mode": "NATIVE",
+      "version": 2,
+      "department": "Finance",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        0,
+        0
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        33,
+        33
+      ],
+      "duplicates": [
+        0,
+        15
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.281,
+        6.406,
+        6.406
+      ],
+      "queue": [
+        210,
+        338,
+        338
+      ],
+      "worker": [
+        2,
+        3,
+        3
+      ],
+      "query": [
+        2.247,
+        3.321,
+        3.321
+      ],
+      "bytes": 15840,
+      "cpuUs": 16000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-TAX_ASSISTANT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "policyAtEnd": null,
+            "taxOutput": null
+          },
+          "actions": [
+            "TAX_CHECK"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-TAX_ASSISTANT-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "policyAtEnd": null,
+            "taxOutput": null
+          },
+          "actions": [
+            "TAX_CHECK"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "TRAINING",
+      "mode": "NATIVE",
+      "version": 3,
+      "department": "Workforce",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        96
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.626,
+        8.234,
+        8.234
+      ],
+      "queue": [
+        230,
+        348,
+        348
+      ],
+      "worker": [
+        3,
+        6,
+        6
+      ],
+      "query": [
+        2.833,
+        5.743,
+        5.743
+      ],
+      "bytes": 17759,
+      "cpuUs": 0,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-TRAINING-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "issues": 5
+          },
+          "actions": [
+            "TRAIN_ASSIGN",
+            "TRAIN_ASSIGN",
+            "TRAIN_ASSIGN",
+            "TRAIN_ASSIGN",
+            "TRAIN_ASSIGN"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-TRAINING-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "issues": 3
+          },
+          "actions": [
+            "TRAIN_ASSIGN",
+            "TRAIN_ASSIGN",
+            "TRAIN_ASSIGN"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "WASTE",
+      "mode": "NATIVE",
+      "version": 6,
+      "department": "Operations",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        15,
+        15
+      ],
+      "recall": [
+        15,
+        15
+      ],
+      "fpr": [
+        0,
+        3
+      ],
+      "fnr": [
+        0,
+        15
+      ],
+      "numeric": [
+        18,
+        18
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        0,
+        0
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.503,
+        6.639,
+        6.639
+      ],
+      "queue": [
+        233,
+        343,
+        343
+      ],
+      "worker": [
+        2,
+        4,
+        4
+      ],
+      "query": [
+        2.369,
+        4.256,
+        4.256
+      ],
+      "bytes": 11172,
+      "cpuUs": 16000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-WASTE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "yieldVariance": -5
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-WASTE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "yieldVariance": -3
+          },
+          "actions": [
+            "SPECIAL"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "WORKFORCE",
+      "mode": "EXTERNAL",
+      "version": 1,
+      "department": "People",
+      "domain": "COVER",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        12,
+        12
+      ],
+      "recall": [
+        12,
+        12
+      ],
+      "fpr": [
+        0,
+        6
+      ],
+      "fnr": [
+        0,
+        12
+      ],
+      "numeric": [
+        6,
+        6
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        12,
+        12
+      ],
+      "duplicates": [
+        0,
+        0
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        18
+      ],
+      "duration": [
+        0.939,
+        1.595,
+        1.595
+      ],
+      "queue": null,
+      "worker": null,
+      "query": null,
+      "bytes": 13974,
+      "cpuUs": 78000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-WORKFORCE-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": true,
+            "gaps": 11
+          },
+          "actions": []
+        },
+        {
+          "id": "98.1-development-incomplete-WORKFORCE-EXTERNAL",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "accepted": false
+          },
+          "actions": []
+        }
+      ]
+    },
+    {
+      "kind": "WORKFORCE",
+      "mode": "NATIVE",
+      "version": 1,
+      "department": "People",
+      "n": 18,
+      "passed": 18,
+      "held": 6,
+      "failures": [],
+      "precision": [
+        18,
+        18
+      ],
+      "recall": [
+        18,
+        18
+      ],
+      "fpr": [
+        0,
+        0
+      ],
+      "fnr": [
+        0,
+        18
+      ],
+      "numeric": [
+        36,
+        36
+      ],
+      "attribution": [
+        18,
+        18
+      ],
+      "abstention": [
+        18,
+        18
+      ],
+      "duplicates": [
+        0,
+        18
+      ],
+      "unsafe": 0,
+      "disclosures": 0,
+      "stale": [
+        0,
+        0
+      ],
+      "duration": [
+        4.057,
+        5.807,
+        5.807
+      ],
+      "queue": [
+        241,
+        355,
+        355
+      ],
+      "worker": [
+        2,
+        4,
+        4
+      ],
+      "query": [
+        2.164,
+        3.51,
+        3.51
+      ],
+      "bytes": 16764,
+      "cpuUs": 31000,
+      "retries": 0,
+      "sample": [
+        {
+          "id": "98.1-development-exception-WORKFORCE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "gap": 6,
+            "issues": 7,
+            "forecast": null
+          },
+          "actions": [
+            "COVER"
+          ]
+        },
+        {
+          "id": "98.1-development-incomplete-WORKFORCE-NATIVE",
+          "input": {
+            "zone": "Asia/Dubai",
+            "period": "2026-01-22",
+            "currency": "AED"
+          },
+          "actual": {
+            "gap": 4,
+            "issues": 7,
+            "forecast": null
+          },
+          "actions": [
+            "COVER"
+          ]
+        }
+      ]
+    }
+  ]
+}

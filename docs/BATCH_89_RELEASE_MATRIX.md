@@ -1,5 +1,17 @@
 # Batch 89 release acceptance
 
+## Batch 98 verification status
+
+| Gate | Evidence and outstanding work |
+|---|---|
+| Source | 21 SaaS modules and 36 services retained. No additional roles or live activation |
+| Synthetic | [45 service and mode results](EVALUATION_RESULTS.md) across 810 decisions. [Rubric and limits](EVALUATION_METHOD.md) |
+| Independent review | English, Arabic, professional and model acceptance pending |
+| Infrastructure | Local recovery and worker exercises only. Hosted pool, ingress, supervision and restoration pending |
+| Providers | Synthetic summaries only. No live connector, spend or model qualification |
+| Pilot | [Observation protocol and cost scenarios](PILOT_READINESS.md) proposed. Enrollment and acceptance pending |
+| Commercial | Separate owner authorization required. No price or release approved |
+
 Batch 88 completes source coverage of the 21 commercial keys. Availability permits deliberate configuration. Hosted launch and external transactions remain gated. Keep a dated evidence record per gate with candidate SHA, environment, responsible reviewer, result, deviations and rollback decision. Never attach raw provider payloads or private records.
 
 ## Catalog cross-check

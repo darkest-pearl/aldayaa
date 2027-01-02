@@ -34,7 +34,22 @@ export async function agents({ origin, db, request, sessions, phase, first }) {
   await request(api.replace('citrus', 'demo-restaurant'), 'client', undefined, 403);
   assert.equal((await owner()).instances.filter((x) => x.version === 1).length, 0);
   await owner({ op: 'DELEGATE', to: 'EXECUTIVE', sql: 'SELECT 1' }, 400);
-  const { definitions: catalog } = await platform();
+  phase('evaluation controls');
+  const board=()=>request('platform/agents?evaluation=1','platform');
+  const { definitions: catalog, evaluation } = await board();
+  assert.equal(evaluation.services.length,45);
+  assert.equal((await owner()).evaluation,undefined);
+  const entry={op:'OBSERVE',evidence:'C'.repeat(32),protocol:'D'.repeat(32),service:'INVENTORY/NATIVE',
+    outcome:'inventory',start:'2025-01-01',end:'2025-01-14',from:'2025-01-15',to:'2025-01-28',
+    baseline:8,intervention:7,manual:20,assisted:12,review:5,correction:2,accepted:3,rejected:1,verified:2};
+  await platform({...entry,actor:'spoof'},400);
+  await platform({...entry,from:entry.end},409);
+  await platform({...entry,verified:4},409);
+  await first([platform(entry,null),platform({...entry,service:'PROCUREMENT/NATIVE'},null)]);
+  await platform({op:'VERIFY_OBSERVATION',evidence:entry.evidence},409);
+  assert.equal((await board()).evaluation.records[0].independent,false);
+  await db.query(`UPDATE "RequestLimit" SET "expiresAt"=now()-interval '1 second'`);
+
   const definitions = catalog.filter((x) => x.version === 1);
   assert.equal(definitions.length, 5);
   const license = (kind, restaurantId = 'citrus') =>
@@ -275,10 +290,10 @@ export async function agents({ origin, db, request, sessions, phase, first }) {
 async function browserCheck({ origin, sessions, phase }) {
   const browser = await chromium.launch();
   try {
-    for (const lang of ['en', 'ar', 'platform']) {
+    for (const lang of ['en', 'ar', 'platform', 'platform-ar']) {
       phase('agent UI ' + lang);
-      const admin = lang === 'platform',
-        ar = lang === 'ar';
+      const admin = lang.startsWith('platform'),
+        ar = lang.endsWith('ar');
       const page = await browser.newPage({ viewport: { width: ar ? 390 : 1240, height: 860 } });
       page.setDefaultTimeout(8000);
       const [name, value] = sessions[admin ? 'platform' : 'client'].split('=');
@@ -289,12 +304,41 @@ async function browserCheck({ origin, sessions, phase }) {
       await page.goto(origin + (admin ? '/platform-admin' : '/r/citrus/admin') + '/agents');
       const panel = page.locator('[data-agents]');
       if (admin) {
+        const board=page.locator('#evaluation');
+        await board.locator('summary').first().click();
+        const results=board.locator('[data-result]');
+        const select=board.locator('select').first();
+        for(const kind of ['PAYABLES','SCHEDULER','SAFETY']){
+          const expected=kind+'/NATIVE';
+          const options=await page.evaluate(()=>document.querySelector('#evaluation select').length);
+          assert.equal(options,45);
+          const chosen=await page.evaluate((kind)=>[...document.querySelector('#evaluation select[name=members]').options].findIndex(o=>o.value===kind),expected);
+          await select.selectOption({index:chosen});
+          await board.locator('[data-result="'+expected+'"]').waitFor();
+          assert.equal(await results.locator('article').first().getAttribute('dir'),ar?'rtl':'ltr');
+          assert.match(await results.innerText(),ar?/موافقة بشرية/:/human approval/);
+        }
+        await page.emulateMedia({media:'print'});
+        assert.ok(await results.isVisible());
+        assert.ok((await page.pdf()).length>1000);
+        await page.emulateMedia({media:'screen'});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+        const planner=board.locator('details').first();
+        await planner.locator('summary').first().click();
+        await planner.locator('[name=members]').selectOption('INVENTORY/NATIVE');
+        await planner.locator('input[name=revision]').fill('TEST-98');
+        await planner.locator('input[type=number]').evaluateAll(fields=>fields.forEach(f=>{f.value='1';}));
+        await planner.locator('button').click();
+        await planner.getByRole('status').waitFor();
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+        await board.locator('summary').first().click();
+        if(ar){await page.close();continue;}
         await panel
           .getByText(/Citrus Kitchen/)
           .first()
           .click();
         await panel
-          .getByText(/Inventory manager/)
+          .locator('summary').filter({hasText:/Inventory manager/})
           .first()
           .waitFor();
       } else {

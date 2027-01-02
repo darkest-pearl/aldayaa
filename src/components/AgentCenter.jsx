@@ -1,4 +1,5 @@
 'use client';
+import Evaluation from './Evaluation';
 import {AccessLedger} from './Marketplace';
 import {SpecialRegister,SpecialReport,endpoint} from './Specialists';
 import PrivacyControls from './PrivacyControls';
@@ -712,6 +713,7 @@ function Platform({ data, t, label, send }) {
   const g = data.controls.find((x) => x.scope === '*');
   return (
     <>
+      <Evaluation evaluation={data.evaluation} {...{t,label,send}}/>
       <Control scope="*" data={data.management} {...{ send, t }} />
       <button onClick={() => send({ op: 'GLOBAL', paused: !g.paused, revision: g.revision })}>
         {g.paused ? t('Resume globally', 'استئناف الجميع') : t('Pause globally', 'إيقاف الجميع')}
@@ -859,7 +861,7 @@ export default function AgentCenter({ slug }) {
   const url =
     (slug
       ? '/api/restaurant-admin/agents?restaurantSlug=' + encodeURIComponent(slug) + '&'
-      : '/api/platform/agents?') +
+      : '/api/platform/agents?evaluation=1&') +
     'page=' +
     page +
     '&view=' +

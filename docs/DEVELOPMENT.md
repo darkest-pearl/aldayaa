@@ -2,7 +2,7 @@
 
 Follow [the repository workflow](../AGENTS.md). Fetch origin, fast-forward main, check for a clean worktree and create a dedicated branch from origin/main. Finish the cohesive scope, update its runbooks and test the full diff. Stacking requires a specific dependency.
 
-Use the Node version in .nvmrc. Install with npm ci. Follow .github/workflows/ci.yml for Prisma validation and generation, lint, unit tests, production build, smoke checks, generated route comparison, PostgreSQL and Chromium integration, and dependency audit. Use the disconnected CI build URL. Keep test databases and credentials disposable. Check git diff --check and review every changed file, including SQL and generated documentation.
+Use the Node version in .nvmrc. Install with npm ci. Follow .github/workflows/ci.yml for Prisma validation and generation, lint, unit tests, production build, smoke checks, generated route comparison, the [offline evaluation](EVALUATION_METHOD.md) with npm run evaluate, PostgreSQL and Chromium integration, and dependency audit. Use the disconnected CI build URL. Keep test databases and credentials disposable. Check git diff --check and review every changed file, including SQL and generated documentation.
 
 Push and open a ready PR against main. Check review threads, CI and approval requirements again after changes. Resolve findings and use the approved exact head with normal merge ancestry. Fetch again, fast-forward local main and compare git rev-parse HEAD, git rev-parse origin/main and git ls-remote origin refs/heads/main. Confirm the merged PR, clean status and unchanged Vercel deployment before beginning the next batch.
 

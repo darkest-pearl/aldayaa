@@ -245,3 +245,17 @@
 .rail h3 {
   margin: 1rem 0 0.35rem;
 }
+
+.center [data-result] article {
+ border-inline-start: 3px solid #87afa6;
+ padding-inline: 1rem;
+ margin-block: 1.5rem;
+ break-inside: avoid;
+}
+.center :global(#evaluation) select[multiple] {height: 10rem;}
+@media print {
+ body:has(:global(#evaluation)[open]) .center * {visibility:hidden;}
+ .center :global(#evaluation)[open] [data-result],
+ .center :global(#evaluation)[open] [data-result] * { visibility: visible; }
+ .center :global(#evaluation)[open] [data-result] { position:absolute; inset:0; background:white; font-size:10pt; }
+}

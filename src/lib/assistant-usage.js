@@ -1,6 +1,6 @@
 import { withinPass } from './service-market.js';
 import { z } from 'zod';
-import { estimate, provider, envelope, execute, validatePlan } from './assistant-provider.js';
+import { withinReservation, estimate, provider, envelope, execute, validatePlan } from './assistant-provider.js';
 import { prisma } from './prisma';
 import { blocked } from './module-policy';
 import { ensure } from './work-time';
@@ -185,7 +185,7 @@ export async function complete(ticket, signal, recheck) {
       micros: estimate(response.input, response.output, config.pricing),
     };
     state = 'INVALID';
-    if (response.output > output) throw failure(503, 'Invalid response');
+    if (!withinReservation(response.input, response.output, Buffer.byteLength(body) + 1024, output)) throw failure(503, 'Invalid response');
     const plan = ticket.reasoning
       ? ticket.reasoning.validate(response.raw, prompt)
       : validatePlan(response.raw, prompt.allowed, prompt.menu);
