@@ -51,7 +51,7 @@ export async function people({ db, request, sessions, phase, first, origin, acco
     title: 'Closing 91',
     material,
     position: 'Cook',
-    repeat: 90,
+    repeat: 0,
     active: true,
     verify: true,
   });
@@ -245,6 +245,7 @@ export async function people({ db, request, sessions, phase, first, origin, acco
   });
   const raceDay = '2031-01-30';
   await record('manager', 'AVAILABLE', { ...avail, day: raceDay });
+  for(const day of [week,raceDay])await record('client','TARGET',{...target,day,revision:1,qualification:course});
   const key = randomUUID();
   jobs.SCHEDULER = await run(agents.SCHEDULER, key);
   assert.equal((await run(agents.SCHEDULER, key)).id, jobs.SCHEDULER.id);
@@ -271,6 +272,9 @@ export async function people({ db, request, sessions, phase, first, origin, acco
   assert.ok(!JSON.stringify(review).includes('private-reason91'));
   await decide('hr', await action('LEAVE_COORDINATOR'));
   assert.equal((await row('SELECT state FROM "WorkforceRequest" WHERE id=$1', [leave.id])).state, 'PENDING');
+  const qualified=await get('SCHEDULER');
+  assert.equal(qualified.periods[0].covered,1);
+  assert.equal(qualified.rows.find(x=>x.day===raceDay)?.employeeId,employeeId);
   const offer = await action('SCHEDULER');
   await first([
     decide('manager', offer, null),

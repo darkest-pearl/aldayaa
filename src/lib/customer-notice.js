@@ -22,8 +22,9 @@ const command = z.strictObject({
   locale: z.enum(['ar', 'en']).optional(),
   delay: z.int().min(0).max(60).optional(),
 });
-const category = 'TEST_NOTICE';
-async function last(tx, scope, id) {
+const delivery = 'TEST_NOTICE',
+  consent = 'TEST_CONSENT';
+async function last(tx, scope, id, category) {
   return tx.stewardRecord.findFirst({
     where: { scope, category, kind: id },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -32,11 +33,29 @@ async function last(tx, scope, id) {
 export async function noticeHistory(tx, scope, records) {
   if (!(await approved(tx))?.port) return null;
   const rows = await tx.stewardRecord.findMany({
-    where: { scope, category, kind: { in: records.map((x) => x.id) } },
+    where: {
+      scope,
+      category: { in: [consent, delivery] },
+      kind: { in: records.flatMap((x) => [x.id, ...(x.data.customer ? [x.data.customer] : [])]) },
+    },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    distinct: ['kind'],
+    distinct: ['category', 'kind'],
   });
-  return Object.fromEntries(rows.map((x) => [x.kind, x.data]));
+  return Object.fromEntries(
+    records.map((x) => {
+      const account = x.kind === 'ACCOUNT' ? x.id : x.data.customer;
+      const grant = rows.find((r) => r.kind === account && r.category === consent);
+      const current = rows.find((r) => r.kind === x.id && r.category === delivery)?.data;
+      return [
+        x.id,
+        {
+          ...current,
+          grant: grant?.data,
+          eligible: grant?.data.state === 'VERIFIED' && (!current || current.consent === grant.id),
+        },
+      ];
+    })
+  );
 }
 export async function simulateCustomer(c, input) {
   const { tx, restaurantId: scope, actorId: actor, now } = c;
@@ -45,7 +64,8 @@ export async function simulateCustomer(c, input) {
   const record = await tx.fiscalRecord.findFirstOrThrow({
     where: { restaurantId: scope, id: kind, state: 'APPROVED', kind: { in: ['ACCOUNT', 'AR_BILL'] } },
   });
-  const prior = await last(tx, scope, kind),
+  const category = ['VERIFY', 'WITHDRAW'].includes(event) ? consent : delivery;
+  const prior = await last(tx, scope, kind, category),
     v = prior?.data;
   ensure((v?.version || 0) === version);
   c.only(event === 'DRAFT' ? 'FINANCE_PREPARE' : 'FINANCE_APPROVE');
@@ -62,7 +82,10 @@ export async function simulateCustomer(c, input) {
       },
       select: { data: true },
     });
-  if (event === 'WITHDRAW' && record.kind === 'ACCOUNT') return save('WITHDRAWN');
+  if (event === 'WITHDRAW' && record.kind === 'ACCOUNT') {
+    ensure(v?.state === 'VERIFIED');
+    return save('WITHDRAWN');
+  }
   if (event === 'VERIFY' && record.kind === 'ACCOUNT') {
     ensure(locale && (!v || v.state === 'WITHDRAWN'));
     return save('VERIFIED', {
@@ -85,12 +108,12 @@ export async function simulateCustomer(c, input) {
     ensure(v?.state === 'SIMULATED');
     return save('SIMULATED_ACK');
   }
-  const account = record.kind === 'ACCOUNT' ? prior : await last(tx, scope, record.data.customer);
+  const customer = record.kind === 'ACCOUNT' ? record.id : record.data.customer;
+  const account = await last(tx, scope, customer, consent);
   ensure(account?.data.purpose === 'ACCOUNT_TRANSACTION');
-  if (record.kind === 'AR_BILL')
-    ensure(account.data.state === 'VERIFIED' && account.data.identity === record.data.customer);
+  ensure(account.data.state === 'VERIFIED' && account.data.identity === customer);
   if (event === 'DRAFT') {
-    ensure(record.kind === 'ACCOUNT' ? v?.state === 'VERIFIED' : !v);
+    ensure(!v);
     return save('DRAFT', {
       locale: account.data.locale,
       consent: account.id,
@@ -101,7 +124,7 @@ export async function simulateCustomer(c, input) {
     });
   }
   ensure(v && v.source === record.number);
-  if (record.kind === 'AR_BILL') ensure(v.consent === account.id);
+  ensure(v.consent === account.id);
   if (event === 'QUEUE') {
     if (v.author === actor) throw blocked();
     ensure(v.state === 'DRAFT' && +now < v.expires);

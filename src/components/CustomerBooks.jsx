@@ -368,7 +368,12 @@ export default function CustomerBooks({ slug }) {
                   <button
                     key={event}
                     onClick={() =>
-                      send('NOTICE', { event, id, version: n?.version || 0, locale: ar ? 'ar' : 'en' })
+                      send('NOTICE', {
+                        event,
+                        id,
+                        version: (['VERIFY', 'WITHDRAW'].includes(event) ? n?.grant?.version : n?.version) || 0,
+                        locale: ar ? 'ar' : 'en',
+                      })
                     }
                   >
                     {L(event)}
@@ -452,13 +457,13 @@ export default function CustomerBooks({ slug }) {
                         </p>
                         {d.approve &&
                           r.kind === 'ACCOUNT' &&
-                          notify(n && n.state !== 'WITHDRAWN' ? 'WITHDRAW' : 'VERIFY')}
-                        {d.prepare && (r.kind === 'ACCOUNT' ? n?.state === 'VERIFIED' : !n) && notify('DRAFT')}
+                          notify(n?.grant?.state === 'VERIFIED' ? 'WITHDRAW' : 'VERIFY')}
+                        {d.prepare && n?.eligible && !n.state && notify('DRAFT')}
                         {d.approve &&
                           (
                             {
-                              DRAFT: ['QUEUE', 'CANCEL'],
-                              QUEUED: ['SIMULATE', 'CANCEL'],
+                              DRAFT: n.eligible ? ['QUEUE', 'CANCEL'] : ['CANCEL'],
+                              QUEUED: n.eligible ? ['SIMULATE', 'CANCEL'] : ['CANCEL'],
                               SIMULATED: ['ACK'],
                               UNCERTAIN: ['REVIEW'],
                             }[n?.state] || []

@@ -166,7 +166,9 @@ BEGIN
      SELECT FROM people_latest course JOIN people_latest training ON training."restaurantId"=r AND training.kind='ENROL' AND training.data->>'course'=course.id
      JOIN people_latest proof ON proof."restaurantId"=r AND proof.kind='VERIFY' AND proof.key=training.id
      WHERE course."restaurantId"=r AND course.kind='COURSE' AND course.id=slot.d->>'qualification' AND course.data->>'active'='true'
-      AND course.data->>'position'=e.position AND training."employeeId"=e.id AND (proof."createdAt" AT TIME ZONE z)::date+(course.data->>'repeat')::int>=last_day))
+      AND course.data->>'position'=e.position AND training."employeeId"=e.id AND ((course.data->>'repeat')::int=0
+       OR (proof."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE z)::date+(course.data->>'repeat')::int>
+        CASE WHEN slot."end"='00:00' THEN slot.dy ELSE last_day END)))
    WHERE s."restaurantId"=r AND s."templateId"=slot.template AND s."startAt"=starts AND s."endAt"=ends
     AND s.state<>'REPLACED' AND s.override IS NULL
     AND NOT EXISTS(SELECT FROM people_latest v WHERE v."restaurantId"=r AND v.kind='AVAILABLE' AND v."employeeId"=e.id
@@ -188,7 +190,9 @@ BEGIN
      SELECT FROM people_latest course JOIN people_latest training ON training."restaurantId"=r AND training.kind='ENROL' AND training.data->>'course'=course.id
      JOIN people_latest proof ON proof."restaurantId"=r AND proof.kind='VERIFY' AND proof.key=training.id
      WHERE course."restaurantId"=r AND course.kind='COURSE' AND course.id=slot.d->>'qualification' AND course.data->>'active'='true'
-      AND course.data->>'position'=e.position AND training."employeeId"=e.id AND (proof."createdAt" AT TIME ZONE z)::date+(course.data->>'repeat')::int>=last_day)) AND e.department=slot.d->>'department' AND e.position=slot.d->>'position'
+      AND course.data->>'position'=e.position AND training."employeeId"=e.id AND ((course.data->>'repeat')::int=0
+       OR (proof."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE z)::date+(course.data->>'repeat')::int>
+        CASE WHEN slot."end"='00:00' THEN slot.dy ELSE last_day END))) AND e.department=slot.d->>'department' AND e.position=slot.d->>'position'
     ), shifts AS (
      SELECT s."employeeId" emp,s.day,s."startAt" b,s."endAt" f,CASE WHEN t.rest THEN 0 ELSE (extract(epoch FROM s."endAt"-s."startAt")/60)::int-t.minutes END mins,
       s."templateId"=slot.template unpopular
