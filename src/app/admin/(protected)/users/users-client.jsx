@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../lib/initial-load.js';
 import { validNewPassword, PASSWORD_GUIDANCE } from '../../../../lib/password-policy';
 import NewPasswordInput from '../../../../components/NewPasswordInput';
 import { useEffect, useState } from 'react';
@@ -39,7 +40,7 @@ export default function AdminUsersClient() {
   };
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
   }, []);
 
   const handleSubmit = async (e) => {

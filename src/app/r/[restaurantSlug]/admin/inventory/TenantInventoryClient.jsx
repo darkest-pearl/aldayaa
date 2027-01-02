@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   INVENTORY_MOVEMENT_TYPES,
@@ -155,7 +156,7 @@ export default function TenantInventoryClient({ restaurantSlug, staffRole, readO
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 

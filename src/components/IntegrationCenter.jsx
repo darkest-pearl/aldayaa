@@ -117,6 +117,12 @@ function Feed({ f, data, send, t, label }) {
           {t('Authorize summary reads', 'السماح بقراءة الملخصات')}
         </button>
       )}
+      {f.state==='AUTHORIZED'&&<details data-clock=""><summary>{t('Background sync','مزامنة الخلفية')} · {f.schedule?.status||'OFF'}</summary>
+       {f.schedule&&<p>{t('Due','الموعد')} <bdi>{f.schedule.due}</bdi> · {t('Retries and failures','المحاولات والإخفاقات')} {f.schedule.failures} · {t('Lease attempts','محاولات الحجز')} {f.schedule.attempts}</p>}
+       <form onSubmit={e=>{e.preventDefault();const fd=new FormData(e.currentTarget);call({op:'SCHEDULE',version:f.schedule?.revision||0,enabled:!f.schedule?.enabled,minutes:Number(fd.get('minutes')),size:Number(fd.get('size'))})}}>
+       <label>{t('Frequency in minutes','التكرار بالدقائق')}<input type="number" min="5" max="10080" name="minutes" defaultValue={f.schedule?.minutes||60} required/></label>
+       <label>{t('Synthetic records','سجلات تجريبية')}<input type="number" min="1" max="256" name="size" defaultValue={f.schedule?.size||32} required/></label>
+       <button>{f.schedule?.enabled?t('Stop schedule','إيقاف الجدول'):t('Authorize supervised sync','تصريح المزامنة المراقبة')}</button></form></details>}
       {f.state === 'AUTHORIZED' && <button onClick={() => access('SUSPENDED')}>{t('Suspend', 'تعليق')}</button>}
       <button onClick={() => access(f.state === 'REVOKED' ? 'RETIRED' : 'REVOKED')}>
         {f.state === 'REVOKED' ? t('Retire', 'إخراج من الخدمة') : t('Revoke permanently', 'إلغاء نهائياً')}
@@ -176,7 +182,7 @@ function Feed({ f, data, send, t, label }) {
               <button>{t('Queue sync', 'إدراج مزامنة')}</button>
             </form>
           )}
-          {active && (
+          {active && f.schedule?.job!==active.id && (
             <button
               className={s.primary}
               onClick={() => call({ op: 'PAGE', job: active.id, cursor: active.cursor })}
@@ -203,7 +209,7 @@ function Feed({ f, data, send, t, label }) {
               })}
         </>
       )}
-      {active && (
+      {active && f.schedule?.job!==active.id && (
         <button onClick={() => call({ op: 'CANCEL_SYNC', job: active.id })}>
           {t('Cancel job', 'إلغاء المهمة')}
         </button>

@@ -330,6 +330,16 @@ INSERT INTO "PurchaseInvoice"(id,"restaurantId","invoiceNumber","invoiceDate",cu
     'manager',
     403
   );
+  await db.query('BEGIN');
+  try{
+    const bulk=await db.query(`INSERT INTO "OpsEntry"(id,"restaurantId",author,kind,category,code,revision,data,state)
+    SELECT 'batch97-'||n,'citrus',author,kind,category,'BULK'||n,1,data,'APPROVED' FROM (SELECT * FROM "OpsEntry" WHERE "restaurantId"='citrus' AND category='EQUIPMENT' LIMIT 1) x CROSS JOIN generate_series(1,1000)n`);
+    assert.equal(bulk.rowCount,1000);
+    const begin=Date.now();
+    const sample=await one(`SELECT ops_report(i) report FROM "AgentInstance" i WHERE i."restaurantId"='citrus' AND kind='MAINTENANCE'`);
+    assert.ok(sample.report);
+    console.log('Specialists 1000 extra equipment report ms',Date.now()-begin);
+  }finally{await db.query('ROLLBACK')}
   await backlog(db, phase);
   await admin({ op: 'GLOBAL', revision: 11, paused: true });
   console.log('Specialists accepted seven native services, reviews, GM, revocation and bilingual screens');
@@ -352,6 +362,9 @@ async function browser({ origin, sessions, phase }) {
       await page.goto(origin + '/r/citrus/admin/agents');
       const sheet = page.locator('[data-special=PRODUCTION]').first();
       await sheet.waitFor();
+      await page.locator('#privacy summary').click();
+      await page.locator('#privacy select').first().selectOption('FINANCE');
+      await page.locator('#privacy summary').click();
       await page.locator('[data-register] summary').first().click();
       await page.locator('[data-register] input[name=code]').waitFor();
       await page.locator('[data-register] select').first().selectOption('PREP');
@@ -398,6 +411,19 @@ INSERT INTO "AgentInstance"(id,"restaurantId",kind,version,revision,licensed,act
     ).rows[0].n;
   assert.equal(await due(), 42);
   const start = Date.now();
+  let peak=0, locks=0, oldest=0;
+  const observe=async()=>{
+    const [m]=(await db.query(`SELECT count(*)::int clients,count(*) FILTER(WHERE wait_event_type='Lock')::int waits,
+    (SELECT coalesce(extract(epoch FROM max(now()-"createdAt"))*1000,0)::int FROM "AgentTask" WHERE "restaurantId" LIKE 'load96-%' AND state IN ('RUNNING','QUEUED')) age
+    FROM pg_stat_activity WHERE datname=current_database() AND backend_type='client backend'`)).rows;
+    peak=Math.max(peak,m.clients);locks=Math.max(locks,m.waits);oldest=Math.max(oldest,m.age);
+  };
+  const sampled=async()=>{
+    let done=false;
+    const pending=pass(db).finally(()=>{done=true});
+    while(!done){await observe();await new Promise(resolve=>setTimeout(resolve,25))}
+    return pending;
+  };
   await db.query(`SELECT agent_enqueue('load96-6WASTE','MANUAL',gen_random_uuid()::text)`);
   await db.query('SET ROLE ald_agent');
   const [lost] = (await db.query('SELECT * FROM agent_claim()')).rows;
@@ -407,14 +433,14 @@ INSERT INTO "AgentInstance"(id,"restaurantId",kind,version,revision,licensed,act
   let first;
   try {
     await db.query(`SELECT pg_advisory_xact_lock(hashtextextended('tick:load96-1COMPLIANCE',0))`);
-    first = await pass(db);
+    first = await sampled();
     assert.equal(first.scanned, 32);
     assert.equal(await due(), 10);
   } finally {
     await db.query('ROLLBACK');
   }
   const middle = Date.now();
-  const second = await pass(db);
+  const second = await sampled();
   assert.equal(await due(), 0);
   const elapsed = Date.now() - start;
   const jobs = (
@@ -434,6 +460,8 @@ INSERT INTO "AgentInstance"(id,"restaurantId",kind,version,revision,licensed,act
     waits.at(-1),
     Math.max(...jobs.map((x) => x.latency))
   );
+  const latency=jobs.map(j=>j.latency).sort((a,b)=>a-b);
+  console.log('Queue/execution p50,p95 ms; sampled peak clients, waits, oldest ms; retries and failures',waits[21],waits[40],latency[21],latency[40],peak,locks,oldest,jobs.filter(j=>j.attempts>1).length,jobs.filter(j=>j.state!=='DONE').length);
   assert.equal(jobs.length, 43);
   assert.ok(jobs.every((x) => x.state === 'DONE'));
   assert.ok(jobs.some((x) => x.attempts === 2));

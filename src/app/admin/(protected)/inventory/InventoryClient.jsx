@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../lib/initial-load.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminCard from '../../components/AdminCard.jsx';
 import AdminForm from '../../components/AdminForm.jsx';
@@ -152,7 +153,7 @@ export default function InventoryClient() {
   }, []);
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
   }, [load]);
 
   const activeItems = useMemo(() => items.filter((item) => item.isActive !== false), [items]);

@@ -1,4 +1,5 @@
 'use client';
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import RepriceMenu,{pricePlan} from '../../../../../components/RepriceMenu';
 
 import BrandStudio from '../../../../../components/BrandStudio';
@@ -94,7 +95,7 @@ export default function TenantSettingsClient({ restaurantSlug, staffRole, readOn
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 

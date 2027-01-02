@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { precision } from '../../../../../lib/money';
 import { menuPriceLabel } from '../../../../../lib/menu-price';
 import { useEffect, useMemo, useState } from 'react';
@@ -63,7 +64,7 @@ export default function TenantMenuClient({ restaurantSlug, staffRole, readOnly =
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   PAYMENT_SETTING_MODES,
@@ -70,7 +71,7 @@ export default function TenantPaymentSettingsClient({ restaurantSlug, staffRole,
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 

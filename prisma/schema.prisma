@@ -2181,3 +2181,51 @@ model OpsReview {
  createdAt DateTime @default(now()) @db.Timestamptz(3)
  @@unique([restaurantId,taskId,version])
 }
+
+model FiscalRecord {
+ id String @id @default(cuid())
+ restaurantId String
+ actorId String
+ reviewerId String?
+ kind String
+ reference String
+ day String
+ currency String
+ data Json
+ state String
+ number String?
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ reviewed DateTime? @db.Timestamptz(3)
+ @@unique([restaurantId,id])
+ @@unique([restaurantId,number])
+ @@index([restaurantId,kind,day])
+}
+model StewardRecord {
+ id String @id @default(cuid())
+ scope String
+ category String
+ kind String
+ actor String
+ data Json
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([scope,category,createdAt])
+}
+model FeedSchedule {
+ feedId String @id
+ restaurantId String
+ actor String
+ session Int
+ revision Int
+ epoch String
+ enabled Boolean
+ minutes Int
+ size Int
+ due DateTime @db.Timestamptz(3)
+ ticket String?
+ expires DateTime? @db.Timestamptz(3)
+ job String?
+ attempts Int @default(0)
+ failures Int @default(0)
+ status String
+ @@index([enabled,due])
+}

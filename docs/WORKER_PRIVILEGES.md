@@ -91,3 +91,7 @@ The isolated web fixture advances one local page in an owner-authorized transact
 The web role receives scoped register writes, append-only decisions and access to the current approved view. The worker still has only the existing tick, claim and execution paths. Verify denied reads on all three tables and the view, plus denied direct projection calls. A pass inspects at most 32 successful ticks and makes up to 32 claims. Each tick searches at most 32 due candidates in next-tick and ID order to skip a competing scheduler reservation. Selected principals move forward one minute. Claim order remains due time then ID. Retry bounded passes after contention. Expired tickets lose ownership and the existing attempt ceiling applies.
 
 Monitor oldest due age by tenant and family, claim latency, incomplete projections, retries and sustained arrivals. Keep draining under supervision while backlogged. A single invocation cannot cover all 36 principals of a fully enrolled tenant. If the oldest age grows, investigate lock holders and admission rate, and qualify pass cadence under representative load before rollout. Never raise role privileges to clear a backlog. [Local measurements](LOCAL_ACCEPTANCE.md#batch-96) cover a finite burst.
+
+## Batch 97
+
+The ald_connector group has schema usage plus feed_claim and feed_finish only. Its isolated login must have no other memberships. Exclude web, billing, agent, schema and backup privileges. See [supervised synthetic scheduling](INTEGRATIONS.md).

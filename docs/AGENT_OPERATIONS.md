@@ -71,3 +71,7 @@ The owner Integration Center is available within the existing agent desk on the 
 ## Batch 96 specialist contract
 
 The seven [native specialist services](SPECIALISTS.md) share existing leases and controls. Register access remains independent from execution. An assignment grants no authority to run an agent. Worker outputs are evidence, never physical clearance. Owner decisions revalidate the exact snapshot and the named reviewer. Retire stale work by rerunning with current inputs. See the [pilot indicators](SPECIALISTS.md#pilot-protocol) for interpretation limits.
+
+## Batch 97
+
+The [36-service inventory](BATCH_98_EVALUATION.md) and [completion register](COMPLETION.md) describe the current contracts. The agent role keeps its three entry points. Privileged synthetic connector work uses a separate identity.

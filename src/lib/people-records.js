@@ -11,7 +11,7 @@ const slot = { day, templateId: id },
 const schemas = {
   TARGET: [
     'OWNER',
-    { ...slot, department: id, position: id, seats: whole(100), capacity: whole(1000, 1), undesirable: bool },
+    { ...slot, department: id, position: id, seats: whole(100), capacity: whole(1000, 1), undesirable: bool, qualification:z.union([id,z.literal("")]).optional() },
   ],
   AVAILABLE: ['SCHEDULING', { ...slot, ...subject, preference: z.enum(['YES', 'PREFER', 'AVOID', 'NO']) }],
   CHECKLIST: [
@@ -169,6 +169,10 @@ export async function peopleWrite(c, raw) {
   if (data.templateId) {
     ensure(await tx.shiftTemplate.count({ where: { restaurantId, id: data.templateId, rest: false } }));
     data.zone = zone;
+  }
+  if(kind==='TARGET'&&data.qualification){
+    const course=await current(c,'COURSE',data.qualification);
+    ensure(course?.data.active && course.data.verify && course.data.position===data.position);
   }
   if (kind === 'ENROL') {
     const course = await current(c, 'COURSE', data.course);

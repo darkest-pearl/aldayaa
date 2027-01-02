@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { useEffect, useMemo, useState } from 'react';
 
 const reservationStatuses = ['PENDING', 'CONFIRMED', 'CANCELLED', 'NO_SHOW'];
@@ -61,7 +62,7 @@ export default function TenantReservationsClient({ restaurantSlug, staffRole, re
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 

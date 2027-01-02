@@ -1,6 +1,6 @@
 # Digital workforce roadmap
 
-Twenty-nine services are implemented for evaluation across [five operations](AGENT_OPERATIONS.md), [eight finance](FINANCE_AGENTS.md), [seven workforce and HR](WORKFORCE_AGENTS.md), [eight customer and revenue](GUEST_AGENTS.md) definitions and [one General Manager](MANAGEMENT.md). Each additional role requires a versioned definition, least-privilege projection, evidence schema, action-specific approval policy, adversarial and bilingual tests, commercial review and separate release qualification.
+Thirty-six services are implemented for evaluation across [five operations](AGENT_OPERATIONS.md), [eight finance](FINANCE_AGENTS.md), [seven workforce and HR](WORKFORCE_AGENTS.md), [eight customer and revenue](GUEST_AGENTS.md) definitions, [seven specialists](SPECIALISTS.md) and [one General Manager](MANAGEMENT.md). Each additional role requires a versioned definition, least-privilege projection, evidence schema, action-specific approval policy, adversarial and bilingual tests, commercial review and separate release qualification.
 
 ## Service families and remaining opportunities
 
@@ -34,11 +34,11 @@ The General Manager submits a typed handoff containing restaurant, requesting pr
 
 ## Finance department progress
 
-[Batch 90](FINANCE_AGENTS.md) implements scoped monitoring, proposal preparation and bounded human conversion for the finance families above. The remaining roadmap includes independent bank integrations, generic credit terms and invoicing, department budget approval, programmable cutover policies and specialist-reviewed jurisdiction packs. Broader delegated execution remains disabled.
+[Batch 90](FINANCE_AGENTS.md) implements scoped monitoring, proposal preparation and bounded human conversion for the finance families above. The remaining roadmap includes independent bank integrations, programmable cutover policies and specialist-reviewed jurisdiction packs. Broader delegated execution remains disabled.
 
 ## Workforce scope
 
-Batch 91 implements scheduling, timekeeping, leave review, HR checklists, internal training, recruitment coordination and payroll preparation. Global optimization, external recruiting, certification, statutory engines, HR system synchronization and delegated employment decisions remain outside the implementation.
+Batch 91 implements scheduling, timekeeping, leave review, HR checklists, internal training, recruitment coordination and payroll preparation. External recruiting, certification, statutory engines, HR system synchronization and delegated employment decisions remain outside the implementation.
 
 ## Batch 94 commercial scope
 
@@ -50,8 +50,12 @@ Review the [commercial dependencies](COMMERCIAL_ACCESS.md) for individual licens
 
 ## Batch 95 integration boundary
 
-[Scoped synthetic integration](INTEGRATIONS.md) now supports eight external review capabilities and one hybrid inventory comparison. Future work includes independently qualified named connectors, secure provider onboarding, signed schema upgrades, isolated background retrieval, partial-period reconciliation, source corrections and erasure. Preserve outstanding provider and recovery qualification gates.
+[Scoped synthetic integration](INTEGRATIONS.md) now supports eight external review capabilities and one hybrid inventory comparison. Future work includes independently qualified named connectors, secure provider onboarding, signed schema upgrades, hosted background retrieval, partial-period reconciliation, source corrections and erasure. Preserve outstanding provider and recovery qualification gates.
 
 ## Batch 96 evaluation boundary
 
-[Specialists](SPECIALISTS.md) implements seven native administrative and decision-support services. Next validate physical workflows, local policy authority, item and meter calibration, sustained large-register load, evidence retention and pilot outcomes independently. Future scope includes generic customer invoicing and contractual credit terms, additional financial workflows, global workforce scheduling optimization, automated retention and deletion, independent external AI model evaluation, external communications, named third-party provider qualification, background connector scheduling and hosted infrastructure and recovery qualification. All remain open.
+[Specialists](SPECIALISTS.md) implements seven native administrative and decision-support services. Next validate physical workflows, local policy authority, item and meter calibration, sustained large-register load, evidence retention and pilot outcomes independently. Independent acceptance of those controls remains open.
+
+## Batch 97 and next evaluation
+
+[Integrated completion](COMPLETION.md) adds receivables and budget evidence, bounded global schedule search, held privacy cases, isolated synchronization and synthetic finance notices to existing services. [Batch 98](BATCH_98_EVALUATION.md) defines the independent tests. Eight external summary contracts and one hybrid inventory comparison remain fixture-only. Zero services have independent commercial qualification.

@@ -1,3 +1,4 @@
+import {arKinds,fiscalJournal} from './fiscal.js';
 import { creditLines } from './order-tax.js';
 import { allocateInvoice } from './receipt-allocation.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -8,6 +9,7 @@ import { round } from './pay-engine.js';
 import { blocked } from './module-policy.js';
 
 export const sourceModule = {
+  ...Object.fromEntries(arKinds.map(k=>[k,'TAX_REPORTS'])),
   SALE: 'ONLINE_ORDERING',
   COLLECT: 'ONLINE_ORDERING',
   FLOAT: 'CASH_RECONCILIATION',
@@ -90,7 +92,11 @@ export async function prepare(c, b) {
   const related = (id, k) =>
     tx.bookJournal.findMany({ where: { ...posted, linkId: id, kind: k }, select: { id: true, snapshot: true } });
   let original;
-  if (kind === 'SALE') {
+  if(arKinds.includes(kind)){
+    const result=await fiscalJournal(c,b);
+    raw.push(...result.raw);
+    Object.assign(meta,result.meta);
+  }else if (kind === 'SALE') {
     const total = big(d.amount);
     const tax = d.tax ? big(d.tax.tax) : 0n;
     if (d.tax) {
@@ -430,7 +436,8 @@ export async function prepare(c, b) {
       line(l.code, money(l.amount) * (l.side === 'D' ? 1n : -1n));
     }
   }
-  if (kind === 'REVERSE') meta.reversed = true;
+  if(b.department){ensure(['MANUAL','EXPENSE'].includes(kind));meta.department=b.department;}
+  if (kind === 'REVERSE') {meta.reversed = true;if(original.snapshot.meta.department)meta.department=original.snapshot.meta.department;}
   return json({
     currency,
     sourceKey,
@@ -501,7 +508,7 @@ export async function decide(c, b) {
           number: rule.data.prefix + '-' + String(number).padStart(8, '0'),
           day: row.day,
           currency: row.currency,
-          kind: row.kind === 'SALE' ? 'INVOICE' : 'CREDIT',
+          kind: ['SALE','AR_BILL'].includes(row.kind) ? 'INVOICE' : 'CREDIT',
           data: { ...tax, registration: rule.data.registration, jurisdiction: rule.data.jurisdiction },
         },
       });

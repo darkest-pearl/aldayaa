@@ -40,6 +40,7 @@ export async function people({ db, request, sessions, phase, first, origin, acco
     capacity: 10,
     undesirable: true,
   };
+  await request(api.replace('citrus','demo-restaurant'),'client',{action:'PEOPLE',kind:'TARGET',...target,revision:0},403);
   await record('manager', 'TARGET', target, 403);
   await record('client', 'TARGET', target);
   await record('client', 'TARGET', { ...target, day: '2031-01-30' });
@@ -50,7 +51,7 @@ export async function people({ db, request, sessions, phase, first, origin, acco
     title: 'Closing 91',
     material,
     position: 'Cook',
-    repeat: 90,
+    repeat: 0,
     active: true,
     verify: true,
   });
@@ -244,6 +245,7 @@ export async function people({ db, request, sessions, phase, first, origin, acco
   });
   const raceDay = '2031-01-30';
   await record('manager', 'AVAILABLE', { ...avail, day: raceDay });
+  for(const day of [week,raceDay])await record('client','TARGET',{...target,day,revision:1,qualification:course});
   const key = randomUUID();
   jobs.SCHEDULER = await run(agents.SCHEDULER, key);
   assert.equal((await run(agents.SCHEDULER, key)).id, jobs.SCHEDULER.id);
@@ -270,6 +272,9 @@ export async function people({ db, request, sessions, phase, first, origin, acco
   assert.ok(!JSON.stringify(review).includes('private-reason91'));
   await decide('hr', await action('LEAVE_COORDINATOR'));
   assert.equal((await row('SELECT state FROM "WorkforceRequest" WHERE id=$1', [leave.id])).state, 'PENDING');
+  const qualified=await get('SCHEDULER');
+  assert.equal(qualified.periods[0].covered,1);
+  assert.equal(qualified.rows.find(x=>x.day===raceDay)?.employeeId,employeeId);
   const offer = await action('SCHEDULER');
   await first([
     decide('manager', offer, null),
@@ -343,15 +348,6 @@ async function browserCheck({ origin, sessions, phase }) {
 async function capacity(db) {
   await db.query('BEGIN');
   try {
-    await db.query(`INSERT INTO "ShiftTemplate"(id,"restaurantId","actorId",name,start,"end",minutes,rest) VALUES('night91','citrus','client','Close','22:00','06:00',30,false);
-INSERT INTO "Employee"(id,"restaurantId","actorId",number,name,contact,position,department,"startDate",type,status)
- SELECT 'staff91-'||n,'citrus','client','N'||n,'Synthetic','private','Night','Counter','2026-01-01','Hourly','ACTIVE' FROM generate_series(1,300)n;
-INSERT INTO "PeopleRecord"(id,"restaurantId","actorId",kind,key,revision,data)
- SELECT 't91-'||d,'citrus','client','TARGET','slot'||d,1,jsonb_build_object('department','Counter','position','Night','day','2031-01-29'::date+d,'templateId','night91','zone','Asia/Dubai','undesirable',true,'seats',12,'capacity',10)
- FROM generate_series(0,6)d;
-INSERT INTO "PeopleRecord"(id,"restaurantId","actorId",kind,key,revision,"employeeId",data)
- SELECT 'av91-'||d||'-'||n,'citrus','client','AVAILABLE','day'||d||'-'||n,1,'staff91-'||n,jsonb_build_object('day','2031-01-29'::date+d,'templateId','night91','zone','Asia/Dubai','preference','YES')
- FROM generate_series(0,6)d CROSS JOIN generate_series(1,300)n;`);
     const p = JSON.stringify({
       kind: 'SCHEDULER',
       restaurantId: 'citrus',
@@ -361,6 +357,34 @@ INSERT INTO "PeopleRecord"(id,"restaurantId","actorId",kind,key,revision,"employ
         people: { week: '2031-01-29', limits: { daily: 600, weekly: 2700, break: 30, rest: 660, regular: 2400 } },
       },
     });
+    await db.query('SAVEPOINT trap');
+    await db.query(`INSERT INTO "ShiftTemplate"(id,"restaurantId","actorId",name,start,"end",minutes,rest)
+ SELECT 'trap'||n,'citrus','client','Trap'||n,CASE n WHEN 1 THEN '09:00' ELSE '13:00' END,CASE n WHEN 1 THEN '13:00' ELSE '17:00' END,30,false FROM generate_series(1,2)n;
+ INSERT INTO "Employee"(id,"restaurantId","actorId",number,name,contact,position,department,"startDate",type,status)
+ SELECT 'test'||n,'citrus','client','Test'||n,'Synthetic','private','Cook','Lab','2026-01-01','Hourly','ACTIVE' FROM generate_series(1,2)n;
+ INSERT INTO "PeopleRecord"(id,"restaurantId","actorId",kind,key,revision,data)
+ SELECT 'target'||n,'citrus','client','TARGET','trap'||n,1,jsonb_build_object('department','Lab','position','Cook','day','2031-02-15','templateId','trap'||n,'zone','Asia/Dubai','undesirable',false,'seats',1,'capacity',100)
+ FROM generate_series(1,2)n;
+ INSERT INTO "PeopleRecord"(id,"restaurantId","actorId",kind,key,revision,"employeeId",data)
+ SELECT 'slot'||n||m,'citrus','client','AVAILABLE','trap'||n||m,1,'test'||n,jsonb_build_object('day','2031-02-15','templateId','trap'||m,'zone','Asia/Dubai','preference',CASE WHEN n=1 THEN 'PREFER' ELSE 'YES' END)
+ FROM (VALUES(1,1),(1,2),(2,1)) t(n,m)`);
+    const scenario=[p.replace('2031-01-29','2031-02-15')],before=Date.now();
+    const baseline=(await db.query(`SELECT schedule_candidate(jsonb_populate_record(null::"AgentInstance",$1),'{}') v`,scenario)).rows[0].v;
+    const optimized=async()=>(await db.query('SELECT people_schedule(jsonb_populate_record(null::"AgentInstance",$1)) v',scenario)).rows[0].v;
+    const mid=Date.now(),solution=await optimized();
+    console.log('Coverage gaps and ms',baseline.facts.gaps,mid-before,solution.facts.gaps,Date.now()-mid);
+    assert.equal(baseline.facts.gaps,1);assert.equal(solution.facts.gaps,0);
+    assert.deepEqual(await optimized(),solution);
+    await db.query('ROLLBACK TO trap');
+    await db.query(`INSERT INTO "ShiftTemplate"(id,"restaurantId","actorId",name,start,"end",minutes,rest) VALUES('night91','citrus','client','Close','22:00','06:00',30,false);
+INSERT INTO "Employee"(id,"restaurantId","actorId",number,name,contact,position,department,"startDate",type,status)
+ SELECT 'staff91-'||n,'citrus','client','N'||n,'Synthetic','private','Night','Counter','2026-01-01','Hourly','ACTIVE' FROM generate_series(1,300)n;
+INSERT INTO "PeopleRecord"(id,"restaurantId","actorId",kind,key,revision,data)
+ SELECT 't91-'||d,'citrus','client','TARGET','slot'||d,1,jsonb_build_object('department','Counter','position','Night','day','2031-01-29'::date+d,'templateId','night91','zone','Asia/Dubai','undesirable',true,'seats',12,'capacity',10)
+ FROM generate_series(0,6)d;
+INSERT INTO "PeopleRecord"(id,"restaurantId","actorId",kind,key,revision,"employeeId",data)
+ SELECT 'av91-'||d||'-'||n,'citrus','client','AVAILABLE','day'||d||'-'||n,1,'staff91-'||n,jsonb_build_object('day','2031-01-29'::date+d,'templateId','night91','zone','Asia/Dubai','preference','YES')
+ FROM generate_series(0,6)d CROSS JOIN generate_series(1,300)n;`);
     const plan = async () =>
       (await db.query('SELECT people_projection(jsonb_populate_record(null::"AgentInstance",$1)) report', [p]))
         .rows[0].report;

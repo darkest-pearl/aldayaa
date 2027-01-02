@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { requireRestaurantStaffAccess } from '../../../../../lib/restaurant-staff-access';
 import { financialAccess } from '../../../../../lib/module-policy';
 import TenantAdminNav from '../TenantAdminNav';
+import CustomerBooks from '../../../../../components/CustomerBooks';
 import Board from './Board';
 export default async function Finance({ params }) {
   const { restaurantSlug } = await params;
@@ -21,6 +22,7 @@ export default async function Finance({ params }) {
       </div>
       <Department slug={restaurantSlug}/>
       <Board slug={restaurantSlug} sections={sections} />
+      {sections.includes('TAX_ADMIN')&&(sections.includes('FINANCE_PREPARE')||sections.includes('FINANCE_APPROVE'))&&<CustomerBooks slug={restaurantSlug}/>}
     </main>
   );
 }

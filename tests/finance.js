@@ -214,6 +214,7 @@ export async function beginFinance({ origin, db, request, sessions, phase, first
     assert.equal(afterCredit.trial.find(x=>x.code==='200').balance,'-232')
     assert.equal((await get('TAX'+query)).categories.find(x=>x.category==='SUPPLIER').supplier,'11')
     await request('restaurant-admin/purchase-invoices/'+allocated.meta.record+'/payments','manager',{restaurantSlug:'citrus',amount:'0.35',currency:'AED',method:'BANK',paidAt:'2026-12-16',reference:'Excess'},400)
+    await (await import('./fiscal.js')).customerJourney({request,post,get,prep,approver,reader,day,periodId,phase,first,db});
     phase('period close');
     await post(prep, 'REVIEW', { id: periodId, evidence });
     await post(approver, 'CLOSE', { id: periodId, evidence });
@@ -246,6 +247,17 @@ export async function beginFinance({ origin, db, request, sessions, phase, first
         await page.getByTestId('REPORT').click();
         await page.getByTestId('statement').waitFor({ timeout: 9000 });
         assert.equal(await page.locator('html').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        const books=page.locator('[data-customer-books]');
+        await books.locator('button').first().click();
+        await books.locator('[name=currency]').selectOption('AED');
+        await books.locator('form').first().locator('button').click();
+        const summary=books.locator('summary').filter({hasText:'F-00000002'}).first();
+        await summary.waitFor({timeout:8000});
+        await summary.click();
+        await page.evaluate(()=>{window.print=()=>{const copy=document.body.lastElementChild;document.body.dataset.invoice=String(copy.textContent.includes('F-00000002')&&!copy.textContent.includes('F-00000003')&&!copy.querySelector('button'))}});
+        await summary.locator('..').locator('button').first().click();
+        assert.equal(await page.locator('body').getAttribute('data-invoice'),'true');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
         await page.getByTestId('TAX').click();
         await page

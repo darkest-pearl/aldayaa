@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   PAYMENT_PROVIDER_EVENT_STATUSES,
@@ -66,7 +67,7 @@ export default function TenantPaymentProviderEventsClient({ restaurantSlug }) {
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryString]);
 

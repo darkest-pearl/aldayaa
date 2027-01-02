@@ -1,5 +1,6 @@
 'use client';
 
+import { initialLoad } from '../../../../../lib/initial-load.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   PURCHASE_REQUEST_STATUSES,
@@ -126,7 +127,7 @@ export default function TenantPurchaseRequestsClient({ restaurantSlug, staffRole
   }
 
   useEffect(() => {
-    load();
+    return initialLoad(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurantSlug]);
 

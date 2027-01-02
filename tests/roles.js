@@ -24,6 +24,7 @@ export async function roles(db) {
   }
   for (const [role, read, deny] of [
     ['web', 'SELECT id FROM "Restaurant"', 'INSERT INTO "PaymentBarrier"(id) VALUES (NULL)'],
+    ['connector','SELECT feed_claim()', 'SELECT * FROM "DataFeed"'],
     ['agent', 'SELECT * FROM agent_claim()', 'SELECT * FROM "AgentTask"'],
     ['monitor', 'SELECT * FROM "OperationalHealth"', 'SELECT email FROM "RestaurantUser"'],
     ['delivery', 'SELECT public.expire_operational_rows()', 'DELETE FROM "CommercialSession"'],
@@ -33,12 +34,17 @@ export async function roles(db) {
   ]) {
     await db.query('SET ROLE ald_' + role);
     await db.query(read);
-    if(['agent','billing','monitor','notice','delivery'].includes(role)){
+    if(['connector','agent','billing','monitor','notice','delivery'].includes(role)){
       for(const table of ['AssistantSetting','AssistantAudit','AssistantUsage','BookJournal','BookLine','BookEvent','BankRow','TaxDocument','OffSettlement','Employee','WorkInterval','WorkforceRequest','PayLine','PayrollRun','Compensation'])
         await assert.rejects(db.query('SELECT * FROM "'+table+'"'),{code:'42501'});
     }
+    if(role==='connector'){
+      for(const q of ['SELECT agent_tick()','SELECT * FROM agent_claim()','SELECT * FROM "VerifiedPayment"','SELECT * FROM "CommercialInvite"','SELECT * FROM "FeedSchedule"','SELECT * FROM "StewardRecord"','SELECT * FROM "FiscalRecord"','SELECT * FROM "SyncBatch"'])
+        await assert.rejects(db.query(q),{code:'42501'});
+    }
     if(role==='agent'){
-      for(const table of ['OpsEntry','OpsAssignment','OpsReview','ops_live','IntegrationGate','DataFeed','SyncBatch','IntegrationLog','ServiceOffer','ServicePass','RestaurantUser','AgentControl','AgentInstance','AgentAction','Order','Reservation','SecurityTicket','PaymentAttempt','ModuleGrant','Supplier','InventoryItem'])
+      await assert.rejects(db.query('SELECT feed_claim()'),{code:'42501'});
+      for(const table of ['FiscalRecord','StewardRecord','FeedSchedule','OpsEntry','OpsAssignment','OpsReview','ops_live','IntegrationGate','DataFeed','SyncBatch','IntegrationLog','ServiceOffer','ServicePass','RestaurantUser','AgentControl','AgentInstance','AgentAction','Order','Reservation','SecurityTicket','PaymentAttempt','ModuleGrant','Supplier','InventoryItem'])
         await assert.rejects(db.query('SELECT * FROM "'+table+'"'),{code:'42501'});
       for(const statement of ["SELECT ops_report(null)","SELECT ops_facts(null)","SELECT integration_epoch(null)","SELECT integration_facts(null)","SELECT integration_valid(null,null)","SELECT market_live('x')","SELECT market_capacity('x','EVENT')",'SELECT * FROM "ManagerPlan"','SELECT * FROM "ManagerStep"','SELECT * FROM "GuideRevision"','SELECT * FROM "CoordinationGate"',"SELECT manager_current('x')","SELECT manager_stop('x','CANCELLED')","SELECT manager_verify('x')","SELECT manager_progress()","SELECT manager_facts(null)",'SELECT * FROM "GuestWork"','SELECT * FROM "GuestChange"','SELECT * FROM "GuestFrequency"', "SELECT agent_guest_refresh('x','record')","SELECT guest_projection(null)","SELECT guest_menu(null,null,null,null)",'SELECT * FROM "PeopleRecord"','SELECT * FROM people_latest','SELECT * FROM "Applicant"', "SELECT agent_people_refresh('x')","SELECT people_projection(null)"])
         await assert.rejects(db.query(statement),{code:'42501'})
